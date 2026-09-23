@@ -1,9 +1,139 @@
 /*
- * Copyright (c) 2026 Nordic Semiconductor ASA
- *
- * SPDX-License-Identifier: Apache-2.0
+ * Device tree overlay for GC9B72 display + BL6178 touch on nRF54LM20DK
+ * sQSPI (FLPR VPR) + I2C22 + PWM21 + GPIO
  */
 
-&mx25r64 {
-	status = "okay";
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/* --- sQSPI pinctrl (Port 2 fixed pins, FLPR VPR controlled) --- */
+&pinctrl {
+    sqspi_default: sqspi_default {
+        group1 {
+            psels = <NRF_PSEL(SDP_MSPI_SCK, 2, 1)>,
+                    <NRF_PSEL(SDP_MSPI_CS0, 2, 5)>,
+                    <NRF_PSEL(SDP_MSPI_DQ0, 2, 2)>;
+            nordic,drive-mode = <NRF_DRIVE_E0E1>;
+        };
+        group2 {
+            psels = <NRF_PSEL(SDP_MSPI_DQ1, 2, 4)>,
+                    <NRF_PSEL(SDP_MSPI_DQ2, 2, 3)>,
+                    <NRF_PSEL(SDP_MSPI_DQ3, 2, 0)>;
+            nordic,drive-mode = <NRF_DRIVE_E0E1>;
+            bias-pull-up;
+        };
+    };
+    sqspi_sleep: sqspi_sleep {
+        group1 {
+            low-power-enable;
+            psels = <NRF_PSEL(SDP_MSPI_SCK, 2, 1)>,
+                    <NRF_PSEL(SDP_MSPI_CS0, 2, 5)>,
+                    <NRF_PSEL(SDP_MSPI_DQ0, 2, 2)>,
+                    <NRF_PSEL(SDP_MSPI_DQ1, 2, 4)>,
+                    <NRF_PSEL(SDP_MSPI_DQ2, 2, 3)>,
+                    <NRF_PSEL(SDP_MSPI_DQ3, 2, 0)>;
+        };
+    };
+
+    /* I2C22 for BL6178 touch */
+    i2c22_default: i2c22_default {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 14)>,
+                    <NRF_PSEL(TWIM_SCL, 1, 15)>;
+        };
+    };
+    i2c22_sleep: i2c22_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 14)>,
+                    <NRF_PSEL(TWIM_SCL, 1, 15)>;
+            low-power-enable;
+        };
+    };
+};
+
+/* --- FLPR VPR coprocessor for sQSPI --- */
+&cpuflpr_vpr {
+    pinctrl-0 = <&sqspi_default>;
+    pinctrl-1 = <&sqspi_sleep>;
+    pinctrl-names = "default", "sleep";
+    interrupts = <76 NRF_DEFAULT_IRQ_PRIORITY>;
+    status = "okay";
+};
+
+/* --- sQSPI node in reserved memory --- */
+/ {
+    reserved-memory {
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+
+        softperipheral_ram: memory@2007c000 {
+            reg = <0x2007c000 0x4000>;
+            ranges = <0 0x2007c000 0x4000>;
+            #address-cells = <1>;
+            #size-cells = <1>;
+
+            sqspi: sqspi@3b40 {
+                compatible = "nordic,nrf-sqspi";
+                #address-cells = <1>;
+                #size-cells = <0>;
+                reg = <0x3b40 0x200>;
+                status = "okay";
+                zephyr,pm-device-runtime-auto;
+            };
+        };
+    };
+
+    /* LCD GPIO pins */
+    lcd_gpios {
+        compatible = "gpio-leds";
+        lcd_rst: lcd_rst {
+            gpios = <&gpio2 7 GPIO_ACTIVE_LOW>;
+            label = "LCD RST";
+        };
+        lcd_ldo_en1: lcd_ldo_en1 {
+            gpios = <&gpio1 20 GPIO_ACTIVE_HIGH>;
+            label = "LCD LDO EN1";
+        };
+        lcd_ldo_en2: lcd_ldo_en2 {
+            gpios = <&gpio1 21 GPIO_ACTIVE_HIGH>;
+            label = "LCD LDO EN2";
+        };
+    };
+
+    /* Touch GPIO pins */
+    tp_gpios {
+        compatible = "gpio-leds";
+        tp_rst: tp_rst {
+            gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
+            label = "TP RST";
+        };
+    };
+
+    aliases {
+        lcd-rst = &lcd_rst;
+        lcd-ldo-en1 = &lcd_ldo_en1;
+        lcd-ldo-en2 = &lcd_ldo_en2;
+        tp-rst = &tp_rst;
+    };
+};
+
+/* --- Disable original spi00 flash --- */
+/delete-node/ &mx25r64;
+
+&spi00 {
+    status = "disabled";
+};
+
+/* --- I2C22 for BL6178 touch (400kHz) --- */
+&i2c22 {
+    status = "okay";
+    pinctrl-0 = <&i2c22_default>;
+    pinctrl-1 = <&i2c22_sleep>;
+    pinctrl-names = "default", "sleep";
+    clock-frequency = <I2C_BITRATE_FAST>;
+};
+
+/* --- PWM21 for LCD backlight (P3.4) --- */
+&pwm21 {
+    status = "okay";
 };

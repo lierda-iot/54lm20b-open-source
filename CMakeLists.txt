@@ -1,8 +1,37 @@
-# SPDX-License-Identifier: Apache-2.0
-
 cmake_minimum_required(VERSION 3.20.0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
-project(spi_flash)
+project(dzbj_demo)
 
-FILE(GLOB app_sources src/*.c)
-target_sources(app PRIVATE ${app_sources})
+# --- LVGL 8.3.9 (external, bypass Zephyr built-in LVGL module) ---
+set(LVGL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lvgl)
+
+file(GLOB_RECURSE LVGL_CORE_SRCS ${LVGL_DIR}/src/*.c)
+
+# GUI Guider generated UI code
+file(GLOB GENERATED_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/generated/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/generated/guider_fonts/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/generated/images/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/watch_earth_2015/*.c
+)
+
+# Application code
+file(GLOB_RECURSE APP_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
+
+target_sources(app PRIVATE
+    ${APP_SRCS}
+    ${LVGL_CORE_SRCS}
+    ${GENERATED_SRCS}
+)
+
+target_include_directories(app PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${LVGL_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/generated
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/watch_earth_2015
+)
+
+target_compile_definitions(app PRIVATE
+    LV_CONF_INCLUDE_SIMPLE
+)

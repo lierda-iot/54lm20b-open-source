@@ -1,5 +1,8 @@
 #include "gc9b72.h"
 
+#include <errno.h>
+#include <string.h>
+
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/devicetree.h>
@@ -10,13 +13,11 @@
 
 LOG_MODULE_REGISTER(gc9b72, LOG_LEVEL_INF);
 
+#define GC9B72_XFER_TIMEOUT_MS 1000U
+
 /* --- GPIO pins from device tree --- */
 static const struct gpio_dt_spec lcd_rst =
     GPIO_DT_SPEC_GET(DT_ALIAS(lcd_rst), gpios);
-static const struct gpio_dt_spec lcd_ldo_en1 =
-    GPIO_DT_SPEC_GET(DT_ALIAS(lcd_ldo_en1), gpios);
-static const struct gpio_dt_spec lcd_ldo_en2 =
-    GPIO_DT_SPEC_GET(DT_ALIAS(lcd_ldo_en2), gpios);
 
 /* --- PWM backlight (PWM21 ch0, P3.4) --- */
 static const struct device *backlight_dev =
@@ -34,7 +35,7 @@ static struct mspi_dev_id gc9b72_dev_id = {
 /* --- Frame buffer (32-bit aligned for sQSPI) --- */
 static lv_disp_draw_buf_t draw_buf;
 static lv_disp_drv_t disp_drv;
-static lv_color_t *buf0;
+static lv_color_t buf0[DISP_BUF_SIZE] __aligned(4);
 
 /* --- Init command structure --- */
 struct gc9b72_cmd {
@@ -108,18 +109,28 @@ static const struct gc9b72_cmd init_sequence[] = {
     {0x35, 1, {0x00}, 0},
     {0xFE, 0, {}, 0},
     {0xEE, 0, {}, 0},
-    {0x11, 0, {}, 20},   /* Sleep Out */
+    {0x11, 0, {}, 120}, /* Sleep Out */
     {0x29, 0, {}, 20},   /* Display On */
 };
 
 /* Send a single command with optional data bytes (1-1-1 mode) */
 static int gc9b72_write_cmd(uint8_t cmd, const uint8_t *data, size_t len)
 {
+    uint8_t aligned_data[sizeof(init_sequence[0].data)] __aligned(4);
+
+    if (len > sizeof(aligned_data)) {
+        return -EINVAL;
+    }
+
+    if (len > 0) {
+        memcpy(aligned_data, data, len);
+    }
+
     struct mspi_xfer_packet pkt = {
         .dir      = MSPI_TX,
         .cmd      = cmd,
         .address  = 0,
-        .data_buf = (uint8_t *)data,
+        .data_buf = len > 0 ? aligned_data : NULL,
         .num_bytes = len,
     };
     struct mspi_xfer xfer = {
@@ -132,6 +143,7 @@ static int gc9b72_write_cmd(uint8_t cmd, const uint8_t *data, size_t len)
         .priority   = 1,
         .packets    = &pkt,
         .num_packet = 1,
+        .timeout    = GC9B72_XFER_TIMEOUT_MS,
     };
     return mspi_transceive(mspi_dev, &gc9b72_dev_id, &xfer);
 }
@@ -149,6 +161,7 @@ static int gc9b72_set_io_mode(enum mspi_io_mode mode)
 static int gc9b72_write_pixels(const uint8_t *data, size_t len)
 {
     int ret;
+    int restore_ret;
 
     ret = gc9b72_set_io_mode(MSPI_IO_MODE_QUAD_1_1_4);
     if (ret < 0) {
@@ -173,22 +186,31 @@ static int gc9b72_write_pixels(const uint8_t *data, size_t len)
         .priority   = 1,
         .packets    = &pkt,
         .num_packet = 1,
+        .timeout    = GC9B72_XFER_TIMEOUT_MS,
     };
     ret = mspi_transceive(mspi_dev, &gc9b72_dev_id, &xfer);
 
-    gc9b72_set_io_mode(MSPI_IO_MODE_SINGLE);
+    restore_ret = gc9b72_set_io_mode(MSPI_IO_MODE_SINGLE);
+    if (ret == 0 && restore_ret < 0) {
+        ret = restore_ret;
+    }
 
     return ret;
 }
 
 /* Set display window (CASET + RASET) */
-static void gc9b72_set_window(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
+static int gc9b72_set_window(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
 {
     uint8_t caset[4] = {x1 >> 8, x1 & 0xFF, x2 >> 8, x2 & 0xFF};
     uint8_t raset[4] = {y1 >> 8, y1 & 0xFF, y2 >> 8, y2 & 0xFF};
+    int ret;
 
-    gc9b72_write_cmd(0x2A, caset, 4);
-    gc9b72_write_cmd(0x2B, raset, 4);
+    ret = gc9b72_write_cmd(0x2A, caset, 4);
+    if (ret < 0) {
+        return ret;
+    }
+
+    return gc9b72_write_cmd(0x2B, raset, 4);
 }
 
 /* LVGL flush callback */
@@ -196,48 +218,76 @@ static void gc9b72_flush_cb(lv_disp_drv_t *drv,
                             const lv_area_t *area,
                             lv_color_t *color_p)
 {
-    gc9b72_set_window(area->x1, area->y1, area->x2, area->y2);
+    static bool first_flush_logged;
+    int ret = gc9b72_set_window(area->x1, area->y1, area->x2, area->y2);
+    if (ret < 0) {
+        LOG_ERR("Set display window failed: %d", ret);
+        lv_disp_flush_ready(drv);
+        return;
+    }
 
     uint32_t pixel_count = (area->x2 - area->x1 + 1) *
                            (area->y2 - area->y1 + 1);
-    gc9b72_write_pixels((const uint8_t *)color_p,
-                        pixel_count * sizeof(lv_color_t));
+    ret = gc9b72_write_pixels((const uint8_t *)color_p,
+                              pixel_count * sizeof(lv_color_t));
+    if (ret < 0) {
+        LOG_ERR("Write display pixels failed: %d", ret);
+    } else if (!first_flush_logged) {
+        LOG_INF("First display flush: (%d,%d)-(%d,%d)",
+                area->x1, area->y1, area->x2, area->y2);
+        first_flush_logged = true;
+    }
 
     lv_disp_flush_ready(drv);
 }
 
 /* Run the init register sequence */
-static void gc9b72_send_init_sequence(void)
+static int gc9b72_send_init_sequence(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(init_sequence); i++) {
-        gc9b72_write_cmd(init_sequence[i].cmd,
-                         init_sequence[i].data,
-                         init_sequence[i].data_len);
+        int ret = gc9b72_write_cmd(init_sequence[i].cmd,
+                                   init_sequence[i].data,
+                                   init_sequence[i].data_len);
+        if (ret < 0) {
+            LOG_ERR("LCD init command 0x%02x failed: %d",
+                    init_sequence[i].cmd, ret);
+            return ret;
+        }
+
         if (init_sequence[i].delay_ms > 0) {
             k_msleep(init_sequence[i].delay_ms);
         }
     }
+
+    return 0;
 }
 
 int gc9b72_init(void)
 {
-    /* Power on: LDO enable */
-    gpio_pin_configure_dt(&lcd_ldo_en1, GPIO_OUTPUT_ACTIVE);
-    gpio_pin_configure_dt(&lcd_ldo_en2, GPIO_OUTPUT_ACTIVE);
-    k_msleep(10);
+    LOG_INF("GC9B72 init start");
 
-    /* Hardware reset */
-    gpio_pin_configure_dt(&lcd_rst, GPIO_OUTPUT_ACTIVE);
-    gpio_pin_set_dt(&lcd_rst, 1); /* active low: assert reset */
-    k_msleep(100);
-    gpio_pin_set_dt(&lcd_rst, 0); /* de-assert reset */
-    k_msleep(120);
-
-    /* Verify MSPI device ready */
+    /* Verify MSPI/FLPR ready before touching Port 2 GPIO */
     if (!device_is_ready(mspi_dev)) {
         LOG_ERR("sQSPI device not ready");
         return -ENODEV;
     }
+    LOG_INF("sQSPI device ready");
+
+    /* Hardware reset — P2.7 is on Port 2 (FLPR domain) */
+    int ret = gpio_pin_configure_dt(&lcd_rst, GPIO_OUTPUT_ACTIVE);
+    if (ret < 0) {
+        LOG_ERR("LCD reset assert failed: %d", ret);
+        return ret;
+    }
+    k_msleep(100);
+
+    ret = gpio_pin_configure_dt(&lcd_rst, GPIO_OUTPUT_INACTIVE);
+    if (ret < 0) {
+        LOG_ERR("LCD reset release failed: %d", ret);
+        return ret;
+    }
+    k_msleep(120);
+    LOG_INF("Hardware reset done");
 
     /* Register device with sQSPI controller */
     struct mspi_dev_cfg dev_cfg = {
@@ -247,32 +297,39 @@ int gc9b72_init(void)
         .endian = MSPI_XFER_BIG_ENDIAN,
         .ce_polarity = MSPI_CE_ACTIVE_LOW,
     };
-    int ret = mspi_dev_config(mspi_dev, &gc9b72_dev_id,
+    ret = mspi_dev_config(mspi_dev, &gc9b72_dev_id,
                               MSPI_DEVICE_CONFIG_ALL, &dev_cfg);
     if (ret < 0) {
         LOG_ERR("mspi_dev_config failed: %d", ret);
         return ret;
     }
+    LOG_INF("mspi_dev_config OK");
 
     /* Send init register sequence */
-    gc9b72_send_init_sequence();
-    LOG_INF("GC9B72 init sequence sent");
+    ret = gc9b72_send_init_sequence();
+    if (ret < 0) {
+        return ret;
+    }
+    LOG_INF("GC9B72 init sequence sent (%d cmds)", (int)ARRAY_SIZE(init_sequence));
 
-    /* Enable backlight via PWM (channel 0, 1kHz, 80% duty) */
+    /* Enable backlight via PWM after all Port 2 GPIO operations. */
     if (device_is_ready(backlight_dev)) {
-        pwm_set(backlight_dev, 0, PWM_USEC(1000), PWM_USEC(800), 0);
+        ret = pwm_set(backlight_dev, 0, PWM_USEC(1000), PWM_USEC(800), 0);
+        if (ret < 0) {
+            LOG_ERR("Backlight enable failed: %d", ret);
+            return ret;
+        }
         LOG_INF("Backlight on (80%%)");
+    } else {
+        LOG_WRN("PWM device not ready, backlight skipped");
     }
 
+    LOG_INF("GC9B72 init complete");
     return 0;
 }
 
 void gc9b72_lvgl_register(void)
 {
-    buf0 = (lv_color_t *)k_aligned_alloc(4,
-        DISP_BUF_SIZE * sizeof(lv_color_t));
-    __ASSERT(buf0 != NULL, "Failed to allocate frame buffer");
-
     lv_disp_draw_buf_init(&draw_buf, buf0, NULL, DISP_BUF_SIZE);
 
     lv_disp_drv_init(&disp_drv);
@@ -285,4 +342,16 @@ void gc9b72_lvgl_register(void)
     lv_disp_drv_register(&disp_drv);
 
     LOG_INF("LVGL display driver registered (%dx%d)", DISP_HOR_RES, DISP_VER_RES);
+}
+
+void gc9b72_set_brightness(uint8_t percent)
+{
+    if (percent > 100) {
+        percent = 100;
+    }
+    uint32_t pulse = PWM_USEC(1000) * percent / 100;
+    int ret = pwm_set(backlight_dev, 0, PWM_USEC(1000), pulse, 0);
+    if (ret < 0) {
+        LOG_ERR("Set backlight brightness failed: %d", ret);
+    }
 }

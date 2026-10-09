@@ -15,14 +15,21 @@ file(GLOB GENERATED_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/watch_earth_2015/*.c
 )
 
-# Application code
-file(GLOB_RECURSE APP_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
-
-target_sources(app PRIVATE
-    ${APP_SRCS}
-    ${LVGL_CORE_SRCS}
-    ${GENERATED_SRCS}
-)
+# Application code. Keep the hardware test build independent of the large
+# LVGL/generated source set so it remains a small and fast smoke-test image.
+if(CONFIG_APP_SQSPI_TEST)
+    target_sources(app PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/sqspi_test.c
+    )
+else()
+    file(GLOB_RECURSE APP_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
+    target_sources(app PRIVATE
+        ${APP_SRCS}
+        ${LVGL_CORE_SRCS}
+        ${GENERATED_SRCS}
+    )
+endif()
 
 target_include_directories(app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}

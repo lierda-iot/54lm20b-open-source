@@ -2,7 +2,13 @@
 #include "app_time.h"
 
 void app_menu_init(void) {}
-void app_menu_setup(lv_ui *ui) { (void)ui; }
+void app_menu_setup(lv_ui *ui)
+{
+    init_scr_del_flag(ui);
+    setup_scr_time(ui);
+    ui->time_del = false;
+    lv_scr_load(ui->time);
+}
 void app_menu_bind_time(lv_ui *ui) { (void)ui; }
 void app_menu_bind_baji(lv_ui *ui) { (void)ui; }
 void app_menu_bind_attuition(lv_ui *ui) { (void)ui; }

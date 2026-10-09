@@ -1,0 +1,23 @@
+mainmenu "dzbj_demo application configuration"
+
+menu "Application configuration"
+
+config APP_SQSPI_TEST
+	bool "Run the sQSPI hardware test instead of the LVGL application"
+	default n
+	help
+	  Run the standalone sQSPI smoke test at boot. The test checks the
+	  nRF sQSPI device, single-line transfers, Quad 1-1-4 transfers, and
+	  a display ID read transaction.
+
+config APP_SQSPI_TEST_FREQ
+	int "sQSPI test frequency in Hz"
+	default 64000000
+	range 1000000 64000000
+	help
+	  Clock used by the sQSPI test transfers. Use a lower value, such as
+	  8000000, when checking the waveform with a logic analyzer.
+
+endmenu
+
+source "Kconfig.zephyr"

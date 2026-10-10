@@ -42,6 +42,18 @@ int main(void)
         printk("GC9B72 init failed: %d\n", ret);
         return ret;
     }
+#if defined(CONFIG_APP_LCD_COLOR_TEST) && CONFIG_APP_LCD_COLOR_TEST
+    static const uint16_t test_colors[] = {0xF800, 0x07E0, 0x001F};
+    for (size_t i = 0; i < ARRAY_SIZE(test_colors); ++i) {
+        ret = gc9b72_fill(test_colors[i]);
+        if (ret < 0) {
+            printk("LCD color fill failed: %d\n", ret);
+            return ret;
+        }
+        printk("LCD color fill sent: 0x%04x\n", test_colors[i]);
+        k_msleep(1000);
+    }
+#endif
     gc9b72_lvgl_register();
     setup_ui(&guider_ui);
 

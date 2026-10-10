@@ -10,6 +10,8 @@
 #define DISP_BUF_SIZE (DISP_HOR_RES * DISP_BUF_LINES)
 
 int gc9b72_init(void);
+/* Full-screen fill with a numeric RGB565 color; call from the UI thread. */
+int gc9b72_fill(uint16_t rgb565);
 void gc9b72_lvgl_register(void);
 void gc9b72_set_brightness(uint8_t percent);
 

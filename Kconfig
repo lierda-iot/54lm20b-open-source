@@ -10,6 +10,14 @@ config APP_SQSPI_TEST
 	  nRF sQSPI device, single-line transfers, Quad 1-1-4 transfers, and
 	  a display ID read transaction.
 
+config APP_LCD_COLOR_TEST
+	bool "Show solid colors before starting LVGL"
+	depends on !APP_SQSPI_TEST
+	default n
+	help
+	  Fill the panel red, green, and blue for one second each using the
+	  same window and pixel transfer path as the LVGL flush callback.
+
 config APP_SQSPI_TEST_FREQ
 	int "sQSPI test frequency in Hz"
 	default 64000000

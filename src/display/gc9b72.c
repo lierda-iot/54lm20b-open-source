@@ -14,8 +14,10 @@
 LOG_MODULE_REGISTER(gc9b72, LOG_LEVEL_INF);
 
 #define GC9B72_XFER_TIMEOUT_MS 1000U
-#define GC9B72_MSPI_FREQ_HZ 64000000U
+#define GC9B72_MSPI_FREQ_HZ 32000000U
 #define GC9B72_FLUSH_CHUNK_LINES 8U
+
+BUILD_ASSERT(LV_COLOR_DEPTH == 16, "GC9B72 requires RGB565");
 
 /* --- GPIO pins from device tree --- */
 static const struct gpio_dt_spec lcd_rst =
@@ -38,6 +40,9 @@ static struct mspi_dev_id gc9b72_dev_id = {
 static lv_disp_draw_buf_t draw_buf;
 static lv_disp_drv_t disp_drv;
 static lv_color_t buf0[DISP_BUF_SIZE] __aligned(4);
+/* Stage wire-order bytes, including flushes starting at an odd pixel offset. */
+static uint8_t pixel_buf[DISP_HOR_RES * GC9B72_FLUSH_CHUNK_LINES * 2U]
+    __aligned(4);
 
 /* --- Init command structure --- */
 struct gc9b72_cmd {
@@ -127,10 +132,11 @@ static int gc9b72_transmit_cmd(uint8_t cmd, const uint8_t *data, size_t len)
         memcpy(aligned_data, data, len);
     }
 
+    /* Single-line register frame: 02 00 CMD 00, followed by parameters. */
     struct mspi_xfer_packet pkt = {
         .dir      = MSPI_TX,
         .cmd      = 0x02,
-        .address  = cmd,
+        .address  = (uint32_t)cmd << 8,
         .data_buf = len > 0 ? aligned_data : NULL,
         .num_bytes = len,
     };
@@ -139,7 +145,7 @@ static int gc9b72_transmit_cmd(uint8_t cmd, const uint8_t *data, size_t len)
         .xfer_mode  = MSPI_PIO,
         .tx_dummy   = 0,
         .cmd_length = 1,
-        .addr_length = 1,
+        .addr_length = 3,
         .hold_ce    = false,
         .priority   = 1,
         .packets    = &pkt,
@@ -163,52 +169,27 @@ static int gc9b72_set_io_mode(enum mspi_io_mode mode)
                            MSPI_DEVICE_CONFIG_IO_MODE, &cfg);
 }
 
-static int gc9b72_qspi_write_cmd(uint8_t cmd, uint8_t data)
+/* RAMWR header and pixels must share one CS assertion: 32 00 2C 00 ... */
+static int gc9b72_transmit_pixels(const uint8_t *data, size_t len)
 {
-    uint8_t aligned_data __aligned(4) = data;
     struct mspi_xfer_packet packet = {
         .dir       = MSPI_TX,
         .cmd       = 0x32,
-        .address   = cmd,
-        .data_buf  = &aligned_data,
-        .num_bytes = 1,
+        .address   = 0x002C00,
+        .data_buf  = (uint8_t *)data,
+        .num_bytes = len,
     };
     struct mspi_xfer xfer = {
         .async       = false,
         .xfer_mode   = MSPI_PIO,
         .tx_dummy    = 0,
         .cmd_length  = 1,
-        .addr_length = 1,
+        .addr_length = 3,
         .hold_ce     = false,
         .priority    = 1,
         .packets     = &packet,
         .num_packet  = 1,
         .timeout     = GC9B72_XFER_TIMEOUT_MS,
-    };
-
-    return mspi_transceive(mspi_dev, &gc9b72_dev_id, &xfer);
-}
-
-static int gc9b72_transmit_data(const uint8_t *data, size_t len)
-{
-    struct mspi_xfer_packet packet = {
-        .dir       = MSPI_TX,
-        .cmd       = 0,
-        .address   = 0,
-        .data_buf  = (uint8_t *)data,
-        .num_bytes = len,
-    };
-    struct mspi_xfer xfer = {
-        .async      = false,
-        .xfer_mode  = MSPI_PIO,
-        .tx_dummy   = 0,
-        .cmd_length = 0,
-        .addr_length = 0,
-        .hold_ce    = false,
-        .priority   = 1,
-        .packets    = &packet,
-        .num_packet = 1,
-        .timeout    = GC9B72_XFER_TIMEOUT_MS,
     };
     return mspi_transceive(mspi_dev, &gc9b72_dev_id, &xfer);
 }
@@ -231,72 +212,80 @@ static int gc9b72_set_window(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
     return gc9b72_transmit_cmd(0x2B, raset, sizeof(raset));
 }
 
+/* Shared by LVGL flush and the solid-color diagnostic. Single-threaded use. */
+static int gc9b72_write_area(const lv_area_t *area,
+                             const lv_color_t *colors, uint16_t solid_rgb565)
+{
+    int32_t width = (int32_t)area->x2 - area->x1 + 1;
+    int32_t height = (int32_t)area->y2 - area->y1 + 1;
+    int ret = 0;
+
+    if (width <= 0 || height <= 0 || area->x1 < 0 || area->y1 < 0 ||
+        area->x2 >= DISP_HOR_RES || area->y2 >= DISP_VER_RES) {
+        return -EINVAL;
+    }
+
+    for (int32_t line = 0; line < height; ) {
+        uint16_t lines = MIN(GC9B72_FLUSH_CHUNK_LINES, height - line);
+        size_t pixels = (size_t)width * lines;
+        uint16_t y1 = area->y1 + line;
+
+        for (size_t i = 0; i < pixels; ++i) {
+            uint16_t rgb565 = solid_rgb565;
+            if (colors != NULL) {
+                lv_color_t color = colors[(size_t)line * width + i];
+                rgb565 = (LV_COLOR_GET_R(color) << 11) |
+                         (LV_COLOR_GET_G(color) << 5) | LV_COLOR_GET_B(color);
+            }
+            /* MSPI endian config does not swap the two bytes of RGB565. */
+            pixel_buf[2 * i] = rgb565 >> 8;
+            pixel_buf[2 * i + 1] = rgb565 & 0xFF;
+        }
+
+        ret = gc9b72_set_window(area->x1, y1, area->x2, y1 + lines - 1);
+        if (ret == 0) {
+            ret = gc9b72_set_io_mode(MSPI_IO_MODE_QUAD_1_1_4);
+        }
+        if (ret == 0) {
+            ret = gc9b72_transmit_pixels(pixel_buf, pixels * 2U);
+        }
+        if (ret < 0) {
+            LOG_ERR("Display pixel chunk failed at y=%u (%d)", y1, ret);
+            break;
+        }
+        line += lines;
+    }
+
+    int restore_ret = gc9b72_set_io_mode(MSPI_IO_MODE_SINGLE);
+    if (restore_ret < 0) {
+        LOG_ERR("Restore single-line mode failed: %d", restore_ret);
+    }
+    return ret < 0 ? ret : restore_ret;
+}
+
+int gc9b72_fill(uint16_t rgb565)
+{
+    const lv_area_t area = {0, 0, DISP_HOR_RES - 1, DISP_VER_RES - 1};
+    return gc9b72_write_area(&area, NULL, rgb565);
+}
+
 /* LVGL flush callback */
 static void gc9b72_flush_cb(lv_disp_drv_t *drv,
                             const lv_area_t *area,
                             lv_color_t *color_p)
 {
     static bool first_flush_logged;
-    int32_t area_width = (int32_t)area->x2 - area->x1 + 1;
-    int32_t area_height = (int32_t)area->y2 - area->y1 + 1;
-    uint16_t width;
-    uint16_t total_lines;
-    uint16_t lines_sent = 0;
-    int ret = 0;
+    int ret = gc9b72_write_area(area, color_p, 0);
 
-    if (area_width <= 0 || area_height <= 0 ||
-        area->x1 < 0 || area->y1 < 0 ||
-        area->x2 >= DISP_HOR_RES || area->y2 >= DISP_VER_RES) {
-        LOG_ERR("Invalid display area: (%d,%d)-(%d,%d)",
-                area->x1, area->y1, area->x2, area->y2);
-        goto flush_done;
-    }
-
-    width = area_width;
-    total_lines = area_height;
-
-    while (lines_sent < total_lines) {
-        uint16_t chunk_lines = MIN(GC9B72_FLUSH_CHUNK_LINES,
-                                   total_lines - lines_sent);
-        size_t chunk_bytes = (size_t)width * chunk_lines * sizeof(lv_color_t);
-        const uint8_t *chunk_data = (const uint8_t *)color_p +
-                                    (size_t)lines_sent * width * sizeof(lv_color_t);
-        uint16_t chunk_y1 = area->y1 + lines_sent;
-        uint16_t chunk_y2 = chunk_y1 + chunk_lines - 1;
-
-        ret = gc9b72_set_io_mode(MSPI_IO_MODE_SINGLE);
-        if (ret == 0) {
-            ret = gc9b72_set_window(area->x1, chunk_y1, area->x2, chunk_y2);
-        }
-        if (ret == 0) {
-            ret = gc9b72_set_io_mode(MSPI_IO_MODE_QUAD_1_1_4);
-        }
-        if (ret == 0) {
-            ret = gc9b72_qspi_write_cmd(0x2C, 0x00);
-        }
-        if (ret == 0) {
-            ret = gc9b72_transmit_data(chunk_data, chunk_bytes);
-        }
-        if (ret < 0) {
-            LOG_ERR("Display pixel chunk failed at y=%u (%d)", chunk_y1, ret);
-            break;
-        }
-
-        lines_sent += chunk_lines;
-    }
-
-    if (ret == 0 && !first_flush_logged) {
+    if (ret < 0) {
+        LOG_ERR("Display flush failed: (%d,%d)-(%d,%d), error %d",
+                area->x1, area->y1, area->x2, area->y2, ret);
+    } else if (!first_flush_logged) {
         LOG_INF("First display flush: (%d,%d)-(%d,%d)",
                 area->x1, area->y1, area->x2, area->y2);
         first_flush_logged = true;
     }
-
-    ret = gc9b72_set_io_mode(MSPI_IO_MODE_SINGLE);
-    if (ret < 0) {
-        LOG_ERR("Restore single-line mode failed: %d", ret);
-    }
-
-flush_done:
+    /* Always release LVGL's buffer, including failed synchronous transfers. */
     lv_disp_flush_ready(drv);
 }
 
@@ -368,6 +357,7 @@ int gc9b72_init(void)
         .freq = GC9B72_MSPI_FREQ_HZ,
         .io_mode = MSPI_IO_MODE_SINGLE,
         .data_rate = MSPI_DATA_RATE_SINGLE,
+        .cpp = MSPI_CPP_MODE_0,
         .endian = MSPI_XFER_BIG_ENDIAN,
         .ce_polarity = MSPI_CE_ACTIVE_LOW,
     };

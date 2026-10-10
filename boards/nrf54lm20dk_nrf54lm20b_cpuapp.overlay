@@ -186,13 +186,13 @@
     current-speed = <230400>;
 };
 
-/* --- I2C22 for BL6178 touch (400kHz) --- */
+/* --- I2C22 for BL6178 touch (100kHz bring-up baseline) --- */
 &i2c22 {
     status = "okay";
     pinctrl-0 = <&i2c22_default>;
     pinctrl-1 = <&i2c22_sleep>;
     pinctrl-names = "default", "sleep";
-    clock-frequency = <I2C_BITRATE_FAST>;
+    clock-frequency = <I2C_BITRATE_STANDARD>;
 };
 
 /* --- PWM21 for LCD backlight (P3.4) --- */

@@ -18,6 +18,15 @@ config APP_LCD_COLOR_TEST
 	  Fill the panel red, green, and blue for one second each using the
 	  same window and pixel transfer path as the LVGL flush callback.
 
+config APP_TOUCH_POLL_TEST
+	bool "Poll BL6178 and report touch diagnostics"
+	depends on !APP_SQSPI_TEST
+	default n
+	help
+	  Read touch data every 50 ms in the system workqueue, independently
+	  of INT edges. Report interrupt/read counts and the latest raw frame
+	  every two seconds. Disable after touch bring-up is complete.
+
 config APP_SQSPI_TEST_FREQ
 	int "sQSPI test frequency in Hz"
 	default 64000000

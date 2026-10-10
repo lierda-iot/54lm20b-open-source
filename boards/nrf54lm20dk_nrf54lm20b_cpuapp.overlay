@@ -5,6 +5,16 @@
 
 #include <zephyr/dt-bindings/gpio/gpio.h>
 
+/*
+ * LCD FPC mapping:
+ *   LCD_CLK -> P2.1, LCD_D0 -> P2.2, LCD_D1 -> P2.4
+ *   LCD_D2 -> P2.3, LCD_D3 -> P2.0, LCD_CS1 -> P2.5
+ *   LCD_RST -> P2.7
+ *
+ * The panel has a second LCD_CS2 signal, but this project uses the
+ * reference driver's single low-active CS0 connection only. Do not
+ * parallel LCD_CS2 with LCD_CS1.
+ */
 /* --- sQSPI pinctrl (Port 2 fixed pins, FLPR VPR controlled) --- */
 &pinctrl {
    sqspi_default: sqspi_default {
@@ -90,14 +100,6 @@
             gpios = <&gpio2 7 GPIO_ACTIVE_LOW>;
             label = "LCD RST";
         };
-        lcd_ldo_en1: lcd_ldo_en1 {
-            gpios = <&gpio1 20 GPIO_ACTIVE_HIGH>;
-            label = "LCD LDO EN1";
-        };
-        lcd_ldo_en2: lcd_ldo_en2 {
-            gpios = <&gpio1 21 GPIO_ACTIVE_HIGH>;
-            label = "LCD LDO EN2";
-        };
     };
 
     /* Touch GPIO pins */
@@ -111,8 +113,6 @@
 
     aliases {
         lcd-rst = &lcd_rst;
-        lcd-ldo-en1 = &lcd_ldo_en1;
-        lcd-ldo-en2 = &lcd_ldo_en2;
         tp-rst = &tp_rst;
     };
 };
@@ -126,7 +126,7 @@
    	reg = <0>;
    	reset-gpios = <&gpio2 7 GPIO_ACTIVE_LOW>;
 
-   	mspi-max-frequency = <DT_FREQ_M(64)>;
+    mspi-max-frequency = <DT_FREQ_M(51)>;
    	mspi-io-mode = "MSPI_IO_MODE_QUAD_1_1_4";
    	mspi-data-rate = "MSPI_DATA_RATE_SINGLE";
    	mspi-hardware-ce-num = <0>;

@@ -130,7 +130,6 @@ static void tp_read_work_handler(struct k_work *work)
 {
     static bool first_read_logged;
     static uint8_t invalid_frames_logged;
-    static uint8_t valid_points_logged;
     uint8_t buf[BL6178_READ_LEN];
     int ret;
 
@@ -204,10 +203,6 @@ static void tp_read_work_handler(struct k_work *work)
     if (td.x >= DISP_HOR_RES || td.y >= DISP_VER_RES) {
         goto invalid_frame;
     }
-    if (valid_points_logged < 5) {
-        LOG_INF("Valid touch: event=%u x=%u y=%u", event, td.x, td.y);
-        ++valid_points_logged;
-    }
 #if defined(CONFIG_APP_TOUCH_POLL_TEST) && CONFIG_APP_TOUCH_POLL_TEST
     ++tp_diag.valid;
 #endif
@@ -269,13 +264,42 @@ static void tp_poll_handler(struct k_work *work)
 }
 #endif
 
+/* Log the actual LVGL input state; keep reporting across successive touches. */
+static void bl6178_log_input(const lv_indev_data_t *data)
+{
+    static bool pressed;
+    static lv_coord_t logged_x, logged_y;
+    static int64_t last_move_ms;
+
+    if (data->state == LV_INDEV_STATE_PR) {
+        int64_t now = k_uptime_get();
+
+        if (!pressed) {
+            LOG_INF("Touch DOWN: x=%d y=%d", data->point.x, data->point.y);
+            pressed = true;
+            logged_x = data->point.x;
+            logged_y = data->point.y;
+            last_move_ms = now;
+        } else if ((data->point.x != logged_x || data->point.y != logged_y) &&
+                   now - last_move_ms >= 100) {
+            /* At most ten MOVE logs/s; a stationary press stays quiet. */
+            LOG_INF("Touch MOVE: x=%d y=%d", data->point.x, data->point.y);
+            logged_x = data->point.x;
+            logged_y = data->point.y;
+            last_move_ms = now;
+        }
+    } else if (pressed) {
+        LOG_INF("Touch UP: x=%d y=%d", data->point.x, data->point.y);
+        pressed = false;
+    }
+}
+
 /* Deferred-release touch read callback for LVGL */
 static void bl6178_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
 {
     static lv_coord_t last_x, last_y;
     static lv_indev_state_t last_state = LV_INDEV_STATE_REL;
     static bool deferred_release;
-    lv_indev_state_t previous_state = last_state;
 
     if (deferred_release) {
         deferred_release = false;
@@ -283,9 +307,7 @@ static void bl6178_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
         data->state = last_state;
         data->point.x = last_x;
         data->point.y = last_y;
-        if (previous_state == LV_INDEV_STATE_PR) {
-            LOG_INF("Touch released: x=%d y=%d", last_x, last_y);
-        }
+        bl6178_log_input(data);
         return;
     }
 
@@ -321,9 +343,7 @@ static void bl6178_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
     data->state = last_state;
     data->point.x = last_x;
     data->point.y = last_y;
-    if (previous_state == LV_INDEV_STATE_PR && last_state == LV_INDEV_STATE_REL) {
-        LOG_INF("Touch released: x=%d y=%d", last_x, last_y);
-    }
+    bl6178_log_input(data);
 }
 
 static lv_indev_drv_t indev_drv;

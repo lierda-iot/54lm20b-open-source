@@ -10,12 +10,14 @@
 #include <zephyr/drivers/pwm.h>
 #include <zephyr/drivers/mspi.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/pm/device_runtime.h>
 
 LOG_MODULE_REGISTER(gc9b72, LOG_LEVEL_INF);
 
 #define GC9B72_XFER_TIMEOUT_MS 1000U
 #define GC9B72_MSPI_FREQ_HZ 32000000U
-#define GC9B72_FLUSH_CHUNK_LINES 8U
+/* Match LVGL's draw buffer: one normal flush needs only one RAMWR. */
+#define GC9B72_FLUSH_CHUNK_LINES DISP_BUF_LINES
 static uint8_t current_brightness;
 
 BUILD_ASSERT(LV_COLOR_DEPTH == 16, "GC9B72 requires RGB565");
@@ -226,6 +228,13 @@ static int gc9b72_write_area(const lv_area_t *area,
         return -EINVAL;
     }
 
+    /* api_transceive() gets/puts runtime PM for every packet. Keep one outer
+     * reference so CASET/RASET/RAMWR do not suspend/resume the FLPR pins. */
+    ret = pm_device_runtime_get(mspi_dev);
+    if (ret < 0) {
+        return ret;
+    }
+
     for (int32_t line = 0; line < height; ) {
         uint16_t lines = MIN(GC9B72_FLUSH_CHUNK_LINES, height - line);
         size_t pixels = (size_t)width * lines;
@@ -235,8 +244,12 @@ static int gc9b72_write_area(const lv_area_t *area,
             uint16_t rgb565 = solid_rgb565;
             if (colors != NULL) {
                 lv_color_t color = colors[(size_t)line * width + i];
+#if LV_COLOR_16_SWAP == 0
+                rgb565 = color.full;
+#else
                 rgb565 = (LV_COLOR_GET_R(color) << 11) |
                          (LV_COLOR_GET_G(color) << 5) | LV_COLOR_GET_B(color);
+#endif
             }
             /* MSPI endian config does not swap the two bytes of RGB565. */
             pixel_buf[2 * i] = rgb565 >> 8;
@@ -261,7 +274,11 @@ static int gc9b72_write_area(const lv_area_t *area,
     if (restore_ret < 0) {
         LOG_ERR("Restore single-line mode failed: %d", restore_ret);
     }
-    return ret < 0 ? ret : restore_ret;
+    int pm_ret = pm_device_runtime_put(mspi_dev);
+    if (pm_ret < 0) {
+        LOG_ERR("Release display runtime PM failed: %d", pm_ret);
+    }
+    return ret < 0 ? ret : restore_ret < 0 ? restore_ret : pm_ret;
 }
 
 int gc9b72_fill(uint16_t rgb565)
@@ -276,7 +293,18 @@ static void gc9b72_flush_cb(lv_disp_drv_t *drv,
                             lv_color_t *color_p)
 {
     static bool first_flush_logged;
+    static uint32_t frame_bytes, frame_flushes, frame_write_ms;
+    static int64_t frame_start_ms, last_report_ms;
+    int64_t start = k_uptime_get();
+    if (frame_flushes == 0) {
+        frame_start_ms = start;
+    }
     int ret = gc9b72_write_area(area, color_p, 0);
+    int64_t end = k_uptime_get();
+    ++frame_flushes;
+    frame_write_ms += end - start;
+    frame_bytes += ((uint32_t)area->x2 - area->x1 + 1U) *
+                   ((uint32_t)area->y2 - area->y1 + 1U) * 2U;
 
     if (ret < 0) {
         LOG_ERR("Display flush failed: (%d,%d)-(%d,%d), error %d",
@@ -285,6 +313,16 @@ static void gc9b72_flush_cb(lv_disp_drv_t *drv,
         LOG_INF("First display flush: (%d,%d)-(%d,%d)",
                 area->x1, area->y1, area->x2, area->y2);
         first_flush_logged = true;
+    }
+    if (lv_disp_flush_is_last(drv)) {
+        /* Span starts at the first flush; it excludes that chunk's rendering. */
+        if (end - frame_start_ms >= 100 && end - last_report_ms >= 2000) {
+            LOG_INF("Display refresh slow: span=%lld ms write=%u ms bytes=%u flushes=%u",
+                    (long long)(end - frame_start_ms), frame_write_ms,
+                    frame_bytes, frame_flushes);
+            last_report_ms = end;
+        }
+        frame_bytes = frame_flushes = frame_write_ms = 0;
     }
     /* Always release LVGL's buffer, including failed synchronous transfers. */
     lv_disp_flush_ready(drv);

@@ -37,6 +37,8 @@ K_MSGQ_DEFINE(touch_msgq, sizeof(struct tp_data), 8, 4);
 
 static atomic_t release_pending;
 static struct k_work tp_work;
+static struct k_work_delayable tp_retry_work;
+static uint8_t tp_retry_attempt;
 static struct bl6178_input_status input_status;
 
 void bl6178_get_input_status(struct bl6178_input_status *status)
@@ -85,6 +87,7 @@ static struct {
 /* Conservative bring-up values; vendor reset timing still needs confirmation. */
 #define BL6178_RESET_READY_MS    200
 #define BL6178_ID_READ_ATTEMPTS  3
+#define BL6178_READ_RETRIES      2U
 
 static int bl6178_read_chip_id(uint8_t *chip_id)
 {
@@ -132,6 +135,27 @@ static void tp_cancel_touch(void)
     atomic_set(&release_pending, 1);
 }
 
+static void tp_retry_handler(struct k_work *work)
+{
+    (void)work;
+    k_work_submit(&tp_work);
+}
+
+static void tp_handle_read_error(int error)
+{
+    /* Transient NACK/EIO must not immediately turn a drag into a release.
+     * Delayable work yields the system queue; timeouts are not retried here. */
+    if (error == -EIO && tp_retry_attempt < BL6178_READ_RETRIES) {
+        ++tp_retry_attempt;
+        LOG_WRN("Touch EIO retry %u/%u scheduled in 10ms",
+                tp_retry_attempt, BL6178_READ_RETRIES);
+        k_work_reschedule(&tp_retry_work, K_MSEC(10));
+        return;
+    }
+    (void)k_work_cancel_delayable(&tp_retry_work);
+    tp_cancel_touch();
+}
+
 static void tp_read_work_handler(struct k_work *work)
 {
     static bool first_read_logged;
@@ -154,7 +178,7 @@ static void tp_read_work_handler(struct k_work *work)
 #endif
     if (ret < 0) {
         LOG_WRN("Touch frame command write (01 01) failed: %d", ret);
-        tp_cancel_touch();
+        tp_handle_read_error(ret);
         return;
     }
     ret = i2c_burst_read(i2c_dev, BL6178_I2C_ADDR,
@@ -170,8 +194,13 @@ static void tp_read_work_handler(struct k_work *work)
 #endif
     if (ret < 0) {
         LOG_WRN("I2C read failed: %d", ret);
-        tp_cancel_touch();
+        tp_handle_read_error(ret);
         return;
+    }
+    if (tp_retry_attempt > 0) {
+        LOG_INF("Touch I2C recovered");
+        tp_retry_attempt = 0;
+        (void)k_work_cancel_delayable(&tp_retry_work);
     }
     if (!first_read_logged) {
         LOG_HEXDUMP_INF(buf, sizeof(buf), "First BL6178 touch frame (reg 0x01)");
@@ -421,6 +450,7 @@ int bl6178_init(void)
 
     /* Init work item for deferred I2C reads */
     k_work_init(&tp_work, tp_read_work_handler);
+    k_work_init_delayable(&tp_retry_work, tp_retry_handler);
 
     /* Configure interrupt pin: P1.10, falling edge, pull-up */
     ret = gpio_pin_configure(tp_int_port, TP_INT_PIN,

@@ -62,6 +62,13 @@ int main(void)
 #endif
     gc9b72_lvgl_register();
 
+#if defined(CONFIG_APP_LVGL_TRIAL) && CONFIG_APP_LVGL_TRIAL
+    if (CONFIG_APP_BOOT_SPLASH_MS > 0) {
+        trial_ui_show_boot_image();
+    }
+    int64_t splash_started = k_uptime_get();
+#endif
+
     ret = bl6178_init();
     if (ret < 0) {
         printk("BL6178 init failed: %d\n", ret);
@@ -70,13 +77,24 @@ int main(void)
     }
 
 #if defined(CONFIG_APP_LVGL_TRIAL) && CONFIG_APP_LVGL_TRIAL
+    while (k_uptime_get() - splash_started < CONFIG_APP_BOOT_SPLASH_MS) {
+        lv_task_handler();
+        k_msleep(5);
+    }
     trial_ui_init(ret == 0);
 #else
     setup_ui(&guider_ui);
 #endif
 
     while (1) {
+        static int64_t last_slow_report;
+        int64_t handler_start = k_uptime_get();
         lv_task_handler();
+        int64_t handler_end = k_uptime_get();
+        if (handler_end - handler_start >= 100 && handler_end - last_slow_report >= 2000) {
+            printk("LVGL handler slow: %lld ms\n", (long long)(handler_end - handler_start));
+            last_slow_report = handler_end;
+        }
         k_msleep(5);
     }
     return 0;

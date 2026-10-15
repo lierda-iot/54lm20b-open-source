@@ -19,12 +19,20 @@ config APP_LCD_COLOR_TEST
 	  same window and pixel transfer path as the LVGL flush callback.
 
 config APP_LVGL_TRIAL
-	bool "Run the three-page LVGL touch and backlight trial"
+	bool "Run the LVGL watch home, touch and backlight application"
 	depends on !APP_SQSPI_TEST
 	default n
 	help
-	  Replace the generated UI with home, touch diagnostic and brightness
-	  pages. Disable to restore the existing GUI Guider application.
+	  Replace the generated UI with watch home, manual time setup, touch
+	  diagnostic and brightness pages. Disable to restore GUI Guider.
+
+config APP_BOOT_SPLASH_MS
+	int "Minimum startup image duration in milliseconds"
+	default 2000
+	range 0 10000
+	help
+	  Used by APP_LVGL_TRIAL. Show the fixed image while touch initializes. Set to zero
+	  to skip the splash. The watch home follows without color fills.
 
 config APP_TOUCH_POLL_TEST
 	bool "Poll BL6178 and report touch diagnostics"

@@ -10,8 +10,9 @@ stub = out / "include" / "zephyr"
 (stub / "logging").mkdir(parents=True)
 (stub / "kernel.h").write_text("""#pragma once
 #include <stdint.h>
-extern uint32_t host_ticks;
-static inline uint32_t k_uptime_get_32(void) { return host_ticks; }
+extern uint64_t host_ticks;
+static inline uint32_t k_uptime_get_32(void) { return (uint32_t)host_ticks; }
+static inline int64_t k_uptime_get(void) { return (int64_t)host_ticks; }
 """)
 (stub / "logging" / "log.h").write_text("""#pragma once
 #define LOG_LEVEL_INF 3
@@ -23,7 +24,9 @@ command = ["cc", "-std=c99", "-O0", "-DLV_CONF_INCLUDE_SIMPLE",
            "-DCONFIG_APP_LVGL_TRIAL=1", "-I" + str(out / "include"),
            "-I" + str(root), "-I" + str(root / "src"),
            "-I" + str(root / "lvgl"),
-           str(root / "tests/trial_ui/host_test.c")]
+           str(root / "tests/trial_ui/host_test.c"),
+           str(root / "src/ui/watch_clock.c"),
+           str(root / "generated/images/_watch_360x360.c")]
 command += [str(p) for p in sorted((root / "lvgl/src").rglob("*.c"))]
 command += ["-lm", "-o", str(out / "test")]
 subprocess.run(command, check=True)

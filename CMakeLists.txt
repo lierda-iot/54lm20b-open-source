@@ -30,6 +30,8 @@ else()
     )
     if(NOT CONFIG_APP_LVGL_TRIAL)
         target_sources(app PRIVATE ${GENERATED_SRCS})
+    else()
+        target_sources(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generated/images/_watch_360x360.c)
     endif()
 endif()
 

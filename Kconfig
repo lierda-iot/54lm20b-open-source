@@ -18,6 +18,14 @@ config APP_LCD_COLOR_TEST
 	  Fill the panel red, green, and blue for one second each using the
 	  same window and pixel transfer path as the LVGL flush callback.
 
+config APP_LVGL_TRIAL
+	bool "Run the three-page LVGL touch and backlight trial"
+	depends on !APP_SQSPI_TEST
+	default n
+	help
+	  Replace the generated UI with home, touch diagnostic and brightness
+	  pages. Disable to restore the existing GUI Guider application.
+
 config APP_TOUCH_POLL_TEST
 	bool "Poll BL6178 and report touch diagnostics"
 	depends on !APP_SQSPI_TEST

@@ -37,6 +37,12 @@ K_MSGQ_DEFINE(touch_msgq, sizeof(struct tp_data), 8, 4);
 
 static atomic_t release_pending;
 static struct k_work tp_work;
+static struct bl6178_input_status input_status;
+
+void bl6178_get_input_status(struct bl6178_input_status *status)
+{
+    *status = input_status;
+}
 
 #if defined(CONFIG_APP_TOUCH_POLL_TEST) && CONFIG_APP_TOUCH_POLL_TEST
 static struct k_work_delayable tp_poll_work;
@@ -271,12 +277,16 @@ static void bl6178_log_input(const lv_indev_data_t *data)
     static lv_coord_t logged_x, logged_y;
     static int64_t last_move_ms;
 
+    input_status.point = data->point;
+    input_status.pressed = data->state == LV_INDEV_STATE_PR;
+
     if (data->state == LV_INDEV_STATE_PR) {
         int64_t now = k_uptime_get();
 
         if (!pressed) {
             LOG_INF("Touch DOWN: x=%d y=%d", data->point.x, data->point.y);
             pressed = true;
+            ++input_status.presses;
             logged_x = data->point.x;
             logged_y = data->point.y;
             last_move_ms = now;
@@ -291,6 +301,7 @@ static void bl6178_log_input(const lv_indev_data_t *data)
     } else if (pressed) {
         LOG_INF("Touch UP: x=%d y=%d", data->point.x, data->point.y);
         pressed = false;
+        ++input_status.releases;
     }
 }
 

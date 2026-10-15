@@ -27,8 +27,10 @@ else()
     target_sources(app PRIVATE
         ${APP_SRCS}
         ${LVGL_CORE_SRCS}
-        ${GENERATED_SRCS}
     )
+    if(NOT CONFIG_APP_LVGL_TRIAL)
+        target_sources(app PRIVATE ${GENERATED_SRCS})
+    endif()
 endif()
 
 target_include_directories(app PRIVATE

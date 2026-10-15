@@ -62,11 +62,20 @@
 
 ### 2.4 主程序与构建配置
 
-- `src/main.c`：lv_init → gc9b72_init → 可选纯色测试 → gc9b72_lvgl_register → setup_ui → bl6178_init → 成功时 bl6178_lvgl_register → lv_task_handler 主循环
+- `src/main.c`：lv_init → gc9b72_init → 可选纯色测试 → gc9b72_lvgl_register → bl6178_init → 成功时 bl6178_lvgl_register → 试用 `trial_ui_init` / 原应用 `setup_ui` → lv_task_handler 主循环
 - `prj.conf`：MSPI/GPIO/I2C/PWM/PM 配置，堆内存 280KB
 - `CMakeLists.txt`：外挂 LVGL 8.3.9 源码 + GUI Guider 生成代码
 - 新增 `gc9b72_fill(uint16_t rgb565)`；`CONFIG_APP_LCD_COLOR_TEST=y` 时，LVGL 注册前依次填充红 `0xF800`、绿 `0x07E0`、蓝 `0x001F`，各保持 1 秒，绕过 LVGL 绘制但复用底层写屏路径
 - 当前 `CONFIG_APP_SQSPI_TEST=n`，运行显示应用；纯色测试开启。`CONFIG_APP_SQSPI_TEST_FREQ=8000000` 仅影响独立 sQSPI 测试，不影响显示驱动频率
+- 2026-10-14 按用户同意的前三阶段启用 `CONFIG_APP_LVGL_TRIAL=y`：独立首页、触摸验证页、亮度设置页，详见 `UI_TRIAL.md`。试用界面不编译原生成UI资源，改为 `n` 可恢复原应用
+
+### 2.5 LVGL 三阶段试用界面（2026-10-14）
+
+- `src/ui/trial_ui.c`：创建并复用三页，不使用切换动画；首页显示运行时间和输入可用状态，触摸页显示坐标、按压/释放计数、绿色触点及按钮点击数；设置页提供10%～100%亮度滑块及10/50/100%快捷按钮
+- `bl6178_get_input_status()`：仅UI线程使用，读取实际送入LVGL的坐标/状态/累计次数；不直接从界面读取I2C或操作工作队列
+- `gc9b72_set_brightness()` 由void改为返回错误码，成功后更新占空比缓存，`gc9b72_get_brightness()`返回最近成功值。界面写入失败回滚显示；数值不表示测得的光学亮度，不保存Flash，重启恢复95%
+- 页面及PWM操作集中在UI线程，50ms定时器更新诊断显示，未改变输入读取周期；`CONFIG_APP_TOUCH_POLL_TEST=n`，仍需验证真实中断输入
+- 试用版和关闭试用的原界面版本均已编译通过（后者使用独立临时构建目录，`build/` 保留试用版）；本机真实LVGL测试通过导航、点击计数、触点/状态、PWM失败回滚和预设、100次页面切换复用，并检查三页圆形渲染预览。尚未上板验证，验收步骤见 `UI_TRIAL.md`
 
 ---
 

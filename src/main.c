@@ -7,7 +7,11 @@
 #include "display/gc9b72.h"
 #include "touch/bl6178.h"
 #include "lvgl.h"
+#if defined(CONFIG_APP_LVGL_TRIAL) && CONFIG_APP_LVGL_TRIAL
+#include "ui/trial_ui.h"
+#else
 #include "gui_guider.h"
+#endif
 #endif
 
 #if defined(CONFIG_APP_SQSPI_TEST) && CONFIG_APP_SQSPI_TEST
@@ -29,7 +33,9 @@ int main(void)
 	return ret;
 }
 #else
+#if !defined(CONFIG_APP_LVGL_TRIAL) || !CONFIG_APP_LVGL_TRIAL
 lv_ui guider_ui;
+#endif
 
 int main(void)
 {
@@ -55,7 +61,6 @@ int main(void)
     }
 #endif
     gc9b72_lvgl_register();
-    setup_ui(&guider_ui);
 
     ret = bl6178_init();
     if (ret < 0) {
@@ -63,6 +68,12 @@ int main(void)
     } else {
         bl6178_lvgl_register();
     }
+
+#if defined(CONFIG_APP_LVGL_TRIAL) && CONFIG_APP_LVGL_TRIAL
+    trial_ui_init(ret == 0);
+#else
+    setup_ui(&guider_ui);
+#endif
 
     while (1) {
         lv_task_handler();

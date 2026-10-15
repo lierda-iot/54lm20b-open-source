@@ -16,6 +16,7 @@ LOG_MODULE_REGISTER(gc9b72, LOG_LEVEL_INF);
 #define GC9B72_XFER_TIMEOUT_MS 1000U
 #define GC9B72_MSPI_FREQ_HZ 32000000U
 #define GC9B72_FLUSH_CHUNK_LINES 8U
+static uint8_t current_brightness;
 
 BUILD_ASSERT(LV_COLOR_DEPTH == 16, "GC9B72 requires RGB565");
 
@@ -384,6 +385,7 @@ int gc9b72_init(void)
             return ret;
         }
         LOG_INF("Backlight on (95%%)");
+        current_brightness = 95;
     } else {
         LOG_WRN("PWM device not ready, backlight skipped");
     }
@@ -408,8 +410,11 @@ void gc9b72_lvgl_register(void)
     LOG_INF("LVGL display driver registered (%dx%d)", DISP_HOR_RES, DISP_VER_RES);
 }
 
-void gc9b72_set_brightness(uint8_t percent)
+int gc9b72_set_brightness(uint8_t percent)
 {
+    if (!device_is_ready(backlight_dev)) {
+        return -ENODEV;
+    }
     if (percent > 100) {
         percent = 100;
     }
@@ -417,5 +422,13 @@ void gc9b72_set_brightness(uint8_t percent)
     int ret = pwm_set(backlight_dev, 0, PWM_USEC(1000), pulse, 0);
     if (ret < 0) {
         LOG_ERR("Set backlight brightness failed: %d", ret);
+        return ret;
     }
+    current_brightness = percent;
+    return 0;
+}
+
+uint8_t gc9b72_get_brightness(void)
+{
+    return current_brightness;
 }

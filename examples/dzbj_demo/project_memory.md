@@ -291,3 +291,28 @@ WSL 对应 `/mnt/d/WorkSpace/Lierda/SVN/branch/nRF54L/LM20B/doc/cat.1_prj/cat1.b
 - **回退状态**：用户已要求退回更新前的程序作对比。记录本次交接时，工作区干净，`prj.conf` 为 `CONFIG_APP_LVGL_TRIAL=y`、`CONFIG_APP_TOUCH_POLL_TEST=n`；当前源码不含此前新增的BL6178固件同步入口及相关文件。回退MCU程序不会还原已经改写的触摸芯片Flash，尚未获得回退后触摸恢复的实机确认。
 - **下次继续时**：先确认排线连接可靠，记录当前运行程序与芯片状态；如仍无响应，收集回退版完整初始化及按下/移动/松手日志。再次加载触摸固件前应核对实际触摸IC、面板型号及对应固件/参数，不因GC9B72显示型号相同就再次启用自动更新。
 - 用户当前要求先保存以上结论，随后转入下一项工作；本次仅更新项目记录，未修改驱动或执行升级。
+
+## 八、OpenSDK工作区迁入（2026-10-15）
+
+- 当前工程路径：`/home/rogen/zephyrproject/open_sdk/examples/dzbj_demo`。原`/home/rogen/zephyrproject/dzbj_demo`已整体迁入，包含`.git`及未提交的架构文档，Git历史保留。
+- 本阶段只迁移工程和适配构建路径；`src/`、`lvgl/`、`generated/`、`watch_earth_2015/`暂保留原布局，未改变显示、触摸和UI实现。公共API、驱动和应用的分层拆分仍按`docs/OPENSDK_FRAMEWORK.md`后续实施。
+- 构建入口：新工程目录执行`./build.sh`，或从任意目录使用脚本绝对路径。脚本根据自身位置定位工程，显式指定west源目录和输出目录，并在选定的NCS工作区内调用west。
+- 默认NCS仍为`/home/rogen/ncs/v3.4.0`，工具链仍为`/home/rogen/ncs/toolchains/fbf7391cab`，Python环境仍为`/home/rogen/zephyrproject/.venv`。以后优先使用`open_sdk/component/basePkg/ncs/<版本>/`及`open_sdk/tools/toolchain/<标识>/`下完整安装；也可通过`NCS_BASE`、`TOOLCHAIN_BASE`、`VENV_DIR`覆盖。本次未复制或更新NCS和工具链。
+- 新产物：`open_sdk/gccout/dzbj_demo/v3.4.0/build/zephyr/zephyr.hex`（同目录含ELF/BIN）。后续烧录使用此位置，替代前文历史记录中的项目内`build/zephyr/zephyr.hex`。完整构建日志位于`open_sdk/gccout/dzbj_demo/v3.4.0/build.log`。
+- 旧构建缓存归档至`open_sdk/gccout/dzbj_demo/pre_migration_build/`，包含旧绝对路径，仅供对照，不用于迁移后的编译或烧录。
+- 迁入后默认LVGL配置已完成pristine编译：目标`nrf54lm20dk/nrf54lm20b/cpuapp`，FLASH 755072字节（36.22%），RAM 367096字节（70.16%）。尚未烧录，显示和触摸的实机状态不因编译通过而视为已验证。
+- 构建说明、编辑器workspace和架构文档已同步路径；本次未提交Git。
+
+## 九、统一Git仓库根目录（2026-10-15）
+
+- Git仓库根目录调整为`/home/rogen/zephyrproject/open_sdk`，主分支保持`master`；各组件与`examples/dzbj_demo`在同一仓库维护，不使用子仓库或submodule。
+- 原`.git`从`examples/dzbj_demo/`移至工作区根目录。原master的11条提交及其他引用可达历史保留，未改写提交号；迁移前HEAD为`8a62a87767257f118c70a5d73e1312a00239ccd8`。历史提交中的路径仍反映当时布局，后续通过目录迁移衔接。
+- 索引中的487个原跟踪文件统一加上`examples/dzbj_demo/`前缀，原未提交修改和`dzbj_demo.code-workspace`的删除状态保留。目录迁移及根级说明/占位文件已暂存，尚未创建迁移提交。
+- 根`.gitignore`排除`gccout/`、构建缓存、本机NCS源码及工具链安装；空目录使用`.gitkeep`保留。NCS升级基线仍需按架构方案后续落实冻结manifest。
+- 日常在`open_sdk`根目录执行Git操作；编译入口仍为`./examples/dzbj_demo/build.sh`，本次只调整Git元数据和文档，没有改变应用源码或重跑编译。
+
+## 十、OpenSDK迁移基线提交（2026-10-16）
+
+- 用户授权提交当前OpenSDK工作区，包含统一仓库根目录、工程迁入、构建脚本适配、架构说明和目录占位文件。
+- 保留原提交历史；现有`dzbj_demo.code-workspace`删除状态一并提交。第八、九节中的“未提交”描述为当时状态，本次提交形成新的迁移基线。
+- 构建沿用迁入时已通过的NCS 3.4.0 pristine结果，本轮仅更新交接文字并提交，不重复编译，未烧录硬件。

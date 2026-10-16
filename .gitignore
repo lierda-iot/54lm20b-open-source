@@ -1,6 +1,21 @@
-# editors
+# Local build outputs and caches
+/gccout/
+**/build*/
+**/__pycache__/
+*.pyc
+.venv/
+.cache/
+
+# NCS workspaces are populated with west, not committed into this repository.
+# Keep only the version-directory placeholders.
+/component/basePkg/ncs/*/*
+!/component/basePkg/ncs/*/.gitkeep
+
+# Toolchains are local installations.
+/tools/toolchain/*
+!/tools/toolchain/.gitkeep
+
+# Editor temporary files
 *.swp
 *~
-
-# build
-/build*/
+.DS_Store

@@ -10,7 +10,7 @@
 
 采用参考SDK的“平台底座 → 系统适配与公共API → 器件驱动 → 项目应用”组织方式，在Zephyr上实现自有组件。参考工程的Cat.1预编译库、镜像入口、内存映射及固件打包规则均不直接移植。
 
-当前项目已整体迁入`examples/nrf54LM20B/demo_dzbj/`并编译通过，已开始将器件驱动、软件时钟和LVGL核心接入`component/`。第一阶段围绕已存在的显示、触摸、LVGL和手动时间功能完成分层，不一次性复制参考SDK的全部API。
+当前项目已整体迁入`examples/nrf54LM20B/demo/demo_dzbj/`并编译通过，已开始将器件驱动、软件时钟和LVGL核心接入`component/`。第一阶段围绕已存在的显示、触摸、LVGL和手动时间功能完成分层，不一次性复制参考SDK的全部API。
 
 本文最初为设计评审稿；当前已按迁移记录完成首轮代码归位及构建接入，NCS和工具链仍未复制。设计中的文件、符号及配置名为实施约定，不表示已经存在。
 
@@ -102,12 +102,12 @@
 | `component/driver/`及子目录的`CMakeLists.txt`、`Kconfig` | 器件选择与构建依赖；只链接所选器件 |
 | `component/precfg/inc/sdk_config.h`、`src/sdk_config.c` | 在确有公共默认值/跨字段校验需求时建立；不强制预建空实现 |
 | `component/thirdparty/lvgl/` | 现有外挂LVGL源码的目标位置，迁移时保留来源、版本和许可文件 |
-| `examples/nrf54LM20B/demo_dzbj/driver/inc/sdk_lvgl.h` | 项目图形适配入口 |
-| `examples/nrf54LM20B/demo_dzbj/driver/src/lvgl/sdk_lvgl.c` | 显示/输入注册、绘图缓冲区、flush/read回调和UI线程边界 |
+| `examples/nrf54LM20B/demo/demo_dzbj/driver/inc/sdk_lvgl.h` | 项目图形适配入口 |
+| `examples/nrf54LM20B/demo/demo_dzbj/driver/src/lvgl/sdk_lvgl.c` | 显示/输入注册、绘图缓冲区、flush/read回调和UI线程边界 |
 | 同目录`lv_conf.h`、`generated/`、`watch_earth_2015/` | 项目LVGL配置、生成资源及表盘实现 |
-| `examples/nrf54LM20B/demo_dzbj/app/src/user_main.c`、`app/inc/user_main.h` | 产品启动、固定开机图、主页与应用生命周期 |
-| `examples/nrf54LM20B/demo_dzbj/app/src/ui/` | 页面逻辑及事件处理，不操作原始总线 |
-| `examples/nrf54LM20B/demo_dzbj/demo/src/sqspi_test/` | 独立底层测试；独占显示外设，不同时启用图形业务链路 |
+| `examples/nrf54LM20B/demo/demo_dzbj/app/src/user_main.c`、`app/inc/user_main.h` | 产品启动、固定开机图、主页与应用生命周期 |
+| `examples/nrf54LM20B/demo/demo_dzbj/app/src/ui/` | 页面逻辑及事件处理，不操作原始总线 |
+| `examples/nrf54LM20B/demo/demo_dzbj/demo/src/sqspi_test/` | 独立底层测试；独占显示外设，不同时启用图形业务链路 |
 
 `basePkg`本阶段不加入NCS原始文件；`tools`不加入工具链。`ota`、`secboot`、`presetfile`、`tts`继续预留。
 
@@ -163,7 +163,7 @@ LVGL由单一UI线程管理。图形适配的同步flush在传输结束后调用
 
 ### 7.1 CMake接入
 
-继续以`examples/nrf54LM20B/demo_dzbj/CMakeLists.txt`作为Zephyr应用入口。其定位仓库根目录后接入`component/CMakeLists.txt`；组件不另行调用`find_package(Zephyr)`建立第二个应用。
+继续以`examples/nrf54LM20B/demo/demo_dzbj/CMakeLists.txt`作为Zephyr应用入口。其定位仓库根目录后接入`component/CMakeLists.txt`；组件不另行调用`find_package(Zephyr)`建立第二个应用。
 
 各组件通过明确的库/源码清单接入Zephyr构建；公共头文件路径与内部头文件路径分开配置，应用只获得公开API。迁移后的自有组件不递归扫描整个目录。第三方库可保留其受控源码选择方式。
 
@@ -252,4 +252,4 @@ LVGL由单一UI线程管理。图形适配的同步flush在传输结束后调用
 | `components/thirdparty/lvgl/Makefile` | LVGL版本、源码选择和移植文件排除 |
 | `components/ota/Makefile`、`secboot/Makefile`、`presetfile/Makefile`、`tts/Makefile` | 产物打包与平台耦合 |
 
-既有目录规划见[OPENSDK_FRAMEWORK.md](../examples/nrf54LM20B/demo_dzbj/docs/OPENSDK_FRAMEWORK.md)，当前构建入口见[项目README](../examples/nrf54LM20B/demo_dzbj/README.rst)。本文补充组件内部开发契约和实施顺序；未来实施改变目录时，两份文档同步更新。
+既有目录规划见[OPENSDK_FRAMEWORK.md](../examples/nrf54LM20B/demo/demo_dzbj/docs/OPENSDK_FRAMEWORK.md)，当前构建入口见[项目README](../examples/nrf54LM20B/demo/demo_dzbj/README.rst)。本文补充组件内部开发契约和实施顺序；未来实施改变目录时，两份文档同步更新。

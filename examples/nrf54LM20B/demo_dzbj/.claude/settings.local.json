@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Read(///wsl.localhost/Ubuntu/home/rogen/zephyrproject/**)",
-      "Bash(find *)",
-      "Bash(wsl *)"
-    ]
-  }
-}

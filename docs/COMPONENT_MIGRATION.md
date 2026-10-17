@@ -9,8 +9,8 @@
 | `src/main.c` | 入口拆为`component/kernel/core/main.c`及项目`app/src/user_main.c`、`demo/src/user_main.c`，每个模式只选择一个用户入口 |
 | `src/display/gc9b72.c/.h` | `component/driver/lcd/src/gc9b72.c`、`inc/gc9b72.h` |
 | `src/touch/bl6178.c/.h` | `component/driver/tp/bl6178/` |
-| 驱动中的LVGL注册/回调 | `examples/nrf54LM20B/demo_dzbj/driver/src/lvgl/sdk_lvgl_display.c`、`sdk_lvgl_touch.c`；声明在项目`driver/inc/sdk_lvgl.h` |
-| `src/ui/trial_ui.c/.h` | `examples/nrf54LM20B/demo_dzbj/app/src/ui/` |
+| 驱动中的LVGL注册/回调 | `examples/nrf54LM20B/demo/demo_dzbj/driver/src/lvgl/sdk_lvgl_display.c`、`sdk_lvgl_touch.c`；声明在项目`driver/inc/sdk_lvgl.h` |
+| `src/ui/trial_ui.c/.h` | `examples/nrf54LM20B/demo/demo_dzbj/app/src/ui/` |
 | `src/ui/watch_clock.c/.h` | `component/kernel/opensdk_api/src/watch_clock.c`、`inc/opensdk/watch_clock.h` |
 | `src/sqspi_test.c/.h` | 项目`demo/src/sqspi_test/sqspi_test.c`、`demo/inc/sqspi_test.h` |
 | `lvgl/` | `component/thirdparty/lvgl/`，保持原有8.3.10源码 |
@@ -62,7 +62,7 @@ make test    # 现有主机显示/UI回归
 
 ## 5. 按硬件型号归档（2026-10-17）
 
-项目目前位于`examples/nrf54LM20B/demo_dzbj/`。该硬件目录原有的`board_doc`及其他demo不受影响；共享驱动、LVGL及软件时钟仍留在根`component/`下。
+项目目前位于`examples/nrf54LM20B/demo/demo_dzbj/`。该硬件目录原有的`board_doc`及其他demo不受影响；共享驱动、LVGL及软件时钟仍留在根`component/`下。
 
 CMake及脚本查找根目录的相对路径调整为上溯三级，Kconfig接入`../../../component/Kconfig`。根Makefile的build/sqspi/test入口和主机测试中的共享组件路径同步更新。默认产物仍为`gccout/demo_dzbj/v3.4.0/build`及`sqspi`，不迁移历史输出目录。
 
@@ -72,6 +72,12 @@ CMake及脚本查找根目录的相对路径调整为上溯三级，Kconfig接�
 
 ## 6. 工程更名（2026-10-17）
 
-工程目录现为`examples/nrf54LM20B/demo_dzbj/`，项目标识与构建/烧录脚本默认输出同步为`demo_dzbj`。新版应用产物位于`gccout/demo_dzbj/v3.4.0/build`，独立sQSPI产物位于同版本的`sqspi`目录。旧`gccout/dzbj_demo`保留为历史输出，不自动移动或删除，避免把旧缓存视为新项目产物。外部对照备份仍为`/home/rogen/zephyrproject/dzbj_demo`。
+工程目录现为`examples/nrf54LM20B/demo/demo_dzbj/`，项目标识与构建/烧录脚本默认输出同步为`demo_dzbj`。新版应用产物位于`gccout/demo_dzbj/v3.4.0/build`，独立sQSPI产物位于同版本的`sqspi`目录。旧`gccout/dzbj_demo`保留为历史输出，不自动移动或删除，避免把旧缓存视为新项目产物。外部对照备份仍为`/home/rogen/zephyrproject/dzbj_demo`。
 
 2026-10-17：用户确认更名后的demo_dzbj工程已编译、烧录通过，当前布局及此前reset后保留的组件拆分变更统一提交至open_sdk分支。历史记录中的“未提交”“尚未烧录”描述为当时状态。
+
+## 7. demo分类目录与硬件资料（2026-10-17）
+
+用户将各示例归入`examples/nrf54LM20B/demo/`；主工程当前为其中的`demo_dzbj/`。CMake和脚本查找OpenSDK根目录上溯四级，Kconfig接入`../../../../component/Kconfig`，根Makefile及文档入口同步新路径。`board_doc`收录用户下载的0.7.0硬件设计包和v1.0.2硬件用户指南。
+
+此次只调整路径并提交硬件文档，采用独立目录进行CMake配置检查，不覆盖已验证的构建产物，不实际烧录。

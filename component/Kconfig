@@ -22,4 +22,6 @@ config OPENSDK_TIME
     bool
     default y if APP_LVGL_TRIAL
 
+rsource "driver/lcd/Kconfig"
+
 endmenu

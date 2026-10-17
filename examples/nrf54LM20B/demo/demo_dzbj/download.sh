@@ -5,7 +5,7 @@ usage() {
     cat <<'EOF'
 Usage: download.sh [--sqspi] [--dry-run|--diagnose] [-- <west flash arguments>]
 
-Flash the existing watch application; --sqspi selects the sQSPI test image.
+Flash the existing application; --sqspi selects the watch project's sQSPI image.
 --dry-run prints the command without connecting to or programming a device.
 --diagnose checks the runner and lists devices without programming a device.
 The script skips rebuilding. Run build.sh or make sqspi first.
@@ -38,7 +38,8 @@ while (( $# )); do
     esac
 done
 
-PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="${APP_SOURCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
+PROJECT_DIR="$(cd -- "$PROJECT_DIR" && pwd)"
 OPENSDK_ROOT="$(cd -- "$PROJECT_DIR/../../../.." && pwd)"
 NCS_VERSION="${NCS_VERSION:-v3.4.0}"
 TOOLCHAIN_VERSION="${TOOLCHAIN_VERSION:-fbf7391cab}"

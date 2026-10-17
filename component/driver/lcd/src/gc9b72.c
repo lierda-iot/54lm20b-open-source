@@ -15,7 +15,11 @@
 LOG_MODULE_REGISTER(gc9b72, LOG_LEVEL_INF);
 
 #define GC9B72_XFER_TIMEOUT_MS 1000U
+#if defined(CONFIG_OPENSDK_LCD_FREQ_HZ)
+#define GC9B72_MSPI_FREQ_HZ CONFIG_OPENSDK_LCD_FREQ_HZ
+#else
 #define GC9B72_MSPI_FREQ_HZ 32000000U
+#endif
 /* Match LVGL's draw buffer: one normal flush needs only one RAMWR. */
 #define GC9B72_FLUSH_CHUNK_LINES DISP_BUF_LINES
 static uint8_t current_brightness;
@@ -405,4 +409,9 @@ int gc9b72_set_brightness(uint8_t percent)
 uint8_t gc9b72_get_brightness(void)
 {
     return current_brightness;
+}
+
+uint32_t gc9b72_get_configured_frequency(void)
+{
+    return GC9B72_MSPI_FREQ_HZ;
 }

@@ -18,4 +18,6 @@ int gc9b72_write_area(const struct gc9b72_area *area,
 int gc9b72_fill(uint16_t rgb565);
 int gc9b72_set_brightness(uint8_t percent);
 uint8_t gc9b72_get_brightness(void);
+/* Requested bus frequency; not a measured clock frequency. */
+uint32_t gc9b72_get_configured_frequency(void);
 #endif

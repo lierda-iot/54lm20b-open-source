@@ -42,3 +42,5 @@ git log --follow -- examples/nrf54LM20B/demo/demo_dzbj/app/src/user_main.c
 NCS由west管理，不将其庞大源码和内部Git数据重复提交到本仓库。实际升级时应记录冻结manifest、NCS提交和匹配工具链，落实方式见架构文档。
 
 组件迁移后的实际位置、构建模式和验证记录见[组件迁移记录](docs/COMPONENT_MIGRATION.md)。`make sqspi`构建独立sQSPI模式，`make test`执行现有主机回归。
+
+`make lcd`构建独立GC9B72小球动画，目标30FPS；`make lcd-bench`构建原有全屏填色、全屏像素传输和局部刷新测速。使用方法见[LCD例程说明](examples/nrf54LM20B/demo/demo_lcd/doc/demo_lcd.md)。

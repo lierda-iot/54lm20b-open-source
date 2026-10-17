@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="${APP_SOURCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
+PROJECT_DIR="$(cd -- "$PROJECT_DIR" && pwd)"
 OPENSDK_ROOT="$(cd -- "$PROJECT_DIR/../../../.." && pwd)"
 NCS_VERSION="${NCS_VERSION:-v3.4.0}"
 TOOLCHAIN_VERSION="${TOOLCHAIN_VERSION:-fbf7391cab}"

@@ -1,0 +1,7 @@
+config OPENSDK_LCD_FREQ_HZ
+    int "GC9B72 sQSPI frequency in Hz"
+    default 32000000
+    range 1000000 32000000
+    help
+      Requested bus frequency. 32 MHz is the verified board baseline.
+      Use a frequency supported by the sQSPI controller, such as 8/16/32 MHz.

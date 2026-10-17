@@ -27,6 +27,10 @@ make build
 # 或 ./examples/nrf54LM20B/demo/demo_dzbj/build.sh
 ```
 
+默认增量编译，复用已有构建产物。需要清理后全量编译时，执行 `make build PRISTINE=always` 或 `make lcd PRISTINE=always`；直接使用脚本则执行 `./build.sh -p always`（或 `PRISTINE=always ./build.sh`）。`-p auto` 由west在必要时清理。首次构建无需额外参数。切换板型、SDK/工具链或移动工程路径后，建议手动执行一次全量编译。
+
+CMake命令行的`-DCONFIG_...`覆盖会保留在构建目录中，恢复`prj.conf`默认配置时需执行一次全量编译。公共CMake规则会清除NCS自动生成的三个无引号加密库文件名缓存项，避免增量配置时的字符串引号错误；用户的有效引号字符串及`CLI_*`配置覆盖仍保留。
+
 默认使用已安装的NCS `v3.4.0`及匹配工具链。SDK/工具链位置支持环境变量覆盖，脚本优先选择本工作区内的完整安装。产物位于`gccout/demo_dzbj/v3.4.0/build/zephyr/`。
 
 ## Git历史与日常开发

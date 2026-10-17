@@ -72,7 +72,7 @@ BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/full_compare ./build.sh -- \
 BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/full_compare ./download.sh
 ```
 
-临时覆盖仅用于本次构建；再次执行不带覆盖参数的`./build.sh`会恢复`prj.conf`里的设置。
+默认增量编译；CMake命令行覆盖会保留在该输出目录的缓存中。需要恢复`prj.conf`里的设置时，执行`./build.sh -p always`清理后全量编译。根目录对应命令为`make lcd PRISTINE=always`，首次构建无需额外参数。
 
 动画模式为`CONFIG_LCD_DEMO_ANIMATION=y`。如需改为原测速模式，可以在本目录执行：
 

@@ -28,10 +28,14 @@ demo_dzbj — nRF54LM20B / Zephyr
     make sqspi    # 独立sQSPI硬件测试
     make test     # 主机显示/UI回归
 
-也可从任意目录使用本项目 ``build.sh`` 的绝对路径。每次执行pristine构建。
+也可从任意目录使用本项目 ``build.sh`` 的绝对路径。默认增量编译；
+手动清理后全量编译使用 ``./build.sh -p always`` 或 ``make build PRISTINE=always``。
+首次构建无需额外参数；切换板型、SDK/工具链或移动工程路径后建议全量编译一次。
 默认应用产物为 ``open_sdk/gccout/demo_dzbj/v3.4.0/build/zephyr/zephyr.hex``，
 独立sQSPI产物为 ``open_sdk/gccout/demo_dzbj/v3.4.0/sqspi/zephyr/zephyr.hex``。
 对应完整日志为 ``build.log`` 和 ``sqspi.log``，位于 ``v3.4.0/`` 下。
+编译输出实时显示在终端并同步保存日志，Ninja阶段显示 ``[已完成步骤/总步骤 百分比]``。
+CMake配置阶段直接显示配置日志；该百分比仅表示当前Ninja构建步骤进度。
 
 脚本的 ``--`` 后参数传给CMake，例如::
 

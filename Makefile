@@ -1,6 +1,8 @@
 # CMake/Kconfig remain the actual Zephyr build system.
 NCS_VERSION ?= v3.4.0
 export NCS_VERSION
+PRISTINE ?= never
+export PRISTINE
 
 .PHONY: all build app sqspi lcd demo_lcd lcd-bench test help
 all: build
@@ -25,6 +27,7 @@ test:
 	python3 examples/nrf54LM20B/demo/demo_lcd/tests/run_host_test.py
 
 help:
+	@echo "Builds are incremental by default; append PRISTINE=always for a clean build"
 	@echo "make build (or app): LVGL watch application"
 	@echo "make sqspi: independent sQSPI smoke test"
 	@echo "make lcd: independent GC9B72 partial-update animation at a target 120 FPS"

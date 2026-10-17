@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.20.0)
+get_filename_component(OPENSDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+include("${OPENSDK_ROOT}/rules/ncs_kconfig_cache.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(demo_dzbj)
 
-get_filename_component(OPENSDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
 set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/driver/src/lvgl")
 add_subdirectory("${OPENSDK_ROOT}/component" "${CMAKE_CURRENT_BINARY_DIR}/opensdk")
 

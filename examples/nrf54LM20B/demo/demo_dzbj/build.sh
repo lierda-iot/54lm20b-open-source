@@ -6,6 +6,11 @@ PROJECT_DIR="$(cd -- "$PROJECT_DIR" && pwd)"
 OPENSDK_ROOT="$(cd -- "$PROJECT_DIR/../../../.." && pwd)"
 NCS_VERSION="${NCS_VERSION:-v3.4.0}"
 TOOLCHAIN_VERSION="${TOOLCHAIN_VERSION:-fbf7391cab}"
+PRISTINE="${PRISTINE:-never}"
+case "$PRISTINE" in
+    never|always|auto) ;;
+    *) echo "Invalid PRISTINE=$PRISTINE; use never, always or auto." >&2; exit 2 ;;
+esac
 
 # Prefer SDK/toolchain installations inside OpenSDK; reuse the existing
 # installation until the reserved component directories are populated.
@@ -42,11 +47,13 @@ export ZEPHYR_SDK_INSTALL_DIR="$TOOLCHAIN_BASE/opt/zephyr-sdk"
 export PATH="$TOOLCHAIN_BASE/opt/bin:$TOOLCHAIN_BASE/usr/bin:$TOOLCHAIN_BASE/usr/local/bin:$PATH"
 export PYTHONPATH="$TOOLCHAIN_BASE/usr/local/lib/python3.12/site-packages${PYTHONPATH:+:$PYTHONPATH}"
 export CCACHE_DIR="${CCACHE_DIR:-/tmp/demo_dzbj_ccache}"
+export PYTHONUNBUFFERED=1
+export NINJA_STATUS="${NINJA_STATUS:-[%f/%t %p] }"
 OPENSDK_ZEPHYR_CACHE="${OPENSDK_ZEPHYR_CACHE:-/tmp/demo_dzbj_zephyr_cache}"
 mkdir -p "$CCACHE_DIR" "$OPENSDK_ZEPHYR_CACHE" "$BUILD_DIR"
 
 # Run west inside the selected NCS workspace so manifest lookup is independent
-# of the current directory. A pristine build avoids stale absolute paths.
+# of the current directory. Reuse build outputs unless pristine is requested.
 cd "$NCS_BASE"
 echo "Project: $PROJECT_DIR"
 echo "NCS: $NCS_BASE"
@@ -64,7 +71,16 @@ while (( $# )); do
     west_args+=("$1")
     shift
 done
+# Avoid forcing CMake on every invocation; Ninja tracks configuration inputs.
+# Set the shared cache directory on the first configuration only.
+configure_args=()
+if [[ ! -f "$BUILD_DIR/CMakeCache.txt" || "$PRISTINE" == always ]]; then
+    configure_args+=("-DUSER_CACHE_DIR=$OPENSDK_ZEPHYR_CACHE")
+fi
+configure_args+=("${cmake_args[@]}")
+if (( ${#configure_args[@]} )); then
+    configure_args=(-- "${configure_args[@]}")
+fi
 west build --no-sysbuild -s "$PROJECT_DIR" -d "$BUILD_DIR" \
-    -b "$BOARD" --pristine "${west_args[@]}" -- \
-    -DUSER_CACHE_DIR="$OPENSDK_ZEPHYR_CACHE" "${cmake_args[@]}" \
-    2>&1 | tee "$BUILD_DIR.log" | /usr/bin/tail -30
+    -b "$BOARD" --pristine="$PRISTINE" "${west_args[@]}" "${configure_args[@]}" \
+    2>&1 | tee "$BUILD_DIR.log"

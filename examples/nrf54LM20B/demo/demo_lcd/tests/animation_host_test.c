@@ -51,7 +51,7 @@ static int transfer(const struct gc9b72_area *area, const uint16_t *pixels,
     }
     now_us += writes == 1 ? 20000 : write_us;
     if (writes == stall_at) {
-        now_us += 2000000; /* Long preemption -> a large, non-overlapping dirty area. */
+        now_us += 2000000U / BALL_SPEED_MULTIPLIER; /* Large motion despite missed frames. */
     }
     if (writes == stop_at) {
         return -EIO;

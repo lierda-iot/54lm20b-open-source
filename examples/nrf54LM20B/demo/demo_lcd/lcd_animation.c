@@ -7,6 +7,7 @@
 #include "lcd_animation.h"
 
 #define BALL_RADIUS 20
+#define BALL_SPEED_MULTIPLIER 3U
 #define REPORT_US 2000000ULL
 
 static uint64_t clock_us(void)
@@ -126,9 +127,10 @@ int lcd_animation_run(uint16_t *pixels)
         }
 
         uint64_t frame_start_us = now;
-        int x = bounce(now - start_us, 4000000U, DISP_HOR_RES / 4,
+        uint64_t motion_us = (now - start_us) * BALL_SPEED_MULTIPLIER;
+        int x = bounce(motion_us, 4000000U, DISP_HOR_RES / 4,
                        DISP_HOR_RES - DISP_HOR_RES / 4 - 1);
-        int y = bounce(now - start_us, 3000000U, DISP_VER_RES / 4,
+        int y = bounce(motion_us, 3000000U, DISP_VER_RES / 4,
                        DISP_VER_RES - DISP_VER_RES / 4 - 1);
         struct gc9b72_area area = IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)
                                      ? changed_area(old_x, old_y, x, y) : full;

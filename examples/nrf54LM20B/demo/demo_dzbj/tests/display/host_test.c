@@ -93,6 +93,29 @@ int main(void)
     reset();
     assert(gc9b72_write_area(&area, swapped + 1, 0, true) == 0);
     assert(emitted_pixels == 1000 && pm_put_calls == 1 && refs == 0);
+    /* A sub-rectangle in a larger source must skip padding between rows,
+     * including at the 40-row transfer boundary. */
+    uint16_t padded[50 * 23 + 1];
+    for (unsigned i = 0; i < ARRAY_SIZE(padded); ++i) padded[i] = 0xDEAD;
+    for (unsigned row = 0; row < 50; ++row)
+        for (unsigned col = 0; col < 20; ++col)
+            padded[1 + row * 23 + col] = colors[1 + row * 20 + col];
+    reset();
+    assert(gc9b72_write_area_strided(&area, padded + 1, 23, 0, false) == 0);
+    assert(emitted_pixels == 1000 && chunks == 2 && pm_put_calls == 1 && refs == 0);
+    for (unsigned row = 0; row < 50; ++row)
+        for (unsigned col = 0; col < 20; ++col) {
+            uint16_t value = padded[1 + row * 23 + col];
+            padded[1 + row * 23 + col] = (uint16_t)((value >> 8) | (value << 8));
+        }
+    reset();
+    assert(gc9b72_write_area_strided(&area, padded + 1, 23, 0, true) == 0);
+    assert(emitted_pixels == 1000 && pm_put_calls == 1 && refs == 0);
+    reset();
+    assert(gc9b72_write_area_strided(&area, padded, 19, 0, false) == -EINVAL);
+    assert(pm_get_calls == 0);
+    assert(gc9b72_write_area(NULL, padded, 0, false) == -EINVAL);
+    assert(pm_get_calls == 0);
     reset();
     expected = NULL; solid = 0xF800;
     assert(gc9b72_fill(solid) == 0);
@@ -110,6 +133,6 @@ int main(void)
     reset(); area.x1 = -1;
     assert(gc9b72_write_area(&area, NULL, solid, false) == -EINVAL);
     assert(pm_get_calls == 0);
-    puts("PASS: window/chunk framing, RGB565, odd source alignment, PM balance and failures");
+    puts("PASS: framing, contiguous/strided RGB565, alignment, PM balance and failures");
     return 0;
 }

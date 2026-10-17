@@ -68,6 +68,16 @@ static int bounce(uint64_t elapsed_us, uint32_t period_us, int low, int high)
     return low + (uint64_t)(high - low) * travel / half;
 }
 
+static struct gc9b72_area changed_area(int old_x, int old_y, int x, int y)
+{
+    return (struct gc9b72_area){
+        .x1 = MAX(0, MIN(old_x, x) - BALL_RADIUS),
+        .y1 = MAX(0, MIN(old_y, y) - BALL_RADIUS),
+        .x2 = MIN(DISP_HOR_RES - 1, MAX(old_x, x) + BALL_RADIUS),
+        .y2 = MIN(DISP_VER_RES - 1, MAX(old_y, y) + BALL_RADIUS),
+    };
+}
+
 int lcd_animation_run(uint16_t *pixels)
 {
     if (pixels == NULL) {
@@ -78,20 +88,30 @@ int lcd_animation_run(uint16_t *pixels)
             pixels[y * DISP_HOR_RES + x] = background_pixel(x, y);
         }
     }
-    printk("[LCD ANIM] bouncing ball, target=%u FPS, full-screen RGB565 writes\n",
-           CONFIG_LCD_ANIMATION_FPS);
+    printk("[LCD ANIM] bouncing ball, target=%u FPS, mode=%s; initial full frame\n",
+           CONFIG_LCD_ANIMATION_FPS,
+           IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL) ? "partial" : "full");
 
     const struct gc9b72_area full = {0, 0, DISP_HOR_RES - 1, DISP_VER_RES - 1};
+    int old_x = DISP_HOR_RES / 4;
+    int old_y = DISP_VER_RES / 4;
+    draw_ball(pixels, old_x, old_y);
+    int ret = gc9b72_write_area(&full, pixels, 0, false);
+    if (ret < 0) {
+        printk("[LCD ANIM] initial frame failed: %d; animation stopped\n", ret);
+        return ret;
+    }
+
+    /* Initialization is excluded from the steady-state update rate. */
     uint64_t start_us = clock_us();
     uint64_t report_us = start_us;
-    uint64_t slot = 0;
+    uint64_t slot = 1;
     uint64_t work_us = 0;
+    uint64_t frame_bytes = 0;
     uint32_t frames = 0, overruns = 0, skipped = 0;
-    int old_x = 0, old_y = 0;
-    bool has_previous = false;
 
     for (;;) {
-        /* Absolute deadlines distribute 33333/33334 us periods without drift.
+        /* Absolute deadlines distribute fractional periods without drift.
          * Rendering and transfer consume this budget; sleep only the remainder. */
         uint64_t deadline_us = start_us + slot * 1000000ULL / CONFIG_LCD_ANIMATION_FPS;
         uint64_t now = clock_us();
@@ -110,21 +130,30 @@ int lcd_animation_run(uint16_t *pixels)
                        DISP_HOR_RES - DISP_HOR_RES / 4 - 1);
         int y = bounce(now - start_us, 3000000U, DISP_VER_RES / 4,
                        DISP_VER_RES - DISP_VER_RES / 4 - 1);
-        if (has_previous) {
-            restore_background(pixels, old_x, old_y);
-        }
+        struct gc9b72_area area = IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)
+                                     ? changed_area(old_x, old_y, x, y) : full;
+        restore_background(pixels, old_x, old_y);
         draw_ball(pixels, x, y);
         old_x = x;
         old_y = y;
-        has_previous = true;
 
-        int ret = gc9b72_write_area(&full, pixels, 0, false);
+        if (IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)) {
+            /* The rectangle's rows are still 360 pixels apart in the canvas.
+             * The driver packs only these columns into its existing wire buffer. */
+            ret = gc9b72_write_area_strided(&area,
+                    pixels + (size_t)area.y1 * DISP_HOR_RES + area.x1,
+                    DISP_HOR_RES, 0, false);
+        } else {
+            ret = gc9b72_write_area(&full, pixels, 0, false);
+        }
         if (ret < 0) {
             printk("[LCD ANIM] display write failed: %d; animation stopped\n", ret);
             return ret;
         }
         uint64_t end_us = clock_us();
         work_us += end_us - frame_start_us;
+        frame_bytes += (uint32_t)(area.x2 - area.x1 + 1U) *
+                       (area.y2 - area.y1 + 1U) * sizeof(uint16_t);
         ++frames;
         ++slot;
         if (end_us > start_us + slot * 1000000ULL / CONFIG_LCD_ANIMATION_FPS) {
@@ -133,12 +162,14 @@ int lcd_animation_run(uint16_t *pixels)
 
         if (end_us - report_us >= REPORT_US) {
             uint32_t fps100 = (uint64_t)frames * 100000000ULL / (end_us - report_us);
-            printk("[LCD ANIM] target=%u actual=%u.%02u FPS avg_work=%llu us overruns=%u skipped=%u\n",
+            printk("[LCD ANIM] target=%u actual=%u.%02u FPS avg_work=%llu us avg_bytes=%u overruns=%u skipped=%u\n",
                    CONFIG_LCD_ANIMATION_FPS, fps100 / 100U, fps100 % 100U,
-                   (unsigned long long)(work_us / frames), overruns, skipped);
+                   (unsigned long long)(work_us / frames),
+                   (uint32_t)(frame_bytes / frames), overruns, skipped);
             report_us = end_us;
             frames = overruns = skipped = 0;
             work_us = 0;
+            frame_bytes = 0;
         }
     }
 }

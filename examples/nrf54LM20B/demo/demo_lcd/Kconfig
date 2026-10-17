@@ -8,12 +8,19 @@ config LCD_DEMO_ANIMATION
 
 config LCD_ANIMATION_FPS
     int "Animation target frames per second"
-    default 30
-    range 1 60
+    default 120
+    range 1 120
     help
       Controls animation frame deadlines and late-frame skipping. Set this in
       prj.conf or override it at build time. Actual FPS depends on rendering
       and display transfer time; changing this requires rebuilding the image.
+
+config LCD_ANIMATION_PARTIAL
+    bool "Update only the old/new ball bounding rectangle after startup"
+    default y
+    help
+      Draw the complete scene once, then send only the rectangle covering the
+      previous and current ball. Disable for full-screen transfer comparisons.
 
 config LCD_BENCH_FRAMES
     int "Measured frames per case"

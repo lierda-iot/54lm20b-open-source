@@ -15,6 +15,11 @@ int gc9b72_init(void);
  * Caller serializes access from the UI thread. */
 int gc9b72_write_area(const struct gc9b72_area *area,
                        const uint16_t *colors, uint16_t solid_rgb565, bool swap_bytes);
+/* colors points at the region's top-left pixel in a larger source buffer.
+ * stride_pixels is the source row spacing, not the transmitted region width. */
+int gc9b72_write_area_strided(const struct gc9b72_area *area,
+                              const uint16_t *colors, uint16_t stride_pixels,
+                              uint16_t solid_rgb565, bool swap_bytes);
 int gc9b72_fill(uint16_t rgb565);
 int gc9b72_set_brightness(uint8_t percent);
 uint8_t gc9b72_get_brightness(void);

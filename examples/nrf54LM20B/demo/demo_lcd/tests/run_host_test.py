@@ -38,11 +38,15 @@ int printk(const char *, ...);
         "-DCONFIG_LCD_BENCH_FRAMES=4", "-DCONFIG_LCD_BENCH_WARMUP_FRAMES=2",
         "-DCONFIG_LCD_BENCH_REPEAT=0",
         "-DCONFIG_LCD_DEMO_ANIMATION=0",
-        "-DCONFIG_LCD_ANIMATION_FPS=30",
         "-I" + str(out / "include"), "-I" + str(root),
         "-I" + str(sdk / "component/driver/lcd/inc"),
     ]
-    for name in ("host_test", "animation_host_test"):
-        subprocess.run(command + [str(root / "tests" / f"{name}.c"),
-                                  "-o", str(out / name)], check=True)
-        subprocess.run([str(out / name)], check=True, timeout=10)
+    cases = [("host_test", 120, 1), ("animation_host_test", 120, 1),
+             ("animation_host_test", 30, 1), ("animation_host_test", 30, 0)]
+    for name, fps, partial in cases:
+        binary = out / f"{name}_{fps}_{partial}"
+        subprocess.run(command + [f"-DCONFIG_LCD_ANIMATION_FPS={fps}",
+                                  f"-DCONFIG_LCD_ANIMATION_PARTIAL={partial}",
+                                  str(root / "tests" / f"{name}.c"),
+                                  "-o", str(binary)], check=True)
+        subprocess.run([str(binary)], check=True, timeout=10)

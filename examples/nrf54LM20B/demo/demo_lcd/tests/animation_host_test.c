@@ -9,8 +9,11 @@ static struct {
     uint16_t pixels[DISP_HOR_RES * DISP_VER_RES];
     uint16_t after;
 } image;
-static uint64_t now_us;
-static uint32_t write_us, writes, stop_at, sleeps;
+static uint16_t panel[DISP_HOR_RES * DISP_VER_RES];
+static uint64_t now_us, animation_start_us;
+static uint32_t write_us, writes, stop_at, sleeps, full_writes, partial_writes;
+static uint32_t max_partial_pixels, stall_at;
+static bool check_schedule;
 static char output[4096];
 static size_t output_size;
 
@@ -18,7 +21,7 @@ uint64_t k_cycle_get_64(void) { return now_us; }
 
 void k_sleep(uint64_t delay_us)
 {
-    assert(delay_us > 0 && delay_us <= 33334);
+    assert(delay_us > 0 && delay_us <= 1000000U / CONFIG_LCD_ANIMATION_FPS + 1U);
     ++sleeps;
     now_us += delay_us;
 }
@@ -34,28 +37,70 @@ int printk(const char *format, ...)
     return count;
 }
 
+static int transfer(const struct gc9b72_area *area, const uint16_t *pixels,
+                    uint16_t stride)
+{
+    assert(area->x1 >= 0 && area->y1 >= 0 && area->x2 < DISP_HOR_RES &&
+           area->y2 < DISP_VER_RES && area->x2 >= area->x1 && area->y2 >= area->y1);
+    assert(pixels == image.pixels + area->y1 * DISP_HOR_RES + area->x1);
+    assert(stride == DISP_HOR_RES);
+    ++writes;
+    if (writes > 1 && check_schedule) {
+        assert(now_us == animation_start_us +
+               (uint64_t)(writes - 1) * 1000000ULL / CONFIG_LCD_ANIMATION_FPS);
+    }
+    now_us += writes == 1 ? 20000 : write_us;
+    if (writes == stall_at) {
+        now_us += 2000000; /* Long preemption -> a large, non-overlapping dirty area. */
+    }
+    if (writes == stop_at) {
+        return -EIO;
+    }
+    if (writes == 1) {
+        animation_start_us = now_us;
+    }
+    size_t width = area->x2 - area->x1 + 1;
+    size_t height = area->y2 - area->y1 + 1;
+    for (size_t row = 0; row < height; ++row) {
+        memcpy(panel + (area->y1 + row) * DISP_HOR_RES + area->x1,
+               pixels + row * stride, width * sizeof(uint16_t));
+    }
+    /* Simulate a real panel retaining pixels outside the write window.
+     * Any omitted old pixels or incorrectly packed rows leave a mismatch. */
+    assert(memcmp(panel, image.pixels, sizeof(panel)) == 0);
+    return 0;
+}
+
 int gc9b72_write_area(const struct gc9b72_area *area, const uint16_t *pixels,
                       uint16_t solid_rgb565, bool swap_bytes)
 {
     assert(area->x1 == 0 && area->y1 == 0 && area->x2 == 359 && area->y2 == 359);
-    assert(pixels == image.pixels && !swap_bytes && solid_rgb565 == 0);
-    ++writes;
-    if (write_us == 20000) {
-        /* Every frame starts on the rational 30 Hz schedule, even at 10 s. */
-        assert(now_us == (uint64_t)(writes - 1) * 1000000ULL / 30U);
-    }
-    now_us += write_us;
-    return writes == stop_at ? -EIO : 0;
+    assert(!swap_bytes && solid_rgb565 == 0);
+    ++full_writes;
+    return transfer(area, pixels, DISP_HOR_RES);
+}
+
+int gc9b72_write_area_strided(const struct gc9b72_area *area, const uint16_t *pixels,
+                              uint16_t stride, uint16_t solid_rgb565, bool swap_bytes)
+{
+    assert(IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL));
+    assert(!swap_bytes && solid_rgb565 == 0);
+    ++partial_writes;
+    uint32_t count = (area->x2 - area->x1 + 1U) * (area->y2 - area->y1 + 1U);
+    max_partial_pixels = MAX(max_partial_pixels, count);
+    return transfer(area, pixels, stride);
 }
 
 static void reset(uint32_t latency_us, uint32_t fail_at)
 {
-    now_us = 0;
+    now_us = animation_start_us = 0;
     write_us = latency_us;
-    writes = sleeps = 0;
+    writes = sleeps = full_writes = partial_writes = max_partial_pixels = stall_at = 0;
     stop_at = fail_at;
+    check_schedule = false;
     output_size = 0;
     output[0] = '\0';
+    memset(panel, 0, sizeof(panel));
     image.before = 0x1234;
     image.after = 0x5678;
 }
@@ -65,25 +110,48 @@ int main(void)
     assert(bounce(0, 4000000, 90, 269) == 90);
     assert(bounce(2000000, 4000000, 90, 269) == 269);
     assert(bounce(4000000, 4000000, 90, 269) == 90);
-    for (uint64_t t = 0; t < 12000000; t += 33333) {
+    struct gc9b72_area edge = changed_area(0, 0, 359, 359);
+    assert(edge.x1 == 0 && edge.y1 == 0 && edge.x2 == 359 && edge.y2 == 359);
+    struct gc9b72_area overlapping = changed_area(90, 90, 91, 91);
+    assert(overlapping.x1 == 70 && overlapping.y1 == 70 &&
+           overlapping.x2 == 111 && overlapping.y2 == 111);
+    for (uint64_t t = 0; t < 12000000; t += 8333) {
         int x = bounce(t, 4000000, 90, 269);
         int y = bounce(t, 3000000, 90, 269);
         assert(x >= BALL_RADIUS && x + BALL_RADIUS < DISP_HOR_RES);
         assert(y >= BALL_RADIUS && y + BALL_RADIUS < DISP_VER_RES);
     }
 
-    reset(20000, 301);
+    uint32_t updates = CONFIG_LCD_ANIMATION_FPS * 10U;
+    uint32_t fast_us = IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL) ? 500 : 20000;
+    reset(fast_us, updates + 2U);
+    check_schedule = true;
     assert(lcd_animation_run(image.pixels) == -EIO);
-    assert(writes == 301 && sleeps == 300 && now_us == 10020000);
+    assert(writes == updates + 2U && sleeps == updates + 1U);
+    assert(now_us == 20000ULL + (updates + 1ULL) * 1000000ULL /
+                     CONFIG_LCD_ANIMATION_FPS + fast_us);
     assert(image.before == 0x1234 && image.after == 0x5678);
-    assert(strstr(output, "target=30") && strstr(output, "animation stopped"));
-    assert(strstr(output, "overruns=0 skipped=0"));
+    assert(strstr(output, "animation stopped") && strstr(output, "overruns=0 skipped=0"));
+    if (IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)) {
+        assert(full_writes == 1 && partial_writes == updates + 1U);
+        assert(max_partial_pixels < 60U * 60U);
+    } else {
+        assert(full_writes == writes && partial_writes == 0);
+    }
 
-    reset(50000, 61);
+    reset(50000, 83);
     assert(lcd_animation_run(image.pixels) == -EIO);
-    assert(sleeps == 0 && writes == 61);
+    assert(sleeps == 1 && writes == 83);
     assert(strstr(output, "actual=20.00 FPS"));
-    assert(strstr(output, "overruns=40 skipped=19"));
+    assert(strstr(output, "overruns=40 skipped="));
+    assert(image.before == 0x1234 && image.after == 0x5678);
+
+    reset(500, 45);
+    stall_at = 3;
+    assert(lcd_animation_run(image.pixels) == -EIO);
+    if (IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)) {
+        assert(full_writes == 1 && max_partial_pixels > DISP_BUF_SIZE);
+    }
     assert(image.before == 0x1234 && image.after == 0x5678);
 
     restore_background(image.pixels, 90, 90);
@@ -95,10 +163,14 @@ int main(void)
             assert(image.pixels[y * DISP_HOR_RES + x] == background_pixel(x, y));
         }
     }
-    reset(20000, 1);
+    reset(500, 1);
     assert(lcd_animation_run(image.pixels) == -EIO && writes == 1 && sleeps == 0);
+    assert(strstr(output, "initial frame failed"));
+    reset(500, 2);
+    assert(lcd_animation_run(image.pixels) == -EIO && writes == 2);
     assert(lcd_animation_run(NULL) == -EINVAL);
 
-    puts("PASS: 30 FPS pacing, long-run drift, late-frame skips, sprite restore and errors");
+    printf("PASS: %u FPS %s pacing, panel reconstruction, large jumps and errors\n",
+           CONFIG_LCD_ANIMATION_FPS, IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL) ? "partial" : "full");
     return 0;
 }

@@ -215,16 +215,21 @@ static int gc9b72_set_window(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
     return gc9b72_transmit_cmd(0x2B, raset, sizeof(raset));
 }
 
-/* Shared by LVGL flush and the solid-color diagnostic. Single-threaded use. */
-int gc9b72_write_area(const struct gc9b72_area *area,
-                       const uint16_t *colors, uint16_t solid_rgb565, bool swap_bytes)
+/* Shared by contiguous and strided writes. Single-threaded use. */
+int gc9b72_write_area_strided(const struct gc9b72_area *area,
+                              const uint16_t *colors, uint16_t stride_pixels,
+                              uint16_t solid_rgb565, bool swap_bytes)
 {
+    if (area == NULL) {
+        return -EINVAL;
+    }
     int32_t width = (int32_t)area->x2 - area->x1 + 1;
     int32_t height = (int32_t)area->y2 - area->y1 + 1;
     int ret = 0;
 
     if (width <= 0 || height <= 0 || area->x1 < 0 || area->y1 < 0 ||
-        area->x2 >= DISP_HOR_RES || area->y2 >= DISP_VER_RES) {
+        area->x2 >= DISP_HOR_RES || area->y2 >= DISP_VER_RES ||
+        (colors != NULL && stride_pixels < width)) {
         return -EINVAL;
     }
 
@@ -240,17 +245,23 @@ int gc9b72_write_area(const struct gc9b72_area *area,
         size_t pixels = (size_t)width * lines;
         uint16_t y1 = area->y1 + line;
 
-        for (size_t i = 0; i < pixels; ++i) {
-            uint16_t rgb565 = solid_rgb565;
-            if (colors != NULL) {
-                rgb565 = colors[(size_t)line * width + i];
-                if (swap_bytes) {
-                    rgb565 = (uint16_t)((rgb565 >> 8) | (rgb565 << 8));
+        for (uint16_t row = 0; row < lines; ++row) {
+            const uint16_t *source = colors != NULL
+                                         ? colors + ((size_t)line + row) * stride_pixels
+                                         : NULL;
+            for (int32_t col = 0; col < width; ++col) {
+                size_t i = (size_t)row * width + col;
+                uint16_t rgb565 = solid_rgb565;
+                if (source != NULL) {
+                    rgb565 = source[col];
+                    if (swap_bytes) {
+                        rgb565 = (uint16_t)((rgb565 >> 8) | (rgb565 << 8));
+                    }
                 }
+                /* MSPI endian config does not swap the two bytes of RGB565. */
+                pixel_buf[2 * i] = rgb565 >> 8;
+                pixel_buf[2 * i + 1] = rgb565 & 0xFF;
             }
-            /* MSPI endian config does not swap the two bytes of RGB565. */
-            pixel_buf[2 * i] = rgb565 >> 8;
-            pixel_buf[2 * i + 1] = rgb565 & 0xFF;
         }
 
         ret = gc9b72_set_window(area->x1, y1, area->x2, y1 + lines - 1);
@@ -276,6 +287,13 @@ int gc9b72_write_area(const struct gc9b72_area *area,
         LOG_ERR("Release display runtime PM failed: %d", pm_ret);
     }
     return ret < 0 ? ret : restore_ret < 0 ? restore_ret : pm_ret;
+}
+
+int gc9b72_write_area(const struct gc9b72_area *area,
+                       const uint16_t *colors, uint16_t solid_rgb565, bool swap_bytes)
+{
+    uint16_t stride = area != NULL ? (int32_t)area->x2 - area->x1 + 1 : 0;
+    return gc9b72_write_area_strided(area, colors, stride, solid_rgb565, swap_bytes);
 }
 
 int gc9b72_fill(uint16_t rgb565)

@@ -27,6 +27,6 @@ test:
 help:
 	@echo "make build (or app): LVGL watch application"
 	@echo "make sqspi: independent sQSPI smoke test"
-	@echo "make lcd: independent GC9B72 animation at a target 30 FPS"
+	@echo "make lcd: independent GC9B72 partial-update animation at a target 120 FPS"
 	@echo "make lcd-bench: GC9B72 refresh benchmark in a separate output directory"
 	@echo "make test: host display, UI and benchmark regression tests"

@@ -1,0 +1,5 @@
+target_sources(app PRIVATE core/main.c)
+if(CONFIG_OPENSDK_TIME)
+    target_sources(app PRIVATE opensdk_api/src/watch_clock.c)
+endif()
+target_include_directories(app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/opensdk_api/inc")

@@ -1,0 +1,25 @@
+menu "OpenSDK components"
+
+# Derived from the selected app/demo. Public feature selection and a unified
+# SDK API will be introduced separately, without changing this migration.
+config OPENSDK
+    bool
+    default y
+
+config OPENSDK_DISPLAY
+    bool
+    default y if !APP_SQSPI_TEST
+
+config OPENSDK_TOUCH
+    bool
+    default y if OPENSDK_DISPLAY
+
+config OPENSDK_LVGL
+    bool
+    default y if OPENSDK_DISPLAY
+
+config OPENSDK_TIME
+    bool
+    default y if APP_LVGL_TRIAL
+
+endmenu

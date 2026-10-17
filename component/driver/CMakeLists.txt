@@ -1,0 +1,6 @@
+if(CONFIG_OPENSDK_DISPLAY)
+    add_subdirectory(lcd)
+endif()
+if(CONFIG_OPENSDK_TOUCH)
+    add_subdirectory(tp/bl6178)
+endif()

@@ -1,0 +1,47 @@
+#
+# Copyright (c) 2025 Nordic Semiconductor ASA
+#
+# SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+#
+
+config UWB_MK8000_UART_BAUD_RATE
+	int "MK8000 UART baud rate"
+	default 921600
+	help
+	  UART baud rate for UCI communication with MK8000
+
+config UWB_MK8000_UART_RX_BUF_SIZE
+	int "UART RX buffer size (bytes)"
+	default 1024
+	help
+	  Size of UART receive buffer for UCI frames
+
+config UWB_MK8000_UART_TX_BUF_SIZE
+	int "UART TX buffer size (bytes)"
+	default 512
+	help
+	  Size of UART transmit buffer
+
+config UWB_MK8000_UCI_RX_BUF_ITEMS
+	int "Number of UCI receive buffers"
+	default 4
+	range 2 8
+	help
+	  Number of circular buffers for receiving UCI frames
+
+config UWB_MK8000_THREAD_STACK_SIZE
+	int "UWB worker thread stack size"
+	default 2048
+	help
+	  Stack size for MK8000 UWB processing thread
+
+config UWB_MK8000_THREAD_PRIORITY
+	int "UWB worker thread priority"
+	default 7
+	help
+	  Priority of MK8000 UWB processing thread
+
+module = UWB_MK8000
+module-str = UWB_MK8000
+module-dep = LOG
+source "$(ZEPHYR_BASE)/subsys/logging/Kconfig.template.log_config"

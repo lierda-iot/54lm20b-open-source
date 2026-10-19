@@ -4,27 +4,31 @@ export NCS_VERSION
 PRISTINE ?= never
 export PRISTINE
 
-.PHONY: all build app sqspi lcd demo_lcd lcd-bench test help
+.PHONY: all build app sqspi lcd demo_lcd lcd-bench aliro test help
 all: build
 
 build:
-	./examples/nrf54LM20B/demo/demo_dzbj/build.sh
+	./examples/nrf54LM20B/demo/dzbj/build.sh
 
 app: build
 
+aliro:
+	./examples/nrf54L15-DK/demo/demo_aliro/build.sh
+
 lcd demo_lcd:
-	./examples/nrf54LM20B/demo/demo_lcd/build.sh
+	./examples/nrf54LM20B/demo/lcd/build.sh
 
 lcd-bench:
-	BUILD_DIR="$(CURDIR)/gccout/demo_lcd/$(NCS_VERSION)/benchmark" ./examples/nrf54LM20B/demo/demo_lcd/build.sh -- -DCONFIG_LCD_DEMO_ANIMATION=n
+	BUILD_DIR="$(CURDIR)/gccout/demo_lcd/$(NCS_VERSION)/benchmark" ./examples/nrf54LM20B/demo/lcd/build.sh -- -DCONFIG_LCD_DEMO_ANIMATION=n
 
 sqspi:
-	BUILD_DIR="$(CURDIR)/gccout/demo_dzbj/$(NCS_VERSION)/sqspi" ./examples/nrf54LM20B/demo/demo_dzbj/build.sh -- -DCONFIG_APP_SQSPI_TEST=y -DCONFIG_APP_LVGL_TRIAL=n
+	BUILD_DIR="$(CURDIR)/gccout/demo_dzbj/$(NCS_VERSION)/sqspi" ./examples/nrf54LM20B/demo/dzbj/build.sh -- -DCONFIG_APP_SQSPI_TEST=y -DCONFIG_APP_LVGL_TRIAL=n
 
 test:
-	python3 examples/nrf54LM20B/demo/demo_dzbj/tests/display/run_host_test.py
-	python3 examples/nrf54LM20B/demo/demo_dzbj/tests/trial_ui/run_host_test.py
-	python3 examples/nrf54LM20B/demo/demo_lcd/tests/run_host_test.py
+	python3 component/aliro/tests/run_host_test.py
+	python3 examples/nrf54LM20B/demo/dzbj/tests/display/run_host_test.py
+	python3 examples/nrf54LM20B/demo/dzbj/tests/trial_ui/run_host_test.py
+	python3 examples/nrf54LM20B/demo/lcd/tests/run_host_test.py
 
 help:
 	@echo "Builds are incremental by default; append PRISTINE=always for a clean build"
@@ -32,4 +36,5 @@ help:
 	@echo "make sqspi: independent sQSPI smoke test"
 	@echo "make lcd: independent GC9B72 partial-update animation at a target 120 FPS"
 	@echo "make lcd-bench: GC9B72 refresh benchmark in a separate output directory"
+	@echo "make aliro: nRF54L15 DK Matter + Aliro (sysbuild)"
 	@echo "make test: host display, UI and benchmark regression tests"

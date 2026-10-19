@@ -1,0 +1,153 @@
+MUWB] rx proto=0x03(SUPPL) id=0x00(-) len=41 payload=37
+[MUWB]   00: 03 00 00 25 00 08 00 00 00 00 00 00 00 00 01 08
+[MUWB]   16: 00 00 00 00 00 00 00 00 02 01 00 03 01 01 04 02
+[MUWB]   32: 00 64 05 01 01 06 02 00 00
+[MUWB]   attr[0] 0x00 -                len=8 hex=00 00 00 00 00 00 00 00 =0x0
+[MUWB]   attr[1] 0x01 -                len=8 hex=00 00 00 00 00 00 00 00 =0x0
+[MUWB]   attr[2] 0x02 -                len=1 hex=00 =0x0
+[MUWB]   attr[3] 0x03 -                len=1 hex=01 =0x1
+[MUWB]   attr[4] 0x04 -                len=2 hex=00 64 =0x64
+[MUWB]   attr[5] 0x05 -                len=1 hex=01 =0x1
+[MUWB]   attr[6] 0x06 -                len=2 hex=00 00 =0x0
+[MUWB] rx proto=0x02(NOTIFY) id=0x01(RANGING) len=6 payload=2
+[MUWB]   00: 02 01 00 02 00 00
+[MUWB]   attr[0] 0x00 -                len=0 hex=
+[MUWB] tx proto=0x01(RANGING) id=0x00(M1) len=20 payload=16
+[MUWB]   00: 01 00 00 10 00 02 00 00 01 01 00 03 01 03 02 04
+[MUWB]   16: f5 4a e2 8f
+[MUWB]   attr[0] 0x00 ConfigId         len=2 hex=00 00 =0x0
+[MUWB]   attr[1] 0x01 PulseShape       len=1 hex=00 =0x0
+[MUWB]   attr[2] 0x03 ChannelBitmask   len=1 hex=03 =0x3
+[MUWB]   attr[3] 0x02 SessionId        len=4 hex=f5 4a e2 8f =0xf54ae28f
+[MUWB] rx proto=0x01(RANGING) id=0x01(M2) len=29 payload=25
+[MUWB]   00: 01 01 00 19 00 02 00 00 01 01 00 03 01 02 06 04
+[MUWB]   16: 00 00 0f 00 04 01 02 05 01 7c 08 01 d0
+[MUWB]   attr[0] 0x00 ConfigId         len=2 hex=00 00 =0x0
+[MUWB]   attr[1] 0x01 PulseShape       len=1 hex=00 =0x0
+[MUWB]   attr[2] 0x03 ChannelBitmask   len=1 hex=02 =0x2
+[MUWB]   attr[3] 0x06 SyncCodeBitmask  len=4 hex=00 00 0f 00 =0xf00
+[MUWB]   attr[4] 0x04 RanMultiplier    len=1 hex=02 =0x2
+[MUWB]   attr[5] 0x05 SlotBitmask      len=1 hex=7c =0x7c
+[MUWB]   attr[6] 0x08 HoppingBitmask   len=1 hex=d0 =0xd0
+[MUWB] tx proto=0x01(RANGING) id=0x02(M3) len=28 payload=24
+[MUWB]   00: 01 02 00 18 04 01 02 09 01 06 0a 01 01 0b 01 0c
+[MUWB]   16: 06 04 00 00 0f 00 08 01 80 0f 01 00
+[MUWB]   attr[0] 0x04 RanMultiplier    len=1 hex=02 =0x2
+[MUWB]   attr[1] 0x09 ChapsPerSlot     len=1 hex=06 =0x6
+[MUWB]   attr[2] 0x0a NumResponders    len=1 hex=01 =0x1
+[MUWB]   attr[3] 0x0b SlotsPerRound    len=1 hex=0c =0xc
+[MUWB]   attr[4] 0x06 SyncCodeBitmask  len=4 hex=00 00 0f 00 =0xf00
+[MUWB]   attr[5] 0x08 HoppingBitmask   len=1 hex=80 =0x80
+[MUWB]   attr[6] 0x0f MacMode          len=1 hex=00 =0x0
+[MUWB] rx proto=0x01(RANGING) id=0x03(M4) len=29 payload=25
+[MUWB]   00: 01 03 00 19 0c 04 39 0c 9d ff 0d 08 00 00 00 00
+[MUWB]   16: 00 2b f2 9f 0e 04 22 13 d9 7b 07 01 09
+[MUWB]   attr[0] 0x0c StsIndex0        len=4 hex=39 0c 9d ff =0x390c9dff
+[MUWB]   attr[1] 0x0d UwbTime0         len=8 hex=00 00 00 00 00 2b f2 9f =0x2bf29f
+[MUWB]   attr[2] 0x0e HopModeKey       len=4 hex=22 13 d9 7b =0x2213d97b
+[MUWB]   attr[3] 0x07 SyncCodeIndex    len=1 hex=09 =0x9
+uh_sess_init_cfg_sess malloc sess:[0x3fcea104] size:[40]
+I (45057) woz_uci: exchange: no slave payload (module silent on SPI?)
+I (45059) woz_uci: exchange ok: rx 9 B (pld 5) submitted
+
+dump_plat_pkt 41 00 00 05 00 00 00 00 80
+sess_init_handle session:[0xf54ae28f] was assigned to handle:[0x80000000]
+I (45073) woz_uci: exchange ok: rx 10 B (pld 6) submitted
+
+dump_plat_pkt 61 02 00 06 00 00 00 80 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6102] status:[0x0] len:[10]
+I (45090) woz_uci: exchange: no slave payload (module silent on SPI?)
+I (45104) woz_uci: exchange ok: rx 6 B (pld 2) submitted
+
+dump_plat_pkt 41 03 00 02 00 00
+I (45105) woz_uci: exchange ok: rx 10 B (pld 6) submitted
+
+dump_plat_pkt 61 02 00 06 00 00 00 80 03 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6102] status:[0x0] len:[10]
+I (45129) woz_uci: exchange ok: rx 5 B (pld 1) submitted
+
+dump_plat_pkt 42 00 00 01 00
+I (45130) woz_uci: exchange ok: rx 10 B (pld 6) submitted
+
+dump_plat_pkt 61 02 00 06 00 00 00 80 02 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6102] status:[0x0] len:[10]
+I (45144) woz_uci: exchange ok: rx 5 B (pld 1) submitted
+
+dump_plat_pkt 60 01 00 01 02
+disp_ntf_msg uwbs:[0:1] ntf:[0x6001] status:[0x0] len:[5]
+I (45648) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 01 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 22 9F 0C 39 54 00 4E 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (45840) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 02 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 82 9F 0C 39 58 00 52 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (46032) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 03 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 E2 9F 0C 39 3C 00 3F 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (46224) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 04 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 42 A0 0C 39 4C 00 49 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+W (46241) doorlock_manager: Lock state set to Unlocked; triggering DLUT door opener (source=matter:10)
+W (46254) dlut_door: Unlocked state set, but door opener is not configured
+aliro-lat: connect+0 spsm+1049 ver+1111 l2cap+1209 op05+1290 auth0+1290 a0rsp+1410 auth1+1939 exch+1995 apc+1996 irs+2335 m1+2387 m2+2430 m3+2524 m4rx+2595 m4+2725 range+3244 trusted+3629 near+3821 bolt+3836 ms
+I (46416) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 05 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 A2 A0 0C 39 4E 00 48 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (46608) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 06 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 02 A1 0C 39 41 00 40 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (46800) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 07 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 62 A1 0C 39 4C 00 4A 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (46992) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 08 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 C2 A1 0C 39 5B 00 54 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (47184) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 09 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 22 A2 0C 39 5A 00 51 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (47376) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 0A 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 82 A2 0C 39 4B 00 4A 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (47568) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 0B 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 E2 A2 0C 39 51 00 48 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (47760) woz_uci: exchange ok: rx 42 B (pld 38) submitted
+
+dump_plat_pkt 62 00 00 26 0C 00 00 00 00 00 00 80 00 C0 00 00
+dump_plat_pkt 00 08 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+dump_plat_pkt 00 42 A3 0C 39 4B 00 49 00 00
+disp_ntf_msg uwbs:[0:1] ntf:[0x6200] status:[0x0] len:[42]
+I (47952) woz_uci: exchange ok: rx 42 B (pld 38) submitted

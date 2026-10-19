@@ -1,0 +1,208 @@
+/*
+ * Copyright (c) 2025 Nordic Semiconductor ASA
+ *
+ * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+ */
+#include <samples/matter/nrf54l15_cpuapp_partitions.dtsi>
+/ {
+	/* Disable buttons to avoid collision with interrupt and SCK pins for NFC tag reader.
+	 * It also allows to use the button with the same label (1) on all supported dev kits.
+	 */
+	buttons {
+		/delete-node/ button_0;
+		/delete-node/ button_3;
+	};
+
+	leds {
+		/delete-node/ led_0;
+	};
+
+	aliases {
+		/delete-property/ sw0;
+		/delete-property/ sw3;
+		/delete-property/ led0;
+		/delete-property/ mcuboot-led0;
+		/delete-property/ led3;
+		mcuboot-button0 = &button1;
+
+		/* Use watchdog wdt31 as the application watchdog */
+		watchdog0 = &wdt31;
+	};
+
+	nfc_power_switch: nfc_power_switch {
+		status = "okay";
+		compatible = "nfc-power-control";
+		gpios = <&gpio2 6 GPIO_ACTIVE_HIGH>;
+	};
+
+	chosen {
+		nordic,pm-ext-flash = &mx25r64;
+		uci-interface = &uart22;
+	};
+};
+
+&pinctrl {
+	spi21_default: spi21_default {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
+				<NRF_PSEL(SPIM_MOSI, 1, 11)>,
+				<NRF_PSEL(SPIM_MISO, 1, 12)>;
+		};
+	};
+
+	spi21_sleep: spi21_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
+				<NRF_PSEL(SPIM_MOSI, 1, 11)>,
+				<NRF_PSEL(SPIM_MISO, 1, 12)>;
+			low-power-enable;
+		};
+	};
+
+	uart22_default: uart22_default {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 1, 2)>;
+		};
+		group2 {
+			psels = <NRF_PSEL(UART_RX, 1, 9)>;
+			bias-pull-up;
+		};
+	};
+
+	uart22_sleep: uart22_sleep {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 1, 2)>,
+				<NRF_PSEL(UART_RX, 1, 9)>;
+			low-power-enable;
+		};
+	};
+};
+
+&spi21 {
+	compatible = "nordic,nrf-spim";
+	status = "okay";
+	cs-gpios = <&gpio2 8 GPIO_ACTIVE_LOW>;
+
+	pinctrl-0 = <&spi21_default>;
+	pinctrl-1 = <&spi21_sleep>;
+	pinctrl-names = "default", "sleep";
+
+	nucleo_nfc@0 {
+		compatible = "x-nucleo-nfc";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(8)>;
+		spi-cs-setup-delay-ns = <1000>;
+		spi-cs-hold-delay-ns = <1000>;
+		irq-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&gpio2 {
+	status = "okay";
+};
+
+&cpuapp_sram {
+	reg = <0x20000000 DT_SIZE_K(256)>;
+	ranges = <0x0 0x20000000 0x40000>;
+};
+
+/* restore full RRAM and SRAM space - by default some parts are dedicated to FLRP */
+&cpuapp_rram {
+	reg = <0x0 DT_SIZE_K(1524)>;
+};
+
+
+/* 删除默认分区节点 */
+/delete-node/ &boot_partition;
+/delete-node/ &slot0_partition;
+/delete-node/ &slot1_partition;
+/delete-node/ &storage_partition;
+
+/* 内部 RRAM 分区 */
+&cpuapp_rram {
+    partitions {
+	compatible = "fixed-partitions";
+	#address-cells = <1>;
+        #size-cells = <1>;
+
+        boot_partition: partition@0 {
+            label = "mcuboot";
+            reg = <0x0 0xD000>;
+        };
+
+        slot0_partition: partition@D000 {
+            compatible = "zephyr,mapped-partition";
+            label = "image-0";
+            reg = <0xD000 0x165000>;
+        };
+
+        factory_data_partition: partition@172000 {
+            label = "factory_data";
+            reg = <0x172000 0x1000>;
+        };
+
+        storage_partition: partition@173000 {
+            label = "storage";
+            reg = <0x173000 0xA000>;
+        };
+    };
+};
+
+/* 外部 Flash 分区 */
+&mx25r64 {
+    status = "okay";
+
+    partitions {
+        compatible = "fixed-partitions";
+        #address-cells = <1>;
+        #size-cells = <1>;
+
+        slot1_partition: partition@0 {
+            label = "image-1";
+            reg = <0x0 0x165000>;
+        };
+
+        external_nvs: partition@165000 {
+            label = "external_nvs";
+            reg = <0x165000 0x20000>;
+        };
+    };
+};
+
+
+&wdt31 {
+	status = "okay";
+};
+
+/* MK8000 UWB Module UART Interface */
+&uart22 {
+	status = "okay";
+	compatible = "nordic,nrf-uarte";
+	current-speed = <460800>;
+	pinctrl-0 = <&uart22_default>;
+	pinctrl-1 = <&uart22_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&gpio0 {
+	status = "okay";
+	/* Use PORT event rather than GPIOTE IN event, to save power */
+	sense-edge-mask = <0x00000010>; /* P0.04 */
+};
+
+/* 禁用 NFC，将引脚改为 GPIO 模式 */
+&uicr {
+    nfct-pins-as-gpios;
+};
+
+&nfct {
+    status = "disabled";
+};

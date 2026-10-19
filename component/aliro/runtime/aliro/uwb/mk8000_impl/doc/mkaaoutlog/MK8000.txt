@@ -1,0 +1,291 @@
+«  229853612 | [DRV][INFO]Wakeup from power down 1393510
+ 229871912 | [DRV][INFO]Wakeup from power down 426
+ 229888687 | [DRV][INFO]Wakeup from power down 405
+ 245363228 | [DRV][INFO]Wakeup from power down 507139
+ 245394948 | [DRV][INFO]Wakeup from power down 56
+[DK][INFO]UWB CFG: 0100 0000 F54AE28F 390C9DFF 01 02 0C 06 00
+[DK][INFO]m_upsk1:[0xC888F0A5 0x57893615 0x57893615 0xE5624E58]
+[DK][INFO]d_ursk:[0x90482130 0x436C80C6 0x436C80C6 0x206C74A6]
+[DK][INFO]d_udsk:[0x9C0EA496 0xFEE2A61C 0xFEE2A61C 0x78B357EB]
+[DK][INFO]key_src:[0x26819CED], dst_short_addr:[0xB00C]
+ 245425875 | [DRV][INFO]Vdd core trim 0x11 Loopback time 168 168 147
+ 245426546 | [DRV][INFO]ToF ant delays 152 152 152 152
+ 245427278 | [DRV][INFO]PDoA delays 36 47 57 0
+ 245427827 | [DRV][INFO]PDoA gains 108 99 98 100
+ 245428437 | [DRV][INFO]PDoA ant space 180
+ 245428925 | [DRV][INFO]PDoA angle offsets 0 0
+ 245429291 | [DRV][INFO]Open ANT3 Pulseshape 0 HPM 0
+ 245429901 | [PHY][INFO]Case parameters: 
+ 245430267 | [PHY][INFO]9 9 2 3 64 8 0 1 3 0 2
+ 245430999 | [DRV][INFO]uwb_tx_init, power level 36
+ 245431670 | [DRV][INFO]uwb_rx_init
+ 245432036 | [APP][INFO]Ranging lib version: 0.9.8.8
+ 245433866 | [UWB][INFO]LSP Data Len 176 LSP Buff Len 706
+
+ 245557879 | [DK][INFO][0] Aliro Controlee - SEQ NUM 1 ridx 0 sidx 957128287
+ 245558611 | [DK][INFO][RX][38] Pre-Poll
+ 245559892 | [DK][INFO][0] UWB RX fail 0x0040
+
+ 245749785 | [DK][INFO][0] Aliro Controlee - SEQ NUM 3 ridx 0 sidx 957128478
+ 245750517 | [DK][INFO][RX][38] Pre-Poll
+ 245939251 | [DRV][INFO]Wakeup from power down 6055
+
+ 245941752 | [DK][INFO][0] Aliro Controlee - SEQ NUM 3 ridx 0 sidx 957128479
+ 245942423 | [DK][INFO][RX][38] Pre-Poll
+ 245944314 | [DK][INFO][RX][0] Poll
+ 245945534 | [DK][INFO][TX][0] Response
+ 245948340 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 84cm
+ 245949926 | [DK][INFO][RX][50] Final-Data
+ 246131157 | [DRV][INFO]Wakeup from power down 5738
+
+ 246133658 | [DK][INFO][0] Aliro Controlee - SEQ NUM 4 ridx 0 sidx 957128575
+ 246134390 | [DK][INFO][RX][38] Pre-Poll
+ 246136281 | [DK][INFO][RX][0] Poll
+ 246137440 | [DK][INFO][TX][0] Response
+ 246140246 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 88cm
+ 246141893 | [DK][INFO][RX][50] Final-Data
+ 246323063 | [DRV][INFO]Wakeup from power down 5738
+
+ 246325564 | [DK][INFO][0] Aliro Controlee - SEQ NUM 5 ridx 0 sidx 957128671
+ 246326296 | [DK][INFO][RX][38] Pre-Poll
+ 246328187 | [DK][INFO][RX][0] Poll
+ 246329346 | [DK][INFO][TX][0] Response
+ 246332152 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 60cm
+ 246333799 | [DK][INFO][RX][50] Final-Data
+ 246515030 | [DRV][INFO]Wakeup from power down 5736
+
+ 246517531 | [DK][INFO][0] Aliro Controlee - SEQ NUM 6 ridx 0 sidx 957128767
+ 246518202 | [DK][INFO][RX][38] Pre-Poll
+ 246520093 | [DK][INFO][RX][0] Poll
+ 246521313 | [DK][INFO][TX][0] Response
+ 246524119 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 76cm
+ 246525705 | [DK][INFO][RX][50] Final-Data
+ 246706936 | [DRV][INFO]Wakeup from power down 5738
+
+ 246709437 | [DK][INFO][0] Aliro Controlee - SEQ NUM 7 ridx 0 sidx 957128863
+ 246710169 | [DK][INFO][RX][38] Pre-Poll
+ 246712060 | [DK][INFO][RX][0] Poll
+ 246713219 | [DK][INFO][TX][0] Response
+ 246716025 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 78cm
+ 246717672 | [DK][INFO][RX][50] Final-Data
+ 246898842 | [DRV][INFO]Wakeup from power down 5737
+
+ 246901343 | [DK][INFO][0] Aliro Controlee - SEQ NUM 8 ridx 0 sidx 957128959
+ 246902075 | [DK][INFO][RX][38] Pre-Poll
+ 246903966 | [DK][INFO][RX][0] Poll
+ 246905125 | [DK][INFO][TX][0] Response
+ 246907931 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 65cm
+ 246909578 | [DK][INFO][RX][50] Final-Data
+ 247090809 | [DRV][INFO]Wakeup from power down 5739
+
+ 247093310 | [DK][INFO][0] Aliro Controlee - SEQ NUM 9 ridx 0 sidx 957129055
+ 247093981 | [DK][INFO][RX][38] Pre-Poll
+ 247095872 | [DK][INFO][RX][0] Poll
+ 247097092 | [DK][INFO][TX][0] Response
+ 247099898 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 76cm
+ 247101484 | [DK][INFO][RX][50] Final-Data
+ 247282715 | [DRV][INFO]Wakeup from power down 5737
+
+ 247285216 | [DK][INFO][0] Aliro Controlee - SEQ NUM 10 ridx 0 sidx 957129151
+ 247285948 | [DK][INFO][RX][38] Pre-Poll
+ 247287778 | [DK][INFO][RX][0] Poll
+ 247288998 | [DK][INFO][TX][0] Response
+ 247291804 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 91cm
+ 247293451 | [DK][INFO][RX][50] Final-Data
+ 247474682 | [DRV][INFO]Wakeup from power down 5737
+
+ 247477122 | [DK][INFO][0] Aliro Controlee - SEQ NUM 11 ridx 0 sidx 957129247
+ 247477854 | [DK][INFO][RX][38] Pre-Poll
+ 247479745 | [DK][INFO][RX][0] Poll
+ 247480904 | [DK][INFO][TX][0] Response
+ 247483710 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 90cm
+ 247485357 | [DK][INFO][RX][50] Final-Data
+ 247666527 | [DRV][INFO]Wakeup from power down 5737
+
+ 247669089 | [DK][INFO][0] Aliro Controlee - SEQ NUM 12 ridx 0 sidx 957129343
+ 247669821 | [DK][INFO][RX][38] Pre-Poll
+ 247671651 | [DK][INFO][RX][0] Poll
+ 247672871 | [DK][INFO][TX][0] Response
+ 247675616 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 75cm
+ 247677263 | [DK][INFO][RX][50] Final-Data
+ 247858494 | [DRV][INFO]Wakeup from power down 5737
+
+ 247860995 | [DK][INFO][0] Aliro Controlee - SEQ NUM 13 ridx 0 sidx 957129439
+ 247861727 | [DK][INFO][RX][38] Pre-Poll
+ 247863618 | [DK][INFO][RX][0] Poll
+ 247864777 | [DK][INFO][TX][0] Response
+ 247867583 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 81cm
+ 247869230 | [DK][INFO][RX][50] Final-Data
+ 248050400 | [DRV][INFO]Wakeup from power down 5736
+
+ 248052901 | [DK][INFO][0] Aliro Controlee - SEQ NUM 14 ridx 0 sidx 957129535
+ 248053633 | [DK][INFO][RX][38] Pre-Poll
+ 248055524 | [DK][INFO][RX][0] Poll
+ 248056683 | [DK][INFO][TX][0] Response
+ 248059489 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 75cm
+ 248061136 | [DK][INFO][RX][50] Final-Data
+ 248242367 | [DRV][INFO]Wakeup from power down 5738
+
+ 248244807 | [DK][INFO][0] Aliro Controlee - SEQ NUM 15 ridx 0 sidx 957129631
+ 248245600 | [DK][INFO][RX][38] Pre-Poll
+ 248247430 | [DK][INFO][RX][0] Poll
+ 248248650 | [DK][INFO][TX][0] Response
+ 248251456 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 92cm
+ 248253042 | [DK][INFO][RX][50] Final-Data
+ 248434212 | [DRV][INFO]Wakeup from power down 5734
+
+ 248436774 | [DK][INFO][0] Aliro Controlee - SEQ NUM 16 ridx 0 sidx 957129727
+ 248437506 | [DK][INFO][RX][38] Pre-Poll
+ 248439397 | [DK][INFO][RX][0] Poll
+ 248440556 | [DK][INFO][TX][0] Response
+ 248443362 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 77cm
+ 248445009 | [DK][INFO][RX][50] Final-Data
+ 248626179 | [DRV][INFO]Wakeup from power down 5738
+
+ 248628680 | [DK][INFO][0] Aliro Controlee - SEQ NUM 17 ridx 0 sidx 957129823
+ 248629412 | [DK][INFO][RX][38] Pre-Poll
+ 248631303 | [DK][INFO][RX][0] Poll
+ 248632462 | [DK][INFO][TX][0] Response
+ 248635268 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 90cm
+ 248636915 | [DK][INFO][RX][50] Final-Data
+ 248818146 | [DRV][INFO]Wakeup from power down 5738
+
+ 248820647 | [DK][INFO][0] Aliro Controlee - SEQ NUM 18 ridx 0 sidx 957129919
+ 248821379 | [DK][INFO][RX][38] Pre-Poll
+ 248823209 | [DK][INFO][RX][0] Poll
+ 248824429 | [DK][INFO][TX][0] Response
+ 248827235 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 64cm
+ 248828821 | [DK][INFO][RX][50] Final-Data
+ 249010052 | [DRV][INFO]Wakeup from power down 5738
+
+ 249012553 | [DK][INFO][0] Aliro Controlee - SEQ NUM 19 ridx 0 sidx 957130015
+ 249013285 | [DK][INFO][RX][38] Pre-Poll
+ 249015176 | [DK][INFO][RX][0] Poll
+ 249016335 | [DK][INFO][TX][0] Response
+ 249019141 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 59cm
+ 249020788 | [DK][INFO][RX][50] Final-Data
+ 249202019 | [DRV][INFO]Wakeup from power down 5739
+
+ 249204459 | [DK][INFO][0] Aliro Controlee - SEQ NUM 20 ridx 0 sidx 957130111
+ 249205191 | [DK][INFO][RX][38] Pre-Poll
+ 249207082 | [DK][INFO][RX][0] Poll
+ 249208241 | [DK][INFO][TX][0] Response
+ 249211047 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 75cm
+ 249212694 | [DK][INFO][RX][50] Final-Data
+ 249393864 | [DRV][INFO]Wakeup from power down 5735
+
+ 249396365 | [DK][INFO][0] Aliro Controlee - SEQ NUM 21 ridx 0 sidx 957130207
+ 249397158 | [DK][INFO][RX][38] Pre-Poll
+ 249398988 | [DK][INFO][RX][0] Poll
+ 249400208 | [DK][INFO][TX][0] Response
+ 249403014 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 62cm
+ 249404600 | [DK][INFO][RX][50] Final-Data
+ 249585831 | [DRV][INFO]Wakeup from power down 5738
+
+ 249588332 | [DK][INFO][0] Aliro Controlee - SEQ NUM 22 ridx 0 sidx 957130303
+ 249589064 | [DK][INFO][RX][38] Pre-Poll
+ 249590955 | [DK][INFO][RX][0] Poll
+ 249592114 | [DK][INFO][TX][0] Response
+ 249594920 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 99cm
+ 249596506 | [DK][INFO][RX][50] Final-Data
+ 249777737 | [DRV][INFO]Wakeup from power down 5734
+
+ 249780238 | [DK][INFO][0] Aliro Controlee - SEQ NUM 23 ridx 0 sidx 957130399
+ 249780970 | [DK][INFO][RX][38] Pre-Poll
+ 249782861 | [DK][INFO][RX][0] Poll
+ 249784020 | [DK][INFO][TX][0] Response
+ 249786826 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 70cm
+ 249788473 | [DK][INFO][RX][50] Final-Data
+ 249969643 | [DRV][INFO]Wakeup from power down 5737
+
+ 249972144 | [DK][INFO][0] Aliro Controlee - SEQ NUM 24 ridx 0 sidx 957130495
+ 249972937 | [DK][INFO][RX][38] Pre-Poll
+ 249974767 | [DK][INFO][RX][0] Poll
+ 249975926 | [DK][INFO][TX][0] Response
+ 249978793 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 99cm
+ 249980379 | [DK][INFO][RX][50] Final-Data
+ 250161610 | [DRV][INFO]Wakeup from power down 5738
+
+ 250164111 | [DK][INFO][0] Aliro Controlee - SEQ NUM 25 ridx 0 sidx 957130591
+ 250164843 | [DK][INFO][RX][38] Pre-Poll
+ 250166673 | [DK][INFO][RX][0] Poll
+ 250167893 | [DK][INFO][TX][0] Response
+ 250170699 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 90cm
+ 250172285 | [DK][INFO][RX][50] Final-Data
+ 250353516 | [DRV][INFO]Wakeup from power down 5735
+
+ 250356017 | [DK][INFO][0] Aliro Controlee - SEQ NUM 26 ridx 0 sidx 957130687
+ 250356749 | [DK][INFO][RX][38] Pre-Poll
+ 250358640 | [DK][INFO][RX][0] Poll
+ 250359799 | [DK][INFO][TX][0] Response
+ 250362605 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 65cm
+ 250364252 | [DK][INFO][RX][50] Final-Data
+ 250545422 | [DRV][INFO]Wakeup from power down 5737
+
+ 250547923 | [DK][INFO][0] Aliro Controlee - SEQ NUM 27 ridx 0 sidx 957130783
+ 250548716 | [DK][INFO][RX][38] Pre-Poll
+ 250550546 | [DK][INFO][RX][0] Poll
+ 250551705 | [DK][INFO][TX][0] Response
+ 250554572 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 61cm
+ 250556158 | [DK][INFO][RX][50] Final-Data
+ 250737389 | [DRV][INFO]Wakeup from power down 5737
+
+ 250739890 | [DK][INFO][0] Aliro Controlee - SEQ NUM 28 ridx 0 sidx 957130879
+ 250740622 | [DK][INFO][RX][38] Pre-Poll
+ 250742452 | [DK][INFO][RX][0] Poll
+ 250743672 | [DK][INFO][TX][0] Response
+ 250746478 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 75cm
+ 250748064 | [DK][INFO][RX][50] Final-Data
+ 250929234 | [DRV][INFO]Wakeup from power down 5735
+
+ 250931796 | [DK][INFO][0] Aliro Controlee - SEQ NUM 29 ridx 0 sidx 957130975
+ 250932528 | [DK][INFO][RX][38] Pre-Poll
+ 250934419 | [DK][INFO][RX][0] Poll
+ 250935578 | [DK][INFO][TX][0] Response
+ 250938384 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 54cm
+ 250940031 | [DK][INFO][RX][50] Final-Data
+ 251121201 | [DRV][INFO]Wakeup from power down 5737
+
+ 251123702 | [DK][INFO][0] Aliro Controlee - SEQ NUM 30 ridx 0 sidx 957131071
+ 251124495 | [DK][INFO][RX][38] Pre-Poll
+ 251126325 | [DK][INFO][RX][0] Poll
+ 251127484 | [DK][INFO][TX][0] Response
+ 251130290 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 82cm
+ 251131937 | [DK][INFO][RX][50] Final-Data
+ 251313168 | [DRV][INFO]Wakeup from power down 5735
+
+ 251315669 | [DK][INFO][0] Aliro Controlee - SEQ NUM 31 ridx 0 sidx 957131167
+ 251316401 | [DK][INFO][RX][38] Pre-Poll
+ 251318231 | [DK][INFO][RX][0] Poll
+ 251319451 | [DK][INFO][TX][0] Response
+ 251322257 | [DK][INFO][RX][0] Final
+[DK][INFO]Responder idx 0, Distance 76cm
+ 251323843 | [DK][INFO][RX][50] Final-Data

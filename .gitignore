@@ -1,6 +1,8 @@
 # Local build outputs and caches
 /gccout/
 **/build*/
+!/tools/build/
+!/tools/build/**
 **/__pycache__/
 *.pyc
 .venv/

@@ -4,4 +4,4 @@ APP_SOURCE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 OPENSDK_ROOT="$(cd -- "$APP_SOURCE_DIR/../../../.." && pwd)"
 export APP_SOURCE_DIR
 export BUILD_DIR="${BUILD_DIR:-$OPENSDK_ROOT/gccout/demo_lcd/${NCS_VERSION:-v3.4.0}/build}"
-exec "$APP_SOURCE_DIR/../demo_dzbj/build.sh" "$@"
+exec "$APP_SOURCE_DIR/../dzbj/build.sh" "$@"

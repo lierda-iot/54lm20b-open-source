@@ -10,4 +10,4 @@ for arg in "$@"; do
         exit 2
     fi
 done
-exec "$APP_SOURCE_DIR/../demo_dzbj/download.sh" "$@"
+exec "$APP_SOURCE_DIR/../dzbj/download.sh" "$@"

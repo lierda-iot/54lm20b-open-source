@@ -1,0 +1,2917 @@
+[
+  {
+    "source": "LICENSE",
+    "destination": "component/aliro/LICENSE",
+    "upstream_sha256": "411fa8d032ec7030704c40e0e42be28feb915ec29da1053efaf0499d08350772"
+  },
+  {
+    "source": "subsys/Kconfig",
+    "destination": "component/aliro/runtime/Kconfig",
+    "upstream_sha256": "972965079a7ca2bde992dc300faad59c90b6d968cb65c6657de2065df7a6b146"
+  },
+  {
+    "source": "subsys/CMakeLists.txt",
+    "destination": "component/aliro/runtime/CMakeLists.txt",
+    "upstream_sha256": "a9e5e61f794d7f0cb2bac20302d96a2a63b3bc61e62ae2cadc62ddee3c9f821c"
+  },
+  {
+    "source": "cmake/cddl.cmake",
+    "destination": "component/aliro/cmake/cddl.cmake",
+    "upstream_sha256": "50b98237fec2c39ea5865e847ba8208759551404bd1ecfe9c55d0c267be06d2a"
+  },
+  {
+    "source": "subsys/settings_utils/Kconfig",
+    "destination": "component/aliro/runtime/settings_utils/Kconfig",
+    "upstream_sha256": "11446343c7100685955b6cb3d0b33ded5f57095864d65ee601d02fb0553c85f5"
+  },
+  {
+    "source": "subsys/settings_utils/CMakeLists.txt",
+    "destination": "component/aliro/runtime/settings_utils/CMakeLists.txt",
+    "upstream_sha256": "6fcc3b8557ee52dfa1eafcfec40e237acb134292149d7e43541cdf86c53980f1"
+  },
+  {
+    "source": "subsys/ble_manager/Kconfig",
+    "destination": "component/aliro/runtime/ble_manager/Kconfig",
+    "upstream_sha256": "f550611401d0ca8be5e43b456da5ef96c50aae1c5d0e68fc4ae4db0a85745633"
+  },
+  {
+    "source": "subsys/ble_manager/CMakeLists.txt",
+    "destination": "component/aliro/runtime/ble_manager/CMakeLists.txt",
+    "upstream_sha256": "c04ca9f8e6cf6ae58dacf827626c8c8836ff501744e639b70c1e02ec6bcbe401"
+  },
+  {
+    "source": "subsys/nfc_prop/Kconfig",
+    "destination": "component/aliro/runtime/nfc_prop/Kconfig",
+    "upstream_sha256": "12abc60acb06f4ee2d0764c083496d6369ed31ffbc5d8d60de8a89615931cc81"
+  },
+  {
+    "source": "subsys/nfc_prop/CMakeLists.txt",
+    "destination": "component/aliro/runtime/nfc_prop/CMakeLists.txt",
+    "upstream_sha256": "a71e5d8d38a1ed3f812cdc66a50a4e33966dda10aed98a975a5c20157734d3b3"
+  },
+  {
+    "source": "subsys/external_nvs/Kconfig",
+    "destination": "component/aliro/runtime/external_nvs/Kconfig",
+    "upstream_sha256": "f31d720f2d13b42eec4c56c73fcaebcc2ba0436fd1eb997281d444dde75fd656"
+  },
+  {
+    "source": "subsys/external_nvs/CMakeLists.txt",
+    "destination": "component/aliro/runtime/external_nvs/CMakeLists.txt",
+    "upstream_sha256": "4dbc5206a87c3b756b240573f3103d91aff7ec336d4567493fb6777bc9669ba4"
+  },
+  {
+    "source": "subsys/advertising_arbiter/Kconfig",
+    "destination": "component/aliro/runtime/advertising_arbiter/Kconfig",
+    "upstream_sha256": "2bef7bbf2676eab3acbf8a4c6c1873a81b55d280125e826c7ed71d6c5dfe1db1"
+  },
+  {
+    "source": "subsys/advertising_arbiter/CMakeLists.txt",
+    "destination": "component/aliro/runtime/advertising_arbiter/CMakeLists.txt",
+    "upstream_sha256": "6ef79be6e96a6575aa941d0cfdc78766b5d2a639fe6c4a62b3611a0d06424a55"
+  },
+  {
+    "source": "subsys/nus_service/Kconfig",
+    "destination": "component/aliro/runtime/nus_service/Kconfig",
+    "upstream_sha256": "80f86e859bccbddda94ec303e58ed834d70077244f9e79ef2a383ace44fdc35b"
+  },
+  {
+    "source": "subsys/nus_service/CMakeLists.txt",
+    "destination": "component/aliro/runtime/nus_service/CMakeLists.txt",
+    "upstream_sha256": "df5da002befc730382d1af9ed3546d67da8a691a44f175a1e2bc0100c6cf0e1a"
+  },
+  {
+    "source": "subsys/dfu_smp_service/Kconfig",
+    "destination": "component/aliro/runtime/dfu_smp_service/Kconfig",
+    "upstream_sha256": "d0681294fcc936453b66180619a5d6214ead55e66a22f381e643b4340c0ddb09"
+  },
+  {
+    "source": "subsys/dfu_smp_service/CMakeLists.txt",
+    "destination": "component/aliro/runtime/dfu_smp_service/CMakeLists.txt",
+    "upstream_sha256": "7d9cc84e802926f1e1887330689284af4a0924db57583839d3b2602e935473e0"
+  },
+  {
+    "source": "subsys/aliro/Kconfig",
+    "destination": "component/aliro/runtime/aliro/Kconfig",
+    "upstream_sha256": "da3dd6a650907b611362ab2ae7bb4ec9eba403ec29db362996d1cd96dbde0701"
+  },
+  {
+    "source": "subsys/aliro/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/CMakeLists.txt",
+    "upstream_sha256": "e1a60fc7684193f17a4cd7ec372da3e6c845b0d1c1332cb4607bdc6fbc7e6619"
+  },
+  {
+    "source": "subsys/matter_access/Kconfig",
+    "destination": "component/aliro/backends/matter/matter_access/Kconfig",
+    "upstream_sha256": "99e7ae5adeb654c2c8dba7fbf23176d0496071162af00a1029e38c69558ca2a7"
+  },
+  {
+    "source": "subsys/matter_access/CMakeLists.txt",
+    "destination": "component/aliro/backends/matter/matter_access/CMakeLists.txt",
+    "upstream_sha256": "dd74b35ae0f67701556bc0ef9bec8b9e0f3a92b6f4b20dde5cea4727eb9b63b7"
+  },
+  {
+    "source": "subsys/settings_utils/src/settings_utils.cpp",
+    "destination": "component/aliro/runtime/settings_utils/src/settings_utils.cpp",
+    "upstream_sha256": "d41a3f8807530ba44ad00726b7419932b34ccdedc9cc3c193df4c6cc2ebea9c2"
+  },
+  {
+    "source": "subsys/settings_utils/include/settings_utils/settings_utils.h",
+    "destination": "component/aliro/runtime/settings_utils/include/settings_utils/settings_utils.h",
+    "upstream_sha256": "ea2414b52acaef5a21b1dae89312ee304dc7a93c0afbd3c1ac9952568e65cd22"
+  },
+  {
+    "source": "subsys/ble_manager/src/ble_manager_auth.cpp",
+    "destination": "component/aliro/runtime/ble_manager/src/ble_manager_auth.cpp",
+    "upstream_sha256": "bbdd0cd64134b2997a0d7f88234f387402e02aacfba07e7ee745c8de4b168cac"
+  },
+  {
+    "source": "subsys/ble_manager/src/ble_manager_init.cpp",
+    "destination": "component/aliro/runtime/ble_manager/src/ble_manager_init.cpp",
+    "upstream_sha256": "d1a652f7cf9b527091c96e294b6684f7d62c4dffa1bc7ef2723ec8920b1e5f8b"
+  },
+  {
+    "source": "subsys/ble_manager/src/ble_manager.cpp",
+    "destination": "component/aliro/runtime/ble_manager/src/ble_manager.cpp",
+    "upstream_sha256": "82b25d6c15c52a943bace40c6002bc874f5c4f105d684800b1f5a20668745846"
+  },
+  {
+    "source": "subsys/nfc_prop/include/nfc_prop/nfc_prop.h",
+    "destination": "component/aliro/runtime/nfc_prop/include/nfc_prop/nfc_prop.h",
+    "upstream_sha256": "530c59919d1341e3233a72936963e8332c982103e1bcb5ecc4a00b40a8cede6c"
+  },
+  {
+    "source": "subsys/external_nvs/src/aead.cpp",
+    "destination": "component/aliro/runtime/external_nvs/src/aead.cpp",
+    "upstream_sha256": "5dbe9d05061405057d8dfdf993a1f9275918463fa8c22b86f739f113fb152bd5"
+  },
+  {
+    "source": "subsys/external_nvs/src/aead.h",
+    "destination": "component/aliro/runtime/external_nvs/src/aead.h",
+    "upstream_sha256": "749f858f18a04ce043bc74d8541bea78c5de8d30f3abd482226c3f970d4e4cef"
+  },
+  {
+    "source": "subsys/external_nvs/src/external_nvs.cpp",
+    "destination": "component/aliro/runtime/external_nvs/src/external_nvs.cpp",
+    "upstream_sha256": "7a7ffbdf36e0e1a62c0a27b04ecb7d865f121a992996b6d45b43d4b91a9b33dc"
+  },
+  {
+    "source": "subsys/external_nvs/src/storage.h",
+    "destination": "component/aliro/runtime/external_nvs/src/storage.h",
+    "upstream_sha256": "f4bf32ccbf18ff112031a6a0c3618cb2476ca2e6a3f2517e7872c2e0a02812ce"
+  },
+  {
+    "source": "subsys/external_nvs/src/nonce.h",
+    "destination": "component/aliro/runtime/external_nvs/src/nonce.h",
+    "upstream_sha256": "bda47172c32251bb4b525ecd47851a9db3bb651d3fb6fa392d0ff65ab2fb9422"
+  },
+  {
+    "source": "subsys/external_nvs/src/key.h",
+    "destination": "component/aliro/runtime/external_nvs/src/key.h",
+    "upstream_sha256": "c02950fd5303dbd5d2cc1c3d6feca1760fe86bcfd0ecbe9726409966e951c37e"
+  },
+  {
+    "source": "subsys/external_nvs/src/shell.cpp",
+    "destination": "component/aliro/runtime/external_nvs/src/shell.cpp",
+    "upstream_sha256": "34aa5dd4063646251e1696cfa2fe70072d4104188f832eea4cb9494e110fa290"
+  },
+  {
+    "source": "subsys/external_nvs/src/counter.cpp",
+    "destination": "component/aliro/runtime/external_nvs/src/counter.cpp",
+    "upstream_sha256": "9a323d24261380ff7b433974e84bc7b8be69e4b32204b59680910bfa2aca8892"
+  },
+  {
+    "source": "subsys/external_nvs/src/nonce.cpp",
+    "destination": "component/aliro/runtime/external_nvs/src/nonce.cpp",
+    "upstream_sha256": "8fa68469b403975f58da32b4e2010e787bd9daefd985dd85bc9644e806f028fb"
+  },
+  {
+    "source": "subsys/external_nvs/src/counter.h",
+    "destination": "component/aliro/runtime/external_nvs/src/counter.h",
+    "upstream_sha256": "6167ccd672ce04566817482a54bffa44d8daad12874667409c5cb096ca6415cf"
+  },
+  {
+    "source": "subsys/external_nvs/src/key.cpp",
+    "destination": "component/aliro/runtime/external_nvs/src/key.cpp",
+    "upstream_sha256": "1b565716eed9bf546c13580d87ccbc636aed48d3d8a65008c38ac0222feb1070"
+  },
+  {
+    "source": "subsys/external_nvs/src/storage.cpp",
+    "destination": "component/aliro/runtime/external_nvs/src/storage.cpp",
+    "upstream_sha256": "97d6b97bcc4f829593c039c24e91f8d59ab80c260f20f6b5bab26ad505f7a0e1"
+  },
+  {
+    "source": "subsys/external_nvs/include/external_nvs/external_nvs.h",
+    "destination": "component/aliro/runtime/external_nvs/include/external_nvs/external_nvs.h",
+    "upstream_sha256": "0c1b6346feeea8807f13dd34bef63d17e03d0f8d9057811621ff165b8235042a"
+  },
+  {
+    "source": "subsys/advertising_arbiter/src/ble_advertising_arbiter.cpp",
+    "destination": "component/aliro/runtime/advertising_arbiter/src/ble_advertising_arbiter.cpp",
+    "upstream_sha256": "cdf9b92537311ccd766956fbd54fa1acf2c9440e7f8ccd037a55bc934a8780ea"
+  },
+  {
+    "source": "subsys/advertising_arbiter/include/advertising_arbiter/ble_advertising_arbiter.h",
+    "destination": "component/aliro/runtime/advertising_arbiter/include/advertising_arbiter/ble_advertising_arbiter.h",
+    "upstream_sha256": "deb20dc9a1bd883ea97656f1d32b6fb5f868015932d34609cc5206f31e3efb95"
+  },
+  {
+    "source": "subsys/nus_service/src/advertising.h",
+    "destination": "component/aliro/runtime/nus_service/src/advertising.h",
+    "upstream_sha256": "4b496fc579b2b9a17ec94129f7aeae10537dae604dd45e6c02bbd0b33874959d"
+  },
+  {
+    "source": "subsys/nus_service/src/advertising_chip.cpp",
+    "destination": "component/aliro/runtime/nus_service/src/advertising_chip.cpp",
+    "upstream_sha256": "c8b66168d7f958322ec6758a7147b1a986640c51f71cedbff13de2cd5389d342"
+  },
+  {
+    "source": "subsys/nus_service/src/nus_service.cpp",
+    "destination": "component/aliro/runtime/nus_service/src/nus_service.cpp",
+    "upstream_sha256": "84b5d8024b76f44a2d251b4b08d0e5e1a5eb45bf8cbfd4679b7ae1c369be6039"
+  },
+  {
+    "source": "subsys/nus_service/src/advertising.cpp",
+    "destination": "component/aliro/runtime/nus_service/src/advertising.cpp",
+    "upstream_sha256": "56540b57f71bc83345abb9b1afa302594ad7620a39fc6234e7446c7592c1bc48"
+  },
+  {
+    "source": "subsys/nus_service/include/nus_service/nus_service.h",
+    "destination": "component/aliro/runtime/nus_service/include/nus_service/nus_service.h",
+    "upstream_sha256": "d2ac42f8518ed29ea69162056662c8eabc9e8335dfaab8bf6acc808e797eece5"
+  },
+  {
+    "source": "subsys/dfu_smp_service/src/advertising.h",
+    "destination": "component/aliro/runtime/dfu_smp_service/src/advertising.h",
+    "upstream_sha256": "259ca4c7eb75ec0e9cdc4227b363bbeb77df58c0307e212817f1c2441089765e"
+  },
+  {
+    "source": "subsys/dfu_smp_service/src/dfu_smp_service.cpp",
+    "destination": "component/aliro/runtime/dfu_smp_service/src/dfu_smp_service.cpp",
+    "upstream_sha256": "9c327d1f680a1cb750c2513d40785d704cad14e837c464cb4bfc4b7bf88a8141"
+  },
+  {
+    "source": "subsys/dfu_smp_service/src/callbacks.cpp",
+    "destination": "component/aliro/runtime/dfu_smp_service/src/callbacks.cpp",
+    "upstream_sha256": "154194477b387ea55e82e035a9814b45d33c3359e2f6bb29fbc9156d465c94a3"
+  },
+  {
+    "source": "subsys/dfu_smp_service/src/callbacks.h",
+    "destination": "component/aliro/runtime/dfu_smp_service/src/callbacks.h",
+    "upstream_sha256": "31c56b13e86ae8cf378e916b7ecc73e6211c7202472683ff57e049c611e0bcb7"
+  },
+  {
+    "source": "subsys/dfu_smp_service/src/advertising_chip.cpp",
+    "destination": "component/aliro/runtime/dfu_smp_service/src/advertising_chip.cpp",
+    "upstream_sha256": "1cd0b4ab9b6eea06b58157921bea960ee0cd7fdfe43c5f9c6fd3e27d7ed8541d"
+  },
+  {
+    "source": "subsys/dfu_smp_service/src/shell.cpp",
+    "destination": "component/aliro/runtime/dfu_smp_service/src/shell.cpp",
+    "upstream_sha256": "ed28b396bd354d782cfc53c0f821c9f9da3761eca534e8c251c1ba36dae110a1"
+  },
+  {
+    "source": "subsys/dfu_smp_service/src/advertising.cpp",
+    "destination": "component/aliro/runtime/dfu_smp_service/src/advertising.cpp",
+    "upstream_sha256": "a1295a69abbd14ad4883996a043b0211e3baa53d9dd132db2cf2452a9169c6be"
+  },
+  {
+    "source": "subsys/dfu_smp_service/src/callbacks_chip.cpp",
+    "destination": "component/aliro/runtime/dfu_smp_service/src/callbacks_chip.cpp",
+    "upstream_sha256": "0ea4361080f9c05253762cd12c3c90371053f87cd50f7c1a5a770d17101aa6d8"
+  },
+  {
+    "source": "subsys/dfu_smp_service/include/dfu_smp_service/dfu_smp_service.h",
+    "destination": "component/aliro/runtime/dfu_smp_service/include/dfu_smp_service/dfu_smp_service.h",
+    "upstream_sha256": "275c15d6532293ee7c9e5477171f9f738ddb6d30a9b33762da83645957ad928f"
+  },
+  {
+    "source": "subsys/aliro/lock_sim/Kconfig",
+    "destination": "component/aliro/runtime/aliro/lock_sim/Kconfig",
+    "upstream_sha256": "519de911853fef218764a0a281cab50b9016523d10fee1e053523c09710575a3"
+  },
+  {
+    "source": "subsys/aliro/lock_sim/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/lock_sim/CMakeLists.txt",
+    "upstream_sha256": "2695ed8340bf61ad2227aefe2e24a42b810afc80fdb9bd88e30f91f6aacbe964"
+  },
+  {
+    "source": "subsys/aliro/crypto_utils/Kconfig",
+    "destination": "component/aliro/runtime/aliro/crypto_utils/Kconfig",
+    "upstream_sha256": "cbf220f1519a0d04fe704ba7dc4bcd3978bc18af9084f887b6a97656024bc451"
+  },
+  {
+    "source": "subsys/aliro/crypto_utils/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/crypto_utils/CMakeLists.txt",
+    "upstream_sha256": "d227f2db2d4c8499ae2346f81bba054e2e9390ce6a6e20210398e5a567a75bf7"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/Kconfig",
+    "destination": "component/aliro/runtime/aliro/reader_storage/Kconfig",
+    "upstream_sha256": "2ee1c01d35213e9c5a5ef6ef85db9a57c0a883d84f046a2126181b56c7a0c0a2"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/reader_storage/CMakeLists.txt",
+    "upstream_sha256": "80f7e578140ff0f19ae54aa0cdd8b61d286b43479f8badfedb66f1be203416d4"
+  },
+  {
+    "source": "subsys/aliro/aliro_workqueue/Kconfig",
+    "destination": "component/aliro/runtime/aliro/aliro_workqueue/Kconfig",
+    "upstream_sha256": "f6f068a8e9f4de1911540b1ffc0b13c4a758a95673011ef70fcbd1d79f79b103"
+  },
+  {
+    "source": "subsys/aliro/aliro_workqueue/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/aliro_workqueue/CMakeLists.txt",
+    "upstream_sha256": "ebe35aa2d4dd526438bcc84f5be704e0364d03e86aa1c850adda38c74373561b"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/Kconfig",
+    "destination": "component/aliro/runtime/aliro/aliro_service/Kconfig",
+    "upstream_sha256": "77ef6d1eb229bc5d42d4183b3a1038330662babc637e155dce93647c232ffc99"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/aliro_service/CMakeLists.txt",
+    "upstream_sha256": "d7ab1256bae432b243f02fc426142733de9421ce0ced510cffe5c167ca90e573"
+  },
+  {
+    "source": "subsys/aliro/door_lock_delegate/Kconfig",
+    "destination": "component/aliro/runtime/aliro/door_lock_delegate/Kconfig",
+    "upstream_sha256": "61afa42ee77dc8984825125cb0ab7e6ef6a713b86e701866b4305fb29db04178"
+  },
+  {
+    "source": "subsys/aliro/door_lock_delegate/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/door_lock_delegate/CMakeLists.txt",
+    "upstream_sha256": "f02e27d31805d6d6a94ad4fd861fe2f4461f403fcdb2ad12127d03d837a4cd14"
+  },
+  {
+    "source": "subsys/aliro/uwb/uwb.h",
+    "destination": "component/aliro/runtime/aliro/uwb/uwb.h",
+    "upstream_sha256": "c2ccf3ad5bde460a7eb49876297ae53c93a76b1a8b38cd9d12c037c8edd30008"
+  },
+  {
+    "source": "subsys/aliro/uwb/Kconfig",
+    "destination": "component/aliro/runtime/aliro/uwb/Kconfig",
+    "upstream_sha256": "da580c67acd2e6043e459b1dd72639cb97de79879f4648644ec237c28d850373"
+  },
+  {
+    "source": "subsys/aliro/uwb/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/CMakeLists.txt",
+    "upstream_sha256": "ce49fa8a666ec9c5f50128b703bdb2237bfb16601b681906c7d9d6bd31cf716d"
+  },
+  {
+    "source": "subsys/aliro/uwb/uwb.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/uwb.cpp",
+    "upstream_sha256": "dcbad2f85fa0f32ce0c855b2fcb13c49dea252169ce35fcb75fce19e59abad2c"
+  },
+  {
+    "source": "subsys/aliro/access_document/Kconfig",
+    "destination": "component/aliro/runtime/aliro/access_document/Kconfig",
+    "upstream_sha256": "aa6a8ac7d6fbac65981f3639eb7352da1f0b00ec3ef934cce2202e9ee0e4da9e"
+  },
+  {
+    "source": "subsys/aliro/access_document/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/access_document/CMakeLists.txt",
+    "upstream_sha256": "119a48d4cca95c8e244dbbdf3e0081d8e69214700c99c3c2369c31835c12d437"
+  },
+  {
+    "source": "subsys/aliro/access_document/access_document.cddl",
+    "destination": "component/aliro/runtime/aliro/access_document/access_document.cddl",
+    "upstream_sha256": "93ee74bd1d195f6f060233f5a29b91e18185c2b564300f2400cea967454c4d7f"
+  },
+  {
+    "source": "subsys/aliro/l2cap_server/Kconfig",
+    "destination": "component/aliro/runtime/aliro/l2cap_server/Kconfig",
+    "upstream_sha256": "2b1ab453bc695de6e73c2fe14e05acdf506369fc3571e53bf9a346e002fc7bb4"
+  },
+  {
+    "source": "subsys/aliro/l2cap_server/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/l2cap_server/CMakeLists.txt",
+    "upstream_sha256": "4bf666991cdfd54a29d96e86bcac9cd8e89800fd0f860e96e82aed247420078d"
+  },
+  {
+    "source": "subsys/aliro/disambiguation/Kconfig",
+    "destination": "component/aliro/runtime/aliro/disambiguation/Kconfig",
+    "upstream_sha256": "3311e873c25541c60317e21e8032b31cc449629ea9727558f73bc7511634bc89"
+  },
+  {
+    "source": "subsys/aliro/disambiguation/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/disambiguation/CMakeLists.txt",
+    "upstream_sha256": "d13750c451f5663f02a71b24a53c99a4cb7ccba63b761def6e445ea6dabe62d9"
+  },
+  {
+    "source": "subsys/aliro/gatt_server/Kconfig",
+    "destination": "component/aliro/runtime/aliro/gatt_server/Kconfig",
+    "upstream_sha256": "1e115137805b1fc4b7dcb9aaf42028afdfa38e04c9c879d0610de63f484ea140"
+  },
+  {
+    "source": "subsys/aliro/gatt_server/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/gatt_server/CMakeLists.txt",
+    "upstream_sha256": "335178792780f1450986841d9d19ea0d5f91c5869f3dd508d14b312b84846240"
+  },
+  {
+    "source": "subsys/aliro/time_utils/Kconfig",
+    "destination": "component/aliro/runtime/aliro/time_utils/Kconfig",
+    "upstream_sha256": "d8711fc95e1dcab682920e42b57753b8878dd6339beb22890ac9d90060da977f"
+  },
+  {
+    "source": "subsys/aliro/time_utils/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/time_utils/CMakeLists.txt",
+    "upstream_sha256": "63653df14c94a860da45ac820fb86fec865d785923a8df31c3be596380cccc75"
+  },
+  {
+    "source": "subsys/aliro/lock_sim/src/lock_sim.cpp",
+    "destination": "component/aliro/runtime/aliro/lock_sim/src/lock_sim.cpp",
+    "upstream_sha256": "f65dc84d4a42e4c3207ca7a4c0e290f033e3bb81603e8a699efb1ac245735af3"
+  },
+  {
+    "source": "subsys/aliro/lock_sim/include/lock_sim.h",
+    "destination": "component/aliro/runtime/aliro/lock_sim/include/lock_sim.h",
+    "upstream_sha256": "ace1f69cd5332f664f76a4bbe5c29a21c84746ae1b1f71969fe40977d3369671"
+  },
+  {
+    "source": "subsys/aliro/crypto_utils/src/crypto_utils.cpp",
+    "destination": "component/aliro/runtime/aliro/crypto_utils/src/crypto_utils.cpp",
+    "upstream_sha256": "c0c5a6ca2cb1c78c03a09e7a06ee0bb84a2c259c8e19d58569e19e4d2d67d87a"
+  },
+  {
+    "source": "subsys/aliro/crypto_utils/include/crypto_utils/crypto_utils.h",
+    "destination": "component/aliro/runtime/aliro/crypto_utils/include/crypto_utils/crypto_utils.h",
+    "upstream_sha256": "afd0023852eb5688fd5ac10995d2bc97a9b41f9219a844a326667375138c82b9"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/core.cpp",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/core.cpp",
+    "upstream_sha256": "731359142f84dd2389df6e5c56efb4e32f35c469b1a24de25324dabf85b44cf6"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/core.h",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/core.h",
+    "upstream_sha256": "f9d6d9caac6ef77c36727cbc4cbfbf7769f077487eaa547be59b8da1a639a374"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/group.cpp",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/group.cpp",
+    "upstream_sha256": "5173f0c06d348db23235f952033a00348163fc4ae5ec0edaa946f22a29b6481d"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/group.h",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/group.h",
+    "upstream_sha256": "ffbaf77f9acb859ba793883032bb37c1b952f4e7881539d09179769ad26cff82"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/cert.cpp",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/cert.cpp",
+    "upstream_sha256": "08ba44b331647e54421fc2d9856da3fa5e46cbd5ad54cbcb81907ebb8a5e7a61"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/cert.h",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/cert.h",
+    "upstream_sha256": "c923172daa7da6a96def936cc1417dba5abfeee4d32fb45a3d76213c75ca4434"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/reader_psa_ps_ids.h",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/reader_psa_ps_ids.h",
+    "upstream_sha256": "752eb868949ddbf40188f73876dfd9caf5f1741c49d43b30c166ec0eaec8e1e6"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/reader.cpp",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/reader.cpp",
+    "upstream_sha256": "038dd9e80ea6562e281d3454551abbaf088231b0953ddbdbb88cb451cc28bde2"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/shell/shell.h",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/shell/shell.h",
+    "upstream_sha256": "61a526c3d2a9ba1c3e0a1bbaa06d9ca7eb0bbd78b54fe367dbb1526fd14af2b9"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/shell/Kconfig",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/shell/Kconfig",
+    "upstream_sha256": "03ab61f12e22e0246f47dbe4a1805b309aa827e4ca8d37950667736a8ef33683"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/shell/core.cpp",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/shell/core.cpp",
+    "upstream_sha256": "036b7b5f0252f4dbd6403e917283b8f7d66d9da89909a56ed8067ee147fcde63"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/shell/shell.c",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/shell/shell.c",
+    "upstream_sha256": "db32ca5786344fa4442538430ffc12a2338539cc2af134b31564213e9885439d"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/shell/group.cpp",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/shell/group.cpp",
+    "upstream_sha256": "49fa524bfb470eaf05380d54818b00d467e841792e1a46c17d6c5af7c8922ffe"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/shell/cert.cpp",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/shell/cert.cpp",
+    "upstream_sha256": "11a4acdec22ff45d1ef1103abdcb0c1ecfd90104b67ba27297d4e5819189e6f0"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/src/shell/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/reader_storage/src/shell/CMakeLists.txt",
+    "upstream_sha256": "80bc6c9d98e6eb53639343632b1d6efe5765fc098f81b10e03ae2424f2606739"
+  },
+  {
+    "source": "subsys/aliro/reader_storage/include/reader_storage/reader.h",
+    "destination": "component/aliro/runtime/aliro/reader_storage/include/reader_storage/reader.h",
+    "upstream_sha256": "ffd43bd7ee04d34b75808b7903ac7c1ee06c813cfa28ae82f590dc73425151f1"
+  },
+  {
+    "source": "subsys/aliro/aliro_workqueue/src/aliro_workqueue.cpp",
+    "destination": "component/aliro/runtime/aliro/aliro_workqueue/src/aliro_workqueue.cpp",
+    "upstream_sha256": "c384ddd809279855430138554bcf6220edbbe5b235a6e8586020aab7662fa24c"
+  },
+  {
+    "source": "subsys/aliro/aliro_workqueue/include/aliro_workqueue/aliro_workqueue.h",
+    "destination": "component/aliro/runtime/aliro/aliro_workqueue/include/aliro_workqueue/aliro_workqueue.h",
+    "upstream_sha256": "b87e14792bfa9f75c6080a2f0754ab99ffffbfd209aa1e6f4df2428c3e057187"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/src/advertising.h",
+    "destination": "component/aliro/runtime/aliro/aliro_service/src/advertising.h",
+    "upstream_sha256": "c195d2c81cb33a4bdbaae02e0fe2fcc58301bb832cfaa098a6b073f541e70432"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/src/utils.cpp",
+    "destination": "component/aliro/runtime/aliro/aliro_service/src/utils.cpp",
+    "upstream_sha256": "e89c023782ef19d2f2a1e324ff5e63fec0af9b5b2641055ae0d78f0607fa8186"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/src/state.h",
+    "destination": "component/aliro/runtime/aliro/aliro_service/src/state.h",
+    "upstream_sha256": "e614e87888bf2b941c04f6ef4c28aa4f56ce10b6383013fc1fc7e93ec76e6f5a"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/src/utils.h",
+    "destination": "component/aliro/runtime/aliro/aliro_service/src/utils.h",
+    "upstream_sha256": "5a9fba609afd3df43c461fc1b1862f54f7b673390eda9b184e4ac8552d29a62f"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/src/advertising_block_state.h",
+    "destination": "component/aliro/runtime/aliro/aliro_service/src/advertising_block_state.h",
+    "upstream_sha256": "053fd12ef9ec15122c665e1c294d99d816e3b8b3b3e6855a59846f38a78b4901"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/src/aliro_service.cpp",
+    "destination": "component/aliro/runtime/aliro/aliro_service/src/aliro_service.cpp",
+    "upstream_sha256": "17be6361b6c128c517b918be4309dd1424b866c6b97856ad28123308d8d40e93"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/src/advertising.cpp",
+    "destination": "component/aliro/runtime/aliro/aliro_service/src/advertising.cpp",
+    "upstream_sha256": "52831894e35536355082b04c7bea22a4a038b657ae1440b58427c4da1a1187d0"
+  },
+  {
+    "source": "subsys/aliro/aliro_service/include/aliro_service/aliro_service.h",
+    "destination": "component/aliro/runtime/aliro/aliro_service/include/aliro_service/aliro_service.h",
+    "upstream_sha256": "86fd6ba822696c0d9954dc4e30196f0a17385eaf7f82fec55f43e0202169558b"
+  },
+  {
+    "source": "subsys/aliro/door_lock_delegate/src/door_lock_delegate.cpp",
+    "destination": "component/aliro/backends/matter/door_lock_delegate.cpp",
+    "upstream_sha256": "22adade8ec2c14f29afed26e6d4e406aadb91bb1c570d5202ce962a1b611ed92"
+  },
+  {
+    "source": "subsys/aliro/door_lock_delegate/include/door_lock_delegate/door_lock_delegate.h",
+    "destination": "component/aliro/runtime/aliro/door_lock_delegate/include/door_lock_delegate/door_lock_delegate.h",
+    "upstream_sha256": "3f14c84965d8aa4d55ee8c09fd856422882b4ce431d76e7103f0ef1e62eaeafa"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/session_context.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/session_context.h",
+    "upstream_sha256": "79da3fef90a781528e563c6129bab222106293a728d52b7eb4b16f020dd389e3"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/session_event_hub.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/session_event_hub.h",
+    "upstream_sha256": "649358ad713d71f98337e00659861cbe4511b2375b158218fdfc8d615795dc6b"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/Kconfig",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/Kconfig",
+    "upstream_sha256": "9f6568b6dee15d6448371797d3cf68859981d27123962e98b6b0e45af2d1502f"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/session_event_hub.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/session_event_hub.cpp",
+    "upstream_sha256": "7625672bfc2a9a3ff1e48c7c394ccdcc5b0f535a5a10092aad5550133337af22"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/uwb_utils.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/uwb_utils.h",
+    "upstream_sha256": "fc364faf8b4b177cfc1cce7b35cd861ef9fe944db2b1b1aa9285b2b0557d9903"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/uwb_impl.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/uwb_impl.cpp",
+    "upstream_sha256": "c512a64ffa0709b3a74215a3043e03c6e71a953522a1f9296aeae28f91e216b4"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/uwb_impl.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/uwb_impl.h",
+    "upstream_sha256": "28b8b7afc27e2a48f7f9fa8ba8e0dc0b8d6d5108c24db8548ce182568ab225d4"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/CMakeLists.txt",
+    "upstream_sha256": "a84aadac31b4b956264fa54934f21d1b45c663a8d90e15e07b62b04b0742e798"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/uwb_message.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/uwb_message.h",
+    "upstream_sha256": "d44747353323265853a2d0bc68396e306dcdacc46dab38e7e86020e731f12013"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/project_memery.md",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/project_memery.md",
+    "upstream_sha256": "e7f0e3ec7624c18eb164ae76bfc9960ecaec57159d02d0fedc4dfbb16718063a"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/aliro_proto.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/aliro_proto.cpp",
+    "upstream_sha256": "94cf6542dc213f606739048916085421d31377e738c897ca79873b2b5741bac5"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/main.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/main.c",
+    "upstream_sha256": "8e44a363e818a9c53916ee73e31ebd10ef0369230a2b5fce5b48a168d30b38a5"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/aliro_proto.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/aliro_proto.h",
+    "upstream_sha256": "5cd0d4859cc6885b4d6284351ba4203811105588e06423925bafb0179048069a"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/Kconfig",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/Kconfig",
+    "upstream_sha256": "d4a12274fd275215a24b51c2a34e9819b94ead9297cc00dba9ddb506924f9d9a"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/prj.conf",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/prj.conf",
+    "upstream_sha256": "ea3d065cfe2da24ce396e9ae3546684c6143528a66264a1f44da0ac3fe4523ff"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/sample.yaml",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/sample.yaml",
+    "upstream_sha256": "984b820e5af217ca3de2cd695e058515a5af06a1b1a533b0724a3ee741e8a363"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/uwb_impl.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/uwb_impl.cpp",
+    "upstream_sha256": "24ccd2fd91a5800d8672eca748ede5f16b9c3c5222a1e00cb45e94dc3c208d7d"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/uwb_impl.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/uwb_impl.h",
+    "upstream_sha256": "242a8bc7f31eba93db636658e0f9a444e7d292018edb3b77c63be6fed1e8e8c1"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/README.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/README.txt",
+    "upstream_sha256": "bf31bb13b204663d86ee4aad45c6e209c2593a58edd88014365a1edbab1a0ebd"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/CMakeLists.txt",
+    "upstream_sha256": "aa91e3cb6377f671111040687d769fd9e9dffb2baf89a21a1d61f8124f2eeb0b"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/TODO.md",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/TODO.md",
+    "upstream_sha256": "6e1dd60293b1c422011772354c71e98b8e8f3b96aeb63b0cdea769d2e964bf6a"
+  },
+  {
+    "source": "subsys/aliro/uwb/custom_impl/uwb_impl.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/custom_impl/uwb_impl.cpp",
+    "upstream_sha256": "f633590deb0caaac78217c9700a617f3e9dccb24724cff99f380ee4fda429fee"
+  },
+  {
+    "source": "subsys/aliro/uwb/custom_impl/uwb_impl.h",
+    "destination": "component/aliro/runtime/aliro/uwb/custom_impl/uwb_impl.h",
+    "upstream_sha256": "9549a9336c646bd4d61d2cd8219fb9b51779e3ecb6a41a4cb20ebdc1a323f2c2"
+  },
+  {
+    "source": "subsys/aliro/uwb/custom_impl/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/custom_impl/CMakeLists.txt",
+    "upstream_sha256": "8b253242f1fac8672b6bfd19cdba59fca75a7a4e2e5919a63dc79248c1294770"
+  },
+  {
+    "source": "subsys/aliro/uwb/custom_impl/uwb_porting_guide_zh.md",
+    "destination": "component/aliro/runtime/aliro/uwb/custom_impl/uwb_porting_guide_zh.md",
+    "upstream_sha256": "a84cc857dc5ab81c1c2158a176032e4839ed0ba09e3f6af51b19543c8ea4abdb"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/scripts/map_qm35_version.py",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/scripts/map_qm35_version.py",
+    "upstream_sha256": "444fe0d0d454351667739e080d181ce7d4de94a02f596b8c16477001e5e1ac1e"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/front_back_detection/Kconfig",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/front_back_detection/Kconfig",
+    "upstream_sha256": "b03d21091d516f92beb0f8c375ed41cc9fde7d8fdc70ee3fe6b82bc33adac3fa"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/front_back_detection/front_back_detection.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/front_back_detection/front_back_detection.cpp",
+    "upstream_sha256": "988e6bf529585ebfc42713472528f324e33a1f8524d00b5ce68f96d84e7d2586"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/front_back_detection/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/front_back_detection/CMakeLists.txt",
+    "upstream_sha256": "98acdfb52093790cf3a717d09219ba68f58ee528e434baa55ce09d23ef82af93"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/front_back_detection/front_back_detection.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/front_back_detection/front_back_detection.h",
+    "upstream_sha256": "074dd81dc2d5e1385517aabd1c7d893ead2b18280a3079944ce41efd9c0886eb"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/radar/radar.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/radar/radar.h",
+    "upstream_sha256": "0b3a1ccaadb4a9b55146a35599f68acf42681c3a8b17a5ba0faf28ddcf853374"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/radar/Kconfig",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/radar/Kconfig",
+    "upstream_sha256": "ffdcb4be99cb87cb0282f2d92979b870a1447bbfa6d6875a089b19eb5e022cf7"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/radar/radar.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/radar/radar.cpp",
+    "upstream_sha256": "74eccb1955d5a151d11dfc769749e5d07105787b6b3072c3a34d864580ee2c4f"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/radar/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/radar/CMakeLists.txt",
+    "upstream_sha256": "baa1a9e0f2b7dac52426228a53e3371cf9be54306316cecfe0e78a22078f16ae"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/calibration/qm35825_calib_2port.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/calibration/qm35825_calib_2port.h",
+    "upstream_sha256": "17b4ddc7088b342f9a8b76f822518981f8b106cb1be2ffff2fc6e948d7e642de"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/calibration/qm35825_calib_4port.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/calibration/qm35825_calib_4port.h",
+    "upstream_sha256": "5e9f42eb3754287f8b244a167d37d18724b2b3ab357cd1adb712e518f4af2c23"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/diagnostics/diagnostics.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/diagnostics/diagnostics.cpp",
+    "upstream_sha256": "5923e107c90efb7d0447f1ebeaf637122553f13c08206610e381737785e3101c"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/diagnostics/Kconfig",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/diagnostics/Kconfig",
+    "upstream_sha256": "442dd76eca7efc5184e52e554d0f85f94a89e49c4a39d345c1fcb2d70a3fbdbb"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/diagnostics/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/diagnostics/CMakeLists.txt",
+    "upstream_sha256": "6ff2dd352e798c5ca229fa9c9a76cad8cf4784f6f56d2a37c23069bad82879a1"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/diagnostics/diagnostics.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/diagnostics/diagnostics.h",
+    "upstream_sha256": "c5404789459b221f8a0b13337cc79fd08ccc4177eca7c4d48f6599ad5ea4d0d4"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/dfu/uwb_dfu.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/dfu/uwb_dfu.cpp",
+    "upstream_sha256": "faafe9702f7590a832c27883ce4d6fd43dd2acb8ae3094a11fd1562ba20fb75c"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/dfu/uwb_dfu.h",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/dfu/uwb_dfu.h",
+    "upstream_sha256": "9ee71ee26d275e52b553c52ca01c30b28c146f8a4a2de135b3c95a1280959da8"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/dfu/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/dfu/CMakeLists.txt",
+    "upstream_sha256": "a06c97eaa389a02de0007657d66e9b043616049ee0da7affa7470ce06a3673bf"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/cli/uwb_shell.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/cli/uwb_shell.cpp",
+    "upstream_sha256": "36be769d0e466604b02aaee0f263e37a6cc059dcf503d0b1548a77c376fa0857"
+  },
+  {
+    "source": "subsys/aliro/uwb/qm35_impl/cli/CMakeLists.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/qm35_impl/cli/CMakeLists.txt",
+    "upstream_sha256": "ec187cd7a341aeb8c1ced3f8744a51359b183f2ff277e5e77f4e8688128a16f5"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/doc/mk8000_log.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/doc/mk8000_log.txt",
+    "upstream_sha256": "3e89c46c349104a1898521258f9756c6d5598d72cf6cff1ed049c347a62f7cf4"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/doc/nrf54L15_log.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/doc/nrf54L15_log.txt",
+    "upstream_sha256": "ce8b435d57edb41f0a2e417817c37768bda3e8b7fe89fd5292b742161fd6e3e3"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/plat/uh_port_uart.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/plat/uh_port_uart.c",
+    "upstream_sha256": "2b6f484bfb5c548aa4ca3f87908b44ded8b83574ac53494d047c6552e7084ae1"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/plat/uh_worker.cpp",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/plat/uh_worker.cpp",
+    "upstream_sha256": "03fef2b2200002edd761a5d1556d1f781255a3885b5e9f6fc622bea5514c7f98"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/plat/uh_port.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/plat/uh_port.h",
+    "upstream_sha256": "4991af69a4db655bd844cf919928b1897899c6ed46cf5010c3514417729ffac1"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/plat/uh_port_impl.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/plat/uh_port_impl.c",
+    "upstream_sha256": "29036560abc8d05f1de0dc47857e0d4cd95ca138568e2568a4f8f0c5ba6ad532"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/plat/uh_utils.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/plat/uh_utils.h",
+    "upstream_sha256": "eed85105f48f922c2be78775c828212fcc54526dd1e3e6cb4d40c2f320fa1d41"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/plat/uh_port.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/plat/uh_port.c",
+    "upstream_sha256": "e0b93d0d73f279d8b3a97c25255b3cb2834ea0d9588c4544a35cfb554e1a31da"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/plat/uh_debug.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/plat/uh_debug.h",
+    "upstream_sha256": "217f3661d52cf91a8dd5cb17f87bbae087ebe763b57d2afe8b5f8a557a2f42a8"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/plat/uh_intf_cfg.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/plat/uh_intf_cfg.h",
+    "upstream_sha256": "9808d037a31191120afbb63db75392fa8e5e3ba302da71a069ef827f5b2e707d"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_internal.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_internal.h",
+    "upstream_sha256": "1b94b251276e6d06c0a29da567125cb5011c80ce97b40805533c26f6ad31ed2c"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_cfg.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_cfg.h",
+    "upstream_sha256": "dcb68dd5c38ea4ae7f0af98c469e601af63f95c86b3f1809fa8c68b085fb7bbc"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_plat.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_plat.c",
+    "upstream_sha256": "bdbf4d241e31f7c149fd63ba810160d22b3954b0e4f871051b99350b4cb83ca7"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/easy_intf.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/easy_intf.c",
+    "upstream_sha256": "6782394b83ce399def0018346cbffec35608f342c52ac5eb60e1401a86aed8ae"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_defs.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_defs.h",
+    "upstream_sha256": "7eeb584196bf76a4a7f973942a84472c94b3e27b64655b382727a3270f1ed89d"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_bus.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_bus.h",
+    "upstream_sha256": "26bb66ce937c61c31d50009c78e7090a7d220bb30087e23b05ba11a9f8216a48"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/easy_intf.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/easy_intf.h",
+    "upstream_sha256": "87b065d57df4ea2bb6d89db42017e2affa4b4a9568c6a623a44d3c6a8e7d1f44"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/raw_intf.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/raw_intf.h",
+    "upstream_sha256": "d3ae62902119bbbb52420c1a15c7142208026a9206d5066f7983c1cb9b0c7af7"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_bus.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_bus.c",
+    "upstream_sha256": "fa1794464e9d7064ec9cca2f0150e7976ce8544f1cbe16790041f748464388f2"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_uwbs.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_uwbs.c",
+    "upstream_sha256": "8aef7ee8f375edc6f3f78bb206d860e8c40c4b2f5152d1e636c6b02b9ee9a3bd"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_sess.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_sess.h",
+    "upstream_sha256": "c1839e0657db90cce45f62b9b038f17814f539a9f8860361acef3976147391fa"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_plat.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_plat.h",
+    "upstream_sha256": "7b2532e208597c052bcc76cf90a9607161fc87fb30b0eee85eb8fecbcc5f40a7"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_sess.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_sess.c",
+    "upstream_sha256": "0490592113666e824e1e2286e957bcbd4447dad6086724a1747262c4bff329b6"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_uwbs.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_uwbs.h",
+    "upstream_sha256": "8c4a08d6ce1d1b3815872adbef98d4869fa05fda5924e4649639915ce400ecc9"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/uh_internal.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/uh_internal.c",
+    "upstream_sha256": "4f3674df1b73c582e213f0265f4ca46e51e65b8ff7be95ed4c2afe1f5860f124"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/host/raw_intf.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/host/raw_intf.c",
+    "upstream_sha256": "ab2382a379a0089cfa053f86d21542a40f2e9228b9591dc616c5ca435e3de3ad"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/lib/mk_list.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/lib/mk_list.h",
+    "upstream_sha256": "ae7a41aad4dfd3068f6fc571a4abf0afbfa2e9d556e2ce98e1bcf782f29dc55d"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/lib/mk_list.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/lib/mk_list.c",
+    "upstream_sha256": "9da4163af89137a45383891912ed61b4833c1a57c323aa66aef7bc0255af991a"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_core.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_core.c",
+    "upstream_sha256": "95c861d11ab549f5bcb7082cfd9793a2739e2abe39e52e396ec80ab171cd6ebc"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_vend.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_vend.c",
+    "upstream_sha256": "94909f00bffa73a50119949a796b2981ece3115ffb603de9f007806423c84902"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/depack_helper.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/depack_helper.h",
+    "upstream_sha256": "2842e1a96715b06c08cdcdb1a906523a90b0368b08c7aa241309ae7a169bd323"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/uci_pack.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/uci_pack.h",
+    "upstream_sha256": "92b32b585caaad2a35f434761faa626def5f0985df05c9996ab1429fc6b2406e"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_sess_ctrl.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_sess_ctrl.c",
+    "upstream_sha256": "5741f9b047944a932149b7ccc5634bdc43c2b23b1c55a28ec8636f3e00b0fd34"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_sess_ctrl.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_sess_ctrl.h",
+    "upstream_sha256": "8b9432c2601326b5259df98e0ac8dd93463a3f55bb50a4c3e6fe90162566ffc7"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/uci_depack.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/uci_depack.c",
+    "upstream_sha256": "4107a62a68a5b0c873fc2d30e2a610456cf2ffbd8c8ea5a88071149681877c60"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/depack_ntf.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/depack_ntf.c",
+    "upstream_sha256": "a9423f9c0d6fa831daf9cb2d0d9fbb6a0cd5b7177f7866acef64145815237fdf"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_vend.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_vend.h",
+    "upstream_sha256": "9bdad0d1f3466c89f6bb098781989fe6edaa631e3ce14cb482b603c96de5cbce"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/uci_depack.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/uci_depack.h",
+    "upstream_sha256": "300a57b7208b7cec968d8e9a7883d28833a9369d7cbffc0c1489495fc3f180f9"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/packets_defs.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/packets_defs.h",
+    "upstream_sha256": "a5097ff48b2c96718516b12a144a3a9ff230a9fd61d81581d8cee135e2612916"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_helper.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_helper.c",
+    "upstream_sha256": "9ea1478a89aa334158aeaa4cb19e4d7b3759ec6f220fc90857fcb9503294ea52"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_sess_cfg.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_sess_cfg.h",
+    "upstream_sha256": "7c97e63a0bea5bf5f58ffa7182a7d5860391eb269cad4dc51e608aeb6126a33a"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/depack_resp.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/depack_resp.c",
+    "upstream_sha256": "ddea36a1b75561ea0276fa73c3ca785a7b53ab4c18820bad9afaef4b19556d44"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_core.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_core.h",
+    "upstream_sha256": "c1f391446f37b78a006d137d9f7cacdb3fbad4af6c14bc0c135e43ba3a4bc967"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_sess_cfg.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_sess_cfg.c",
+    "upstream_sha256": "fc6b8f8b6b20d945bbdc1ee1f3bd39609db71d2b2036816ba5047bdeb247cc6a"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/pack_helper.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/pack_helper.h",
+    "upstream_sha256": "acdc1eb6067ea41a44303f6bb80268af0fc20af9d138e3c20e763316cf98ada1"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/packets/depack_data_msg.c",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/packets/depack_data_msg.c",
+    "upstream_sha256": "ead7d23e7a33bc0c3530163f95c2a5d35c600774e62f56b3bab2db2390a43214"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/plat_template/uh_port.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/plat_template/uh_port.h",
+    "upstream_sha256": "b9a82a7e85afbee7fa6cb016bfca0b71fe5c3003aeb1b572062e859e72818489"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/plat_template/uh_utils.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/plat_template/uh_utils.h",
+    "upstream_sha256": "c0f8e813013278aaee9f2bc2d66e26f1999414cf8db53649ef609cbcb41b5002"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/plat_template/uh_debug.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/plat_template/uh_debug.h",
+    "upstream_sha256": "18cb556beb677982526253cc06158cba3489706a24a0cfa6c1e81498364f0110"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/plat_template/uh_intf_cfg.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/plat_template/uh_intf_cfg.h",
+    "upstream_sha256": "25ae5033f3069c8a7c13554112078099a29b4a9454ccaf501f4cccbf50f55949"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/types/types_sess_ctrl.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/types/types_sess_ctrl.h",
+    "upstream_sha256": "1a86ba239ee2313ed80ddee73a38f7174e999d12681f7521fd37027f811edc1a"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/types/types_data_msg.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/types/types_data_msg.h",
+    "upstream_sha256": "8e0fc4187d672c92790f66b4a22ef0e2a495bbe25c6a50527b53510005f21f84"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/types/types_sess_cfg.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/types/types_sess_cfg.h",
+    "upstream_sha256": "c95e637e883fd6b032c18a300247eda426a8c407b967fba6d63c0a06645e0df0"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/types/uci_types.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/types/uci_types.h",
+    "upstream_sha256": "cb1b6b85318a2e1f5adebce518d0c7f4bc94d56afcd1f15d0e1250b047c007f3"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/types/types_common.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/types/types_common.h",
+    "upstream_sha256": "c6309e15eeb2fff225a062e407422b669dc7359853c6cdc66d231623e9ddb40c"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/types/types_core.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/types/types_core.h",
+    "upstream_sha256": "cd2e45de35501027ba88e4e443aa34fdab317d8df6759864e1afe142a8a4d05f"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/src/types/types_vend.h",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/src/types/types_vend.h",
+    "upstream_sha256": "ceaff9d47d068849038a5fddda46a96aa3ae1a2a3c9ee9b0601de4e547c97eef"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/doc/mkaaoutlog/MK8000.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/doc/mkaaoutlog/MK8000.txt",
+    "upstream_sha256": "cb26adeb7c3a8c15b487f54fe8dd053c33cc3a1a2636ffd96a2b280cdaee35dd"
+  },
+  {
+    "source": "subsys/aliro/uwb/mk8000_impl/doc/mkaaoutlog/host1.txt",
+    "destination": "component/aliro/runtime/aliro/uwb/mk8000_impl/doc/mkaaoutlog/host1.txt",
+    "upstream_sha256": "737a85abbfb6989cf499f39f3189872170e10850a1920daa8c825ecee03965c9"
+  },
+  {
+    "source": "subsys/aliro/l2cap_server/src/l2cap_server.cpp",
+    "destination": "component/aliro/runtime/aliro/l2cap_server/src/l2cap_server.cpp",
+    "upstream_sha256": "b59c53c81e2dce845d2f75c0c1f3b1523df5a29512c438a699da8a73282b6818"
+  },
+  {
+    "source": "subsys/aliro/l2cap_server/include/l2cap_server/l2cap_server.h",
+    "destination": "component/aliro/runtime/aliro/l2cap_server/include/l2cap_server/l2cap_server.h",
+    "upstream_sha256": "d5736850744440a23e3f52cdd98d64094b072e6f92e86711e3309594f8760110"
+  },
+  {
+    "source": "subsys/aliro/disambiguation/src/disambiguator.cpp",
+    "destination": "component/aliro/runtime/aliro/disambiguation/src/disambiguator.cpp",
+    "upstream_sha256": "884cf0bbff8bc926fd58c1d1b2c050b6d8ef56b883728dc8096a53971851d53a"
+  },
+  {
+    "source": "subsys/aliro/disambiguation/include/disambiguator.h",
+    "destination": "component/aliro/runtime/aliro/disambiguation/include/disambiguator.h",
+    "upstream_sha256": "fc0115ad362815b92f77779ad707792e59a8602e86ba2759f16f39421b06c180"
+  },
+  {
+    "source": "subsys/aliro/gatt_server/src/gatt_attribute_value.cpp",
+    "destination": "component/aliro/runtime/aliro/gatt_server/src/gatt_attribute_value.cpp",
+    "upstream_sha256": "1f468a5dccacb0222f6b7fd4f0e9e16d29d15f7945c18d401dac557293957f67"
+  },
+  {
+    "source": "subsys/aliro/gatt_server/src/gatt_server.cpp",
+    "destination": "component/aliro/runtime/aliro/gatt_server/src/gatt_server.cpp",
+    "upstream_sha256": "f1b2c0c7369bdf7b53cfde75760999dd4fb3f2d4dd638e4de717ed1e9519eb2c"
+  },
+  {
+    "source": "subsys/aliro/gatt_server/src/gatt_attribute_value.h",
+    "destination": "component/aliro/runtime/aliro/gatt_server/src/gatt_attribute_value.h",
+    "upstream_sha256": "6dff8d336ee259d9175a5a794d6b8702f2aecb8f64205fcbb121af1674638632"
+  },
+  {
+    "source": "subsys/aliro/gatt_server/include/gatt_server/gatt_server.h",
+    "destination": "component/aliro/runtime/aliro/gatt_server/include/gatt_server/gatt_server.h",
+    "upstream_sha256": "832060527b599464c15086d7def04166316b477a46e439f0027305d17ccde344"
+  },
+  {
+    "source": "subsys/aliro/time_utils/src/time_utils_chip.cpp",
+    "destination": "component/aliro/backends/matter/time_utils_chip.cpp",
+    "upstream_sha256": "cfa5d881760398b68ca7225bcd207697e8ec41bb4ff2869d47e2bcbbd71c9c89"
+  },
+  {
+    "source": "subsys/aliro/time_utils/include/time_utils/time_utils.h",
+    "destination": "component/aliro/runtime/aliro/time_utils/include/time_utils/time_utils.h",
+    "upstream_sha256": "e0845954a3e8ce32dfbff39b1ddc6880eaefabc7edded1e0a776518d5251f94e"
+  },
+  {
+    "source": "subsys/matter_access/src/access_manager_schedules.cpp",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_manager_schedules.cpp",
+    "upstream_sha256": "144de23446a23064edf9a78880b0e2bf6b36d2e672d53d96eb3ad710a2ec9ad6"
+  },
+  {
+    "source": "subsys/matter_access/src/access_storage_print.cpp",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_storage_print.cpp",
+    "upstream_sha256": "bbf42ec13178689204ec4eb62ae6a2fc73ab8886d841a53a9a16ec8462920e7e"
+  },
+  {
+    "source": "subsys/matter_access/src/access_storage_print.h",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_storage_print.h",
+    "upstream_sha256": "ad6472a9d0ca37a76ee1ada6073799d7a00e96bde8c9c417fa46ed9235b4bcb2"
+  },
+  {
+    "source": "subsys/matter_access/src/access_manager_users.cpp",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_manager_users.cpp",
+    "upstream_sha256": "d154f71f86ab6489d6d75bbb0a0892d249504bf2d7e48b0975ef4ca2381940c7"
+  },
+  {
+    "source": "subsys/matter_access/src/access_manager.cpp",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_manager.cpp",
+    "upstream_sha256": "b4be2e7e43b7cf4fd93d8ee4a598e7eacfa3b230e028419e54171b95b216699f"
+  },
+  {
+    "source": "subsys/matter_access/src/access_manager_credentials.cpp",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_manager_credentials.cpp",
+    "upstream_sha256": "6d954e340a99cac94275d33d461fb463038149a4e29a35e56d3e9a00c764bb1e"
+  },
+  {
+    "source": "subsys/matter_access/src/access_data_types.cpp",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_data_types.cpp",
+    "upstream_sha256": "817a6c86fa2ce3cb867d70a6cf562f71814efd75f81c7eabfaba1ee7b206c1a9"
+  },
+  {
+    "source": "subsys/matter_access/src/access_storage.cpp",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_storage.cpp",
+    "upstream_sha256": "33e820944adba90f314409d9abc29a5204bd623e652facdb98ffab781caf3e72"
+  },
+  {
+    "source": "subsys/matter_access/src/access_storage_psa_ps.cpp",
+    "destination": "component/aliro/backends/matter/matter_access/src/access_storage_psa_ps.cpp",
+    "upstream_sha256": "65a8aee2bb471edf0fb5d87f6eb3e85ed9dd176494460e9269be948782a1efcf"
+  },
+  {
+    "source": "subsys/matter_access/include/matter_access/access_data_types.h",
+    "destination": "component/aliro/backends/matter/matter_access/include/matter_access/access_data_types.h",
+    "upstream_sha256": "1c91ef3b35915bcb5fb9cb55e944c0e691b89c5b6a240c7e001852f96c8c135a"
+  },
+  {
+    "source": "subsys/matter_access/include/matter_access/access_manager.h",
+    "destination": "component/aliro/backends/matter/matter_access/include/matter_access/access_manager.h",
+    "upstream_sha256": "ff8b0577fe676aa2062279a42c3b64e99e963cd3068e20a8af87c7ef1d45b82f"
+  },
+  {
+    "source": "subsys/matter_access/include/matter_access/access_storage.h",
+    "destination": "component/aliro/backends/matter/matter_access/include/matter_access/access_storage.h",
+    "upstream_sha256": "5484cf8dc8a8c069fa0e403a6ca35739f8add15ed6abeaf1711e05cc88dde96a"
+  },
+  {
+    "source": "dts/bindings/nfc-power-control.yaml",
+    "destination": "component/aliro/dts/bindings/nfc-power-control.yaml",
+    "upstream_sha256": "39b00abe17e005e0731b5f8e1ec570b0ce0d78f4feac806119fcd4de1f2661a8"
+  },
+  {
+    "source": "dts/bindings/x-nucleo-nfc.yaml",
+    "destination": "component/aliro/dts/bindings/x-nucleo-nfc.yaml",
+    "upstream_sha256": "f246d144d81d06eae52ae70fc38e9146937fe0d7e41e5126befc1fc5fbe8320a"
+  },
+  {
+    "source": "include/doorlock/utils/cstr.h",
+    "destination": "component/aliro/include/doorlock/utils/cstr.h",
+    "upstream_sha256": "bbfb3bab3fc6b24cd3c22baefbaf6e8895d3f9a2459189e9adeeedc7ff9ec041"
+  },
+  {
+    "source": "include/doorlock/utils/utils.h",
+    "destination": "component/aliro/include/doorlock/utils/utils.h",
+    "upstream_sha256": "d483232045ea3e061a9256988caa0dd1947aebc3d3bd74205cd9afbfa6b1134a"
+  },
+  {
+    "source": "include/doorlock/utils/memory.h",
+    "destination": "component/aliro/include/doorlock/utils/memory.h",
+    "upstream_sha256": "15651865595a87bb119dbbf3e2a5aaef7dcb5f51ab3b7523828c3c493ba7ef39"
+  },
+  {
+    "source": "include/doorlock/utils/mutex_guard.h",
+    "destination": "component/aliro/include/doorlock/utils/mutex_guard.h",
+    "upstream_sha256": "8ddfd1572875cc5ee664074d14c5a94462e00d7d8fe77707d8b60cf396c8dc7b"
+  },
+  {
+    "source": "include/doorlock/bluetooth/services/aliro.h",
+    "destination": "component/aliro/include/doorlock/bluetooth/services/aliro.h",
+    "upstream_sha256": "da988abad176913c0698bd8ed57727e24d265db0b97d1a9c11e5a74a461d35cd"
+  },
+  {
+    "source": "zephyr/patches/matter/ble2.patch",
+    "destination": "component/aliro/patches/matter/ble2.patch",
+    "upstream_sha256": "9d2737ab6912f82cfb99f8ddee72e4d6e6faef2648057b94f078ca63b9a1fc28"
+  },
+  {
+    "source": "zephyr/patches/matter/zap.patch",
+    "destination": "component/aliro/patches/matter/zap.patch",
+    "upstream_sha256": "21c298ba9cf46380eef25f41956ad71feb7aa53816548d645393edc72b643bcc"
+  },
+  {
+    "source": "zephyr/patches/matter/ble1.patch",
+    "destination": "component/aliro/patches/matter/ble1.patch",
+    "upstream_sha256": "9d259999bf0985e4a15e6f66112d92e47d7a3b8991fd883fb8e923dc57b30ced"
+  },
+  {
+    "source": "zephyr/patches/vendor1/vendor1.patch",
+    "destination": "component/aliro/patches/vendor1/vendor1.patch",
+    "upstream_sha256": "318160c3502926fadd727a4e841fbf062c06c43d912e7d97d5030839237c1e46"
+  },
+  {
+    "source": "zephyr/patches/nrf/diag.patch",
+    "destination": "component/aliro/patches/nrf/diag.patch",
+    "upstream_sha256": "01eed318ceef65bc2dd17ee7421a124998765f945367fb401995c983938fa27f"
+  },
+  {
+    "source": "zephyr/patches/nrf/dfu1.patch",
+    "destination": "component/aliro/patches/nrf/dfu1.patch",
+    "upstream_sha256": "36a2afa9592ad13247b82727ee2208c8d15915c414476425a3b186145844eaab"
+  },
+  {
+    "source": "zephyr/patches/nrf/dfu2.patch",
+    "destination": "component/aliro/patches/nrf/dfu2.patch",
+    "upstream_sha256": "785b372451a8d7982621b35420ace3380e46a860521ca0ee95340314d7598745"
+  },
+  {
+    "source": "snippets/bt_nus/bt_nus.conf",
+    "destination": "component/aliro/snippets/bt_nus/bt_nus.conf",
+    "upstream_sha256": "b17d543cdee82d99b52a5be48a98edd135b9cd13f928b0249ac7e4dd40185435"
+  },
+  {
+    "source": "snippets/bt_nus/snippet.yml",
+    "destination": "component/aliro/snippets/bt_nus/snippet.yml",
+    "upstream_sha256": "1288a674cfb814889811731fb41b13fb3fc88015392747edd9d4ec42a72dbf35"
+  },
+  {
+    "source": "snippets/dfu_smp/dfu_smp.conf",
+    "destination": "component/aliro/snippets/dfu_smp/dfu_smp.conf",
+    "upstream_sha256": "2f7aa8c9064571aa2dbbb326551c9120749c3934987a9b30618b9d5d67e960be"
+  },
+  {
+    "source": "snippets/dfu_smp/snippet.yml",
+    "destination": "component/aliro/snippets/dfu_smp/snippet.yml",
+    "upstream_sha256": "d726c6e816fe19bb7f5cc5fe7567310afed5ec8c1224802bec4a9486ff4c691b"
+  },
+  {
+    "source": "snippets/uwb_qm35_dfu_app/uwb_qm35_dfu_app.conf",
+    "destination": "component/aliro/snippets/uwb_qm35_dfu_app/uwb_qm35_dfu_app.conf",
+    "upstream_sha256": "be70d17b952ee5808f3b7eefc29aa148c195549ef2206edd27504ca66a8f9c69"
+  },
+  {
+    "source": "snippets/uwb_qm35_dfu_app/snippet.yml",
+    "destination": "component/aliro/snippets/uwb_qm35_dfu_app/snippet.yml",
+    "upstream_sha256": "acec58ab0979a72e568930e7ca5433cf03298d70cf7dbd7be43ba1764fdf038b"
+  },
+  {
+    "source": "snippets/uwb_qm35_dfu/sb-uwb_qm35_dfu.conf",
+    "destination": "component/aliro/snippets/uwb_qm35_dfu/sb-uwb_qm35_dfu.conf",
+    "upstream_sha256": "fb1b4b8b186d6663ce73e44cf9103183f52ed0a172fc7976cc6c54b549db3a0a"
+  },
+  {
+    "source": "snippets/uwb_qm35_dfu/snippet.yml",
+    "destination": "component/aliro/snippets/uwb_qm35_dfu/snippet.yml",
+    "upstream_sha256": "326b74157658a09c5bed2cc5a7ef78401c4e78ce5c74b2191e8c007f3640e8ed"
+  },
+  {
+    "source": "snippets/uwb_qm35/uwb_qm35.conf",
+    "destination": "component/aliro/snippets/uwb_qm35/uwb_qm35.conf",
+    "upstream_sha256": "1e61355ac626d15e7291c011ca0b82c179e941872664730b432646cf1c262fff"
+  },
+  {
+    "source": "snippets/uwb_qm35/snippet.yml",
+    "destination": "component/aliro/snippets/uwb_qm35/snippet.yml",
+    "upstream_sha256": "b1bda9b54d55a95d162b67a12c5fae6ceeee9cdcd4c96936eecfca8969eb9a8d"
+  },
+  {
+    "source": "snippets/uwb_qm35_dfu_app/boards/nrf54lm20dk_cpuapp.conf",
+    "destination": "component/aliro/snippets/uwb_qm35_dfu_app/boards/nrf54lm20dk_cpuapp.conf",
+    "upstream_sha256": "d9479c3dfc8e6f1cf5fe5336a7dc1191284a6ac51074fc4318f2955e45e08b6b"
+  },
+  {
+    "source": "snippets/uwb_qm35_dfu_app/boards/nrf5340dk_nrf5340_cpuapp.conf",
+    "destination": "component/aliro/snippets/uwb_qm35_dfu_app/boards/nrf5340dk_nrf5340_cpuapp.conf",
+    "upstream_sha256": "17bf9041418a27788c5bf30d22c6315174d1517c2594558dc6f044bbbf6e3a1d"
+  },
+  {
+    "source": "snippets/uwb_qm35_dfu/boards/sb-nrf5340dk_nrf5340_cpuapp.conf",
+    "destination": "component/aliro/snippets/uwb_qm35_dfu/boards/sb-nrf5340dk_nrf5340_cpuapp.conf",
+    "upstream_sha256": "08bb29c886b017558395274439cf4cd91c3085e2064e497761a68e8492f9a344"
+  },
+  {
+    "source": "snippets/uwb_qm35_dfu/boards/sb-nrf54lm20dk_cpuapp.conf",
+    "destination": "component/aliro/snippets/uwb_qm35_dfu/boards/sb-nrf54lm20dk_cpuapp.conf",
+    "upstream_sha256": "77ff24943cb055201f44c8cd0a0fcdbd0e53a0f740463bd10ce61f53ed428eb1"
+  },
+  {
+    "source": "snippets/uwb_qm35/boards/nrf5340dk_nrf5340_cpuapp.overlay",
+    "destination": "component/aliro/snippets/uwb_qm35/boards/nrf5340dk_nrf5340_cpuapp.overlay",
+    "upstream_sha256": "4d4a31ffcca132e3b76294c96f9ecf90dcd32c543800f9929d4faf614bddd086"
+  },
+  {
+    "source": "snippets/uwb_qm35/boards/nrf54lm20dk_cpuapp.overlay",
+    "destination": "component/aliro/snippets/uwb_qm35/boards/nrf54lm20dk_cpuapp.overlay",
+    "upstream_sha256": "46bbbb691ec7af57d6ce6822d23b2330c85acd7e42af7a5746360d9b8bcb8c18"
+  },
+  {
+    "source": "drivers/nfc/Kconfig",
+    "destination": "component/aliro/drivers/nfc/Kconfig",
+    "upstream_sha256": "367785a50f7adbbae221e2d3e04cedd266e3ace6f72bd87aaf17cd9ae66d0758"
+  },
+  {
+    "source": "drivers/nfc/CMakeLists.txt",
+    "destination": "component/aliro/drivers/nfc/CMakeLists.txt",
+    "upstream_sha256": "e51bcfa9b7185c00c4f08d62aaa0602b1d4db766e617897014754dfec926d291"
+  },
+  {
+    "source": "drivers/nfc/stm/Kconfig.defconfig",
+    "destination": "component/aliro/drivers/nfc/stm/Kconfig.defconfig",
+    "upstream_sha256": "94fd460b631b7d337163b7afa5037854c8d5f25b1e9873cd541a538f3a20598a"
+  },
+  {
+    "source": "drivers/nfc/stm/Kconfig.rfal",
+    "destination": "component/aliro/drivers/nfc/stm/Kconfig.rfal",
+    "upstream_sha256": "de678980a68adb7ae1f2d4a2b745c547d2917d337aec91b86815c2698b9249cd"
+  },
+  {
+    "source": "drivers/nfc/stm/Kconfig",
+    "destination": "component/aliro/drivers/nfc/stm/Kconfig",
+    "upstream_sha256": "22b50951bf74efface52faef628f50f39036ebf326bdeb8b852f1db87ecafa0b"
+  },
+  {
+    "source": "drivers/nfc/stm/Kconfig.pal",
+    "destination": "component/aliro/drivers/nfc/stm/Kconfig.pal",
+    "upstream_sha256": "d1e73fa2feb919aedfef77ecd5ae618d2330cc872a4bbd993db502f477aea122"
+  },
+  {
+    "source": "drivers/nfc/stm/CMakeLists.txt",
+    "destination": "component/aliro/drivers/nfc/stm/CMakeLists.txt",
+    "upstream_sha256": "076406a638c6120eb1fc33a27a6a40e2e1d1836ce80f6c0927c52c806dd65fd8"
+  },
+  {
+    "source": "drivers/nfc/stm/README.md",
+    "destination": "component/aliro/drivers/nfc/stm/README.md",
+    "upstream_sha256": "34667e69cfbf68682e418614363112b2e267525c42275c0e8ecd95637859bdfc"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/LICENSE.pdf",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/LICENSE.pdf",
+    "upstream_sha256": "ae11bd346a39acb3823c3dde5a26e419f4316e1d69b72307efcf386c6edb94de"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_critical_section.h",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_critical_section.h",
+    "upstream_sha256": "c2a19af476106454530a4a5fea21c5008f46e3739b294ec2c6e7b88597e17c6e"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_timer.c",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_timer.c",
+    "upstream_sha256": "2ce5d5b79caafa92b0ff44c190dac3b8b2bbdf67840c00fa53e1c5dfa8f8b20c"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_spi.c",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_spi.c",
+    "upstream_sha256": "8038268e4f50ad54648cce4baadfa7764084aa0aa7eb0ede09ef4697eef0a6b9"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_isr.c",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_isr.c",
+    "upstream_sha256": "45e45a87f779ed9a6e77bc27c9bd63c25356037ddc35437fec4452723a65107f"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_gpio.c",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_gpio.c",
+    "upstream_sha256": "a0cd59f0c650104980d657b662dce445994bc0e582e2b4d9cb1a084a6030f7e5"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/rfal_ncs_pal.c",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/rfal_ncs_pal.c",
+    "upstream_sha256": "3b258b3905ecbb3cecbbcea2e27e06962459ef80573ab30fca54dae43abddbf6"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_isr.h",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_isr.h",
+    "upstream_sha256": "0d22498ec40e2c451bddbd54b49ae58eee9283e1a8d586910253e6072e262bdc"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_spi.h",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_spi.h",
+    "upstream_sha256": "9c25475c77becbcb6a391cb7395e9d639d88d0f4d552634619d1a060a406eb61"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_nfc_worker.h",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_nfc_worker.h",
+    "upstream_sha256": "b010dcc9c9aaf541047b42078ea6bcdee6f22f322d93bb2b84117b3f50cb7f0e"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/CMakeLists.txt",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/CMakeLists.txt",
+    "upstream_sha256": "d8d045142259e0630ddc498a5f620f35ca809cf368f1157e8969a0ac2f28a73d"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_gpio.h",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_gpio.h",
+    "upstream_sha256": "a837807f703201185a8034dafae61105f366f7ae41ee118b9abfc7709bad2010"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_timer.h",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_timer.h",
+    "upstream_sha256": "23d00b4c10a89705b084eccfb8800e0ed8b67ca77f06ba6c0c3c603bbefef7f3"
+  },
+  {
+    "source": "drivers/nfc/stm/PAL/ncs_pal_critical_section.c",
+    "destination": "component/aliro/drivers/nfc/stm/PAL/ncs_pal_critical_section.c",
+    "upstream_sha256": "19cb9f82450fd7810ec25995cd1fed3f382fe99c28110b7d8777265b2c57ede1"
+  },
+  {
+    "source": "drivers/nfc/stm/include/rfal_ncs_pal.h",
+    "destination": "component/aliro/drivers/nfc/stm/include/rfal_ncs_pal.h",
+    "upstream_sha256": "767d8878694befd612da6e4340bfb473fff9bbd502fdc7e3685fa9e3417fd1ab"
+  },
+  {
+    "source": "drivers/nfc/stm/include/rfal_platform.h",
+    "destination": "component/aliro/drivers/nfc/stm/include/rfal_platform.h",
+    "upstream_sha256": "ea68431337435a974b1804c5a4112312154653bc9f1e3027613fb68142966555"
+  },
+  {
+    "source": "drivers/nfc/stm/include/rfal_platform_config.h",
+    "destination": "component/aliro/drivers/nfc/stm/include/rfal_platform_config.h",
+    "upstream_sha256": "c79f21353f60cf15a78a5df663f6c29fbacf871f29ccee0e614dd40e4a439a6d"
+  },
+  {
+    "source": "drivers/nfc/stm/nfc_configs/rfal_wum_common.h",
+    "destination": "component/aliro/drivers/nfc/stm/nfc_configs/rfal_wum_common.h",
+    "upstream_sha256": "7e24e5271d7596fc29d3852a583471236ef348fb229bf1c19a36fb4d050f6bc2"
+  },
+  {
+    "source": "drivers/nfc/stm/nfc_configs/Kconfig",
+    "destination": "component/aliro/drivers/nfc/stm/nfc_configs/Kconfig",
+    "upstream_sha256": "27e9d8e6f3bee8f333be376f72c837d16687a9732f6184e151f7aee4c949655d"
+  },
+  {
+    "source": "drivers/nfc/stm/nfc_configs/rfal_nfc_config.h",
+    "destination": "component/aliro/drivers/nfc/stm/nfc_configs/rfal_nfc_config.h",
+    "upstream_sha256": "d3370010f35b4bed1c99072c41d1dce49ff22583708bad6330b0731fefcc6258"
+  },
+  {
+    "source": "drivers/nfc/stm/nfc_configs/CMakeLists.txt",
+    "destination": "component/aliro/drivers/nfc/stm/nfc_configs/CMakeLists.txt",
+    "upstream_sha256": "6616b441a4bbdbc2322557235fb03fcb268b7893744879c808a2c13f27de24f2"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_defConfig.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_defConfig.h",
+    "upstream_sha256": "4a8b195fd68d8cbd7b53601bca0b6dee0447bc237faf45f8eac127d49e5eb124"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_nfcv.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_nfcv.h",
+    "upstream_sha256": "1525589f360e7ba070dcdbf2a0845741dc4fb3d6cedbfbe612347d8eb974948f"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_analogConfig.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_analogConfig.h",
+    "upstream_sha256": "cbdbd2eee2f5b225eaf002baca75707bd3be13dd189766264ed6b10f8cab8c75"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_st25xv.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_st25xv.h",
+    "upstream_sha256": "59e90b7fa35892260f8bd5334bd3fe8f14f379beec59e6624ffe42c8c38bf214"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_dpo.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_dpo.h",
+    "upstream_sha256": "2b40ee5273cb0e0e47c8ee94f1eefbcedf616a98aa05afb6eaf7be1b7af4faef"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_nfcf.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_nfcf.h",
+    "upstream_sha256": "413d326c6768bcfde9ec7ec8a6d118e02d6ebdded6e5ec85f2abe252740064e7"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_rf.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_rf.h",
+    "upstream_sha256": "199296593a09601d7961875f6e8c3610b3be83679f053265aef836a1d4e27fa7"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_t1t.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_t1t.h",
+    "upstream_sha256": "9a882a5d962679ffc20d8e5336b4cf234fdb4dd8e6307dd95ce620ffe9228376"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_isoDep.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_isoDep.h",
+    "upstream_sha256": "6416f125c9733f7b176dc82e8b395ba3d1be03b8eb6b16a0a33a8afc5225f9e0"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_chip.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_chip.h",
+    "upstream_sha256": "e5a34955125133889fce3f392926d2429371ec7bca00b9da10277990bb5ddba0"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_t4t.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_t4t.h",
+    "upstream_sha256": "1e9ec9a3ac9e44c5cc1cf79ec5e6eea73b00a16b746acee47d778856626d5ee6"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_utils.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_utils.h",
+    "upstream_sha256": "190a6daf9ff4e0dbe75e71086943be59fa72361664b18824c949cd3841f5aeda"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_dlma.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_dlma.h",
+    "upstream_sha256": "eb36a43aef68b880b7a5652ebdc61004983d4772e5a628f1b2412600115f1c81"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_nfcDep.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_nfcDep.h",
+    "upstream_sha256": "44c8972cddf8ff120d5e08b307cf1881c439bb668c6d5059c4346dda8de367c6"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_t2t.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_t2t.h",
+    "upstream_sha256": "544e4e06b8940d050063b5422012169a80e454d84648a467f784f95f921a919e"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_nfca.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_nfca.h",
+    "upstream_sha256": "9d972f7eb941784a57b6fc198de5141c9e4d6fd5f2e5fefa320c022c08f9a977"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_nfcb.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_nfcb.h",
+    "upstream_sha256": "2269b9d4708ee21c21db152637526d2af0b1d5b1c8925e69b4f682578ef06c63"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_nfc.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_nfc.h",
+    "upstream_sha256": "e87d1c00490f4c35a223844ec0b1557ba773161d2691c057df1f609679169e53"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_cd.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_cd.h",
+    "upstream_sha256": "f3d2faf6fa6c4d46088fd29032cf0f938846098fa563cdf22f9f89753b4071e3"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/include/rfal_st25tb.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/include/rfal_st25tb.h",
+    "upstream_sha256": "56bef9962c359eec78d9f69e2d32c8ccb14af62263dd6cf591b2bbbaa20e8983"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/doc/Release_Notes.html",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/doc/Release_Notes.html",
+    "upstream_sha256": "06e8b9c7165ad986903ab55e91581f3a6edf25ab0b27c64335891acecd0dae8d"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/doc/ST25R500_CERTComplianceReport.html",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/doc/ST25R500_CERTComplianceReport.html",
+    "upstream_sha256": "c19e7f95bce2be32edeca12a98062485e007d654af69d022053ecf2bb57ebdaf"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/doc/rfal.chm",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/doc/rfal.chm",
+    "upstream_sha256": "92fe861bd8270883998caa761ac3b6f6bcf66c5146504b54e23bf19d42baa888"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/doc/ST25R500_MisraComplianceReport.html",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/doc/ST25R500_MisraComplianceReport.html",
+    "upstream_sha256": "d464eeb247d802273d406faa971daf106e9ce75a54571edf20ceb68bcd3971d5"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_st25tb.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_st25tb.c",
+    "upstream_sha256": "6e903e65e72b173bc58e2e7d074590ab4177ad85c1c502838eb1c7dfcad42bfc"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_iso15693_2.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_iso15693_2.c",
+    "upstream_sha256": "0b77a2af0f646e953c415079bad83cf0af8f57dee048552f5718d133c814acf9"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_t2t.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_t2t.c",
+    "upstream_sha256": "ded14362e33f2e3ded177c6390f5bdbaea33620dab833bb72ac883a9f92edcdc"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_st25xv.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_st25xv.c",
+    "upstream_sha256": "c39fdde48d5f8689b6696de875dc4cd863bdf1b64169d64a6c88cb8b8ef94eae"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_dpo.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_dpo.c",
+    "upstream_sha256": "26f1058c2ab823c52d7951edb9f11ff369523980becb4437b68b29f5a2273dbc"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_nfca.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_nfca.c",
+    "upstream_sha256": "aefb8f43aedba25496dd47754c0d989d22de12f2b879a2e6b2207b1f90021f00"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_iso15693_2.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_iso15693_2.h",
+    "upstream_sha256": "fa58f2f34274774062d8b4072c0fe208a5153ed64e011e61d1e6e19ea98fd7f5"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_nfc.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_nfc.c",
+    "upstream_sha256": "ff710ccf2a40c279e837e94996ef836e056c29986b1359b035529c2abd7c362a"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_crc.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_crc.h",
+    "upstream_sha256": "d67bd76d08514e7f464ee6e9eb10570df3b647a86ad7c48ae8c3e42dd29c001b"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_isoDep.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_isoDep.c",
+    "upstream_sha256": "356f1a145ffe1520e4321c92787e87dcea87fda58ff2c23deb419ad02b2414bc"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_nfcf.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_nfcf.c",
+    "upstream_sha256": "b1f157d99e0353ea1721c689df87334cd7fe9fa40c7d1168d57f89c93cae5c4f"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_t1t.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_t1t.c",
+    "upstream_sha256": "ff64cd195035847a3182a7d5384cb538fbf3246909f59bbe6793fc32e991e52e"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_dlma.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_dlma.c",
+    "upstream_sha256": "bb54345c2f9b541a4597b9bd26cd932e4d09bc1e98a13ce418b400a784eef2a8"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_nfcv.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_nfcv.c",
+    "upstream_sha256": "2822c5ecf1463bc782b7d3a35a9a9405ec076368f9ffb6936b0d29775151a57b"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_nfcDep.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_nfcDep.c",
+    "upstream_sha256": "e9a8bd0d11f9871191dc5b5512460f4292b263bf04fafece14b51d754bb95561"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_t4t.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_t4t.c",
+    "upstream_sha256": "f154fece4d9b99db2fd537799b5dee176ba3daa3d6cffe774ad98be4b870f934"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_analogConfig.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_analogConfig.c",
+    "upstream_sha256": "0d9ff278d7d1969d60d3df36e3e491269e033e4194dbbc2d5539b53d3312748e"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_crc.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_crc.c",
+    "upstream_sha256": "a3fb01d9eaa0c88e5e57f8465442bed738dbf54c8c42bbeb1f0cf4edc27715c1"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_cd.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_cd.c",
+    "upstream_sha256": "a1d05fb3bcc71b7c79d551142957393fc31a5ab3beff8e6794cb7b2066c9a36c"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/rfal_nfcb.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/rfal_nfcb.c",
+    "upstream_sha256": "841229585d738d1d0a2ef758db8917cb043766ab3bc6b8bf2ab9341bad3ed84c"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/doc/_htmresc/st_logo.png",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/doc/_htmresc/st_logo.png",
+    "upstream_sha256": "4c25dc97238d77bdbba0df486a4ab540dc89dbc81da5b76cdc6db19a0cd2a00b"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/st25r3911_com.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/st25r3911_com.c",
+    "upstream_sha256": "ec56ea3d89300a592da5d2cef0868ac7b42bef69f6ee6c4eaf5ca65cf3865314"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/st25r3911_interrupt.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/st25r3911_interrupt.c",
+    "upstream_sha256": "3f02660367ca62b7301ee81bd12512f54b014a433151a8dce1f5e19d7ee69acf"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/st25r3911.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/st25r3911.h",
+    "upstream_sha256": "7df829179857cb2a320c87b874cbe6d25e36877ca71ca1fb2eba3f3b969ac9b5"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/rfal_rfst25r3911.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/rfal_rfst25r3911.c",
+    "upstream_sha256": "30c3ef4901621f84b0c9b4f83040ae409265b3c382aa83dc24b1720dc62bfc43"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/st25r3911_interrupt.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/st25r3911_interrupt.h",
+    "upstream_sha256": "b6a4f5d3b8cc611b761c23cbb42111ee8e1fdf6fb68590dae6c2692c5fb0c979"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/rfal_features.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/rfal_features.h",
+    "upstream_sha256": "811d1e7ed86d87f09cec5898104694e0eaadcd5c3b65532ee6bc293102010067"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/st25r3911.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/st25r3911.c",
+    "upstream_sha256": "060f0b9a7e791a0540298f612d61432df50c33f33da71948f361d7215619d13b"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/st25r3911_com.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/st25r3911_com.h",
+    "upstream_sha256": "1289d7168204d20880c24b2e88e1d2be95b5a0769e6a5a65e1a0a8d1f3087c80"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/rfal_dpoTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/rfal_dpoTbl.h",
+    "upstream_sha256": "226ab84f22e532c545f39b91db78134b9202265a90af2e2bb7fa8427c2c7ef6f"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3911/rfal_analogConfigTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3911/rfal_analogConfigTbl.h",
+    "upstream_sha256": "d81afd3a867c9a79ff743247eb7b9f153214495fb312f136a76462404697df7f"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/st25r500_irq.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/st25r500_irq.h",
+    "upstream_sha256": "2da7475183f61f9fdcfbf7729dcf610ce2647a827847189040139f3239bab43f"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/st25r500_irq.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/st25r500_irq.c",
+    "upstream_sha256": "01f5507a74f6a69c69fd9a58fc8c56b4361565c4c608b320f17ea653d532ccdd"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/st25r500.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/st25r500.h",
+    "upstream_sha256": "1c64fbd2d38c4fe34c35cb971f80ba814cb2fdca4917215dc2da64f2fc0f5ff2"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/rfal_dlmaTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/rfal_dlmaTbl.h",
+    "upstream_sha256": "cb3e094e34224a21b2faee1151859bdc3338bbae7c572023b00fc121a6ae1476"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/rfal_features.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/rfal_features.h",
+    "upstream_sha256": "a83595d7021ef9446d70f3372a6f2a03c46afd22e89668ba963e131a7da720e8"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/st25r500_dpocr.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/st25r500_dpocr.h",
+    "upstream_sha256": "5ee6488d9829f52aab4de905ad8b70f8e9fbda1212190074003b7a72db6337c9"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/st25r500_com.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/st25r500_com.h",
+    "upstream_sha256": "1fea5e83ee47b166be5f40ef02585b2e7eb19c3ce5870ecfbf658856252f3a44"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/st25r500.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/st25r500.c",
+    "upstream_sha256": "029f14ced246a2283942461e967750e7ae5a6cd3a550a1763b989abe2eb7ad9d"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/st25r500_com.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/st25r500_com.c",
+    "upstream_sha256": "49ce644e9c0cd5dc00d653c1e8ff1057bfe761bcf64e991fa2811bc2b51023bb"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/rfal_rfst25r500.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/rfal_rfst25r500.c",
+    "upstream_sha256": "5327a5b80b5a6601068b8196c97a7458bd2723c52736211ff829a5949d34c2e6"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/st25r500_dpocr.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/st25r500_dpocr.c",
+    "upstream_sha256": "2e24e4f646072308a6a8a99b46b1c439974c8dfb41bb8c439197a08085bf10c4"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/rfal_dpoTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/rfal_dpoTbl.h",
+    "upstream_sha256": "523a6ab9ed0131a4f74a294ef0fe9491098d10711aedf6714faff68851a1cde4"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r500/rfal_analogConfigTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r500/rfal_analogConfigTbl.h",
+    "upstream_sha256": "85f79eea40bd32e1faab3f2b91277c6513116c57bcce93843ab6ab52a30a127b"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/st25r200.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/st25r200.c",
+    "upstream_sha256": "9721b07f8476cc4d54f034313b158fcda888bd6cd6b6de004db0e2b8deeefcb2"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/st25r200_irq.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/st25r200_irq.c",
+    "upstream_sha256": "0f2041da5b3679df8a9321e9c4bc04b41c4b00f1371f920fc40bbade39c3cc6d"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/st25r200.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/st25r200.h",
+    "upstream_sha256": "fab3ac575ac2e522a762494c1fb24ed970bf358ca6a399daf0fa9d7f6a0ee40f"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/rfal_rfst25r200.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/rfal_rfst25r200.c",
+    "upstream_sha256": "c91f3584f7d2bb56cca63f9990d3a2de32673639eb4cb6fa6f6bc30cdb5a7a98"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/rfal_features.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/rfal_features.h",
+    "upstream_sha256": "3c8efde13b897d07e284ffb7a149459412a5df882a5d9716389ea2160bf5ae33"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/st25r200_irq.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/st25r200_irq.h",
+    "upstream_sha256": "707872f027572168501977e89c9f79056df30f002e5e12e2d2c23ea2a9f14a1a"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/st25r200_com.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/st25r200_com.h",
+    "upstream_sha256": "815637df5a52a107926c6a35afe00a2f7bb361c0956d3b93b0d38c260582d4ef"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/st25r200_com.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/st25r200_com.c",
+    "upstream_sha256": "b2890dca10997d8f00668818b061c80533c2be52ce54a0937ead5e06dcafc825"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/rfal_dpoTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/rfal_dpoTbl.h",
+    "upstream_sha256": "2c6e69e70b1aa02e7efc23f40e94f2f51b533d17107e45948b0ba87b58d91439"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r200/rfal_analogConfigTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r200/rfal_analogConfigTbl.h",
+    "upstream_sha256": "1a97913cd3b59b420e1216b99c3535d8e3e1c0934dbfbdb36fbe5665338bf04a"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/rfal_rfst25r3916.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/rfal_rfst25r3916.c",
+    "upstream_sha256": "9b47d85125396796e4af102ee3b6b9d67a4a1821c58eaf0e2dcd738576b2590a"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_aat.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_aat.h",
+    "upstream_sha256": "c4821a4d5d979b36ca899bc42579a2931cfe4c84a8edd0af888c208c14605c16"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_irq.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_irq.h",
+    "upstream_sha256": "b566f95caaf0d95dd7ee538a6b8eec9c7327832207a3de124afb11ce4f7484cd"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916.c",
+    "upstream_sha256": "b7b68200b0b4810332850ec260b903dbce06e51eb7259aa1a6d6f42d92e011f7"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/rfal_features.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/rfal_features.h",
+    "upstream_sha256": "dfebe01f6348d4bd1b886b2e487bcd00f0930b60d0e9b7ddb873683c44a7ddd6"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_led.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_led.c",
+    "upstream_sha256": "cea6f2b3c1e40e522bb098bd6fdc7290e3c86ce8e503595b3f400591c6dc132b"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916.h",
+    "upstream_sha256": "b6adcdbb174f50405650a61a8abc822e77e902093e5480dd7138277d7eb94d7d"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_com.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_com.h",
+    "upstream_sha256": "da2a3e692a0be4360d9ceeb1b933353ef2d4551d8e715b507f87e6801efb68f1"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_irq.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_irq.c",
+    "upstream_sha256": "931cc273c6b5859c5c55fb60a95b09719bf7b67b00bc00bca3d8646e9fb113c3"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_led.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_led.h",
+    "upstream_sha256": "7e0b6b57daf455e66abfc6517a3220798372b6584e0200f11e6817582eb02588"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_com.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_com.c",
+    "upstream_sha256": "e9647842f437206cabc7162b2e70ac18142e6d3e31fd30ca30a85e66316aef39"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/rfal_dpoTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/rfal_dpoTbl.h",
+    "upstream_sha256": "bf38eaa3ccfca274ff148241765e0301e73e4e2d348a75d61466a3c5cd175d30"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_aat.c",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/st25r3916_aat.c",
+    "upstream_sha256": "96c5b6a66092915376375186a9be70d13ff0a6252d2fc0d09869a8c61ac35e21"
+  },
+  {
+    "source": "drivers/nfc/stm/RFAL/source/st25r3916/rfal_analogConfigTbl.h",
+    "destination": "component/aliro/drivers/nfc/stm/RFAL/source/st25r3916/rfal_analogConfigTbl.h",
+    "upstream_sha256": "7a7d978e35e340cf369525b42ff63860f798bdf73eeb75878601aa7286efa70f"
+  },
+  {
+    "source": "drivers/nfc/stm/nfc_configs/st25r500/CMakeLists.txt",
+    "destination": "component/aliro/drivers/nfc/stm/nfc_configs/st25r500/CMakeLists.txt",
+    "upstream_sha256": "bee7e9c770e6023c3c6661e16011f83ef225a1d40e51c6dc003e07e7bdcf1d87"
+  },
+  {
+    "source": "drivers/nfc/stm/nfc_configs/st25r500/rfal_nfc_config.c",
+    "destination": "component/aliro/drivers/nfc/stm/nfc_configs/st25r500/rfal_nfc_config.c",
+    "upstream_sha256": "bd88ebbc0d9134f82cedfc4bd8970311a7dbc07c139831a49c71781d75641294"
+  },
+  {
+    "source": "drivers/nfc/stm/nfc_configs/st25r200/CMakeLists.txt",
+    "destination": "component/aliro/drivers/nfc/stm/nfc_configs/st25r200/CMakeLists.txt",
+    "upstream_sha256": "bee7e9c770e6023c3c6661e16011f83ef225a1d40e51c6dc003e07e7bdcf1d87"
+  },
+  {
+    "source": "drivers/nfc/stm/nfc_configs/st25r200/rfal_nfc_config.c",
+    "destination": "component/aliro/drivers/nfc/stm/nfc_configs/st25r200/rfal_nfc_config.c",
+    "upstream_sha256": "1d27c6013119da5043b15a7663acb2a69b2566ee0b7553490d220b3c46d85d92"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/init.h",
+    "destination": "component/aliro/integration/aliro/init.h",
+    "upstream_sha256": "cd03b38a8c7762b096aaea69b8b279ccedfd32ba24375348b566f933be480561"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/Kconfig",
+    "destination": "component/aliro/integration/aliro/Kconfig",
+    "upstream_sha256": "25049a701f88fe83a8f8b5120d182833488049c4ec8b5816a0b5404a8f9cac47"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/aliro_state_control.cpp",
+    "destination": "component/aliro/integration/aliro/aliro_state_control.cpp",
+    "upstream_sha256": "9d4e4d40b9599a3be86a389df83345de80e66099a5f9a2764427edc8f0a4ed8b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/features.h",
+    "destination": "component/aliro/integration/aliro/features.h",
+    "upstream_sha256": "e1fbc621bec90917c448f4867b4bcbcda30994ed93e14f86bf0d2f496b130e9f"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/CMakeLists.txt",
+    "destination": "component/aliro/integration/aliro/CMakeLists.txt",
+    "upstream_sha256": "451cf0c929ae6887b32f854a218e3a18dfa0c06b37b46d4ce5a96e9bf971c244"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/aliro_state_control.h",
+    "destination": "component/aliro/integration/aliro/aliro_state_control.h",
+    "upstream_sha256": "93624ce608e3538656f1e1beee4c0ac36da590c1d6590b4b72328460590196b2"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/init.cpp",
+    "destination": "component/aliro/integration/aliro/init.cpp",
+    "upstream_sha256": "7144443666d19751ef53a04d1b65c6bb591df42b1fe0df927fe5403bf1ab3d0e"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/utils/hex_string.h",
+    "destination": "component/aliro/integration/aliro/utils/hex_string.h",
+    "upstream_sha256": "69097532499523be38793fdbd781c19dc7d5cf7c659bb6abdabf14f8950e0d1b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/psa_ps_ids.h",
+    "destination": "component/aliro/integration/aliro/storage/psa_ps_ids.h",
+    "upstream_sha256": "e8aff7f86786e6b40322f0b7bb45cf8bf368f6261e1ad9828ca29322b3982abc"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/Kconfig",
+    "destination": "component/aliro/integration/aliro/storage/Kconfig",
+    "upstream_sha256": "34cd9cd7d2742dbc246ff676491798bd910b6e29b6e660f99a1aae8df454056b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/access_document.cpp",
+    "destination": "component/aliro/integration/aliro/storage/access_document.cpp",
+    "upstream_sha256": "20441a74d96edab3817a2f5381d8a87d465773ae22a91085ed5022022c9e2324"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/access_document.h",
+    "destination": "component/aliro/integration/aliro/storage/access_document.h",
+    "upstream_sha256": "db173f206cd56dfa6c49c2d3710cd2ad0064af8b0fb54854f75a7799debd4d77"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/storage.h",
+    "destination": "component/aliro/integration/aliro/storage/storage.h",
+    "upstream_sha256": "d5b1793200456b8b9e317813a3f4322b1b94775587fa94d47011670837b4bf97"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/validity_iterations.cpp",
+    "destination": "component/aliro/integration/aliro/storage/validity_iterations.cpp",
+    "upstream_sha256": "091122562191ccbeaed11ab81c679c65651181e150630423db722996832c3e82"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/psa_key_ids.h",
+    "destination": "component/aliro/integration/aliro/storage/psa_key_ids.h",
+    "upstream_sha256": "7de59fe92498b317bd6757f9dcaa815b3ba7325a2b7599b3b5ebae239693d179"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/storage_keys.h",
+    "destination": "component/aliro/integration/aliro/storage/storage_keys.h",
+    "upstream_sha256": "b1ad57ebbb11f0bf51ca16f3c62244b720da41fddfc51f7b45c35a87e60c3256"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/external_nvs_ids.h",
+    "destination": "component/aliro/integration/aliro/storage/external_nvs_ids.h",
+    "upstream_sha256": "bf1e349c7a1c0ce7bf831e03812286c18e9ead544ffb838d40a1300138788637"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/CMakeLists.txt",
+    "destination": "component/aliro/integration/aliro/storage/CMakeLists.txt",
+    "upstream_sha256": "766b385c8be617487ba4914973c8d66372e13024eab52fdb0b259197fddde619"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/access_document_chip.cpp",
+    "destination": "component/aliro/backends/matter/access_document_chip.cpp",
+    "upstream_sha256": "4106674b1b34d6647e8ba358cb504a0db982887515c68f770a4343c75a7d0431"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/storage.cpp",
+    "destination": "component/aliro/integration/aliro/storage/storage.cpp",
+    "upstream_sha256": "db1c908bb14327e23f8917bc18ed3caca331b11792d156803a77d51e52cc8c67"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/storage/validity_iterations.h",
+    "destination": "component/aliro/integration/aliro/storage/validity_iterations.h",
+    "upstream_sha256": "e5812d8bda5980e1fe984d0d3fbf15a3e6a36ff72650865be67d8feb396f8b78"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/kpersistent_manager/kpersistent_manager_impl.cpp",
+    "destination": "component/aliro/integration/aliro/kpersistent_manager/kpersistent_manager_impl.cpp",
+    "upstream_sha256": "0cbc5f341e8344bc038398fb06916d87784f735f6f0eb4f42d1ecf09db3649d8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/kpersistent_manager/kpersistent_manager_impl.h",
+    "destination": "component/aliro/integration/aliro/kpersistent_manager/kpersistent_manager_impl.h",
+    "upstream_sha256": "1d7dad339592b4cc88bed1b92dee2487d755b38eaeca4d10ba8214685129cff9"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/kpersistent_manager/Kconfig",
+    "destination": "component/aliro/integration/aliro/kpersistent_manager/Kconfig",
+    "upstream_sha256": "2f9d6dc7a5fbb1998a891e6e422e9b56a511f3a2f9b43a569836c59e7aa07884"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/kpersistent_manager/CMakeLists.txt",
+    "destination": "component/aliro/integration/aliro/kpersistent_manager/CMakeLists.txt",
+    "upstream_sha256": "570cc83feb8ad0c70f257dc631fc33ae387504223782fe8a50ade7e431eeab21"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/kpersistent_manager/kpersistent_manager.h",
+    "destination": "component/aliro/integration/aliro/kpersistent_manager/kpersistent_manager.h",
+    "upstream_sha256": "7d63d4c74037afa69230b3a721dd1958862b49140f7caa9cf459af3fd256aced"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/Kconfig",
+    "destination": "component/aliro/integration/aliro/platform/Kconfig",
+    "upstream_sha256": "798046510f33741b09f7a459db29a589e03c6d7d6dc797df95c2b2d8c52ae1a8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/timer.cpp",
+    "destination": "component/aliro/integration/aliro/platform/timer.cpp",
+    "upstream_sha256": "92c5d5ff263ef51e9172fa216d0ac670a594abdb1f93bb14b7b5ed62d9644f5c"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/timer.h",
+    "destination": "component/aliro/integration/aliro/platform/timer.h",
+    "upstream_sha256": "2d056a2f8441128b0c101c09a486bf289a5cea6995f56f0ad5f395ae03150887"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/CMakeLists.txt",
+    "destination": "component/aliro/integration/aliro/platform/CMakeLists.txt",
+    "upstream_sha256": "af3b3fa1a75e9baab0d0b64fdab94c2107fba3bc2050623031b32ac0b71e6c65"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/access_manager/access_manager_impl.h",
+    "destination": "component/aliro/integration/aliro/access_manager/access_manager_impl.h",
+    "upstream_sha256": "8158becfcb1229881813d74d3db93570eab24e1610a1d2f150d89447b078def2"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/access_manager/Kconfig",
+    "destination": "component/aliro/integration/aliro/access_manager/Kconfig",
+    "upstream_sha256": "f7d7f32db8cf2014f8c1514c104fc3d34900e64dc745bbcf86f2b879f7c4ed85"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/access_manager/access_manager.h",
+    "destination": "component/aliro/integration/aliro/access_manager/access_manager.h",
+    "upstream_sha256": "e2db3429772afcd907e757d45c3ba5cc4f5feafa292a8e4c07d67be38fe249fb"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/access_manager/access_manager.cpp",
+    "destination": "component/aliro/integration/aliro/access_manager/access_manager.cpp",
+    "upstream_sha256": "a0ca0e88b92681b4f741c47007d562a71720a4ab4c084599af840396cd5868af"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/access_manager/CMakeLists.txt",
+    "destination": "component/aliro/integration/aliro/access_manager/CMakeLists.txt",
+    "upstream_sha256": "570cc83feb8ad0c70f257dc631fc33ae387504223782fe8a50ade7e431eeab21"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/access_manager/access_manager_impl.cpp",
+    "destination": "component/aliro/integration/aliro/access_manager/access_manager_impl.cpp",
+    "upstream_sha256": "bc78c2fa2b1de4ab2213fa7b0145b70fcf70b32edb6197dbeb11edb0ab44d0de"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/session.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/session.cpp",
+    "upstream_sha256": "fe2c183d0b63db308b7873460f6f2694229e52f524dcab617c7463143773b74e"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/os.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/os.cpp",
+    "upstream_sha256": "f2fda773301a2bd5ea02d1cd54a3bc4c7552e3fdf89045bb0047aec168d0734f"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/Kconfig",
+    "destination": "component/aliro/integration/aliro/interface_impl/Kconfig",
+    "upstream_sha256": "b856a1cf2111755c7e1054ecaac55d766c2e4d21bcad25ccc2d50b3f2618fd8b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/access_document.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/access_document.cpp",
+    "upstream_sha256": "6d7ee5d807747e09a0d72e5ba78f1995d1dd3fc6b2f8a5f01e54935878623bef"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/ci_cert.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/ci_cert.cpp",
+    "upstream_sha256": "0211233043ca8cfaa969aa9ae021303592fdbfd06491f400af28fc64fc128ada"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/os_mutex.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/os_mutex.cpp",
+    "upstream_sha256": "4e6d367a40b2fdc0d6a0f0683b27a90966ed3287fb897e90d32d80f1d87e9749"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/log.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/log.cpp",
+    "upstream_sha256": "8e467f01b697ad9ad5c63e762d6d1a77a610bbff6a660dcf26a9b60b00be5ffe"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/crypto.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/crypto.cpp",
+    "upstream_sha256": "51ddace9d4711d802f87f5fcc0b5cd213d95d41148535c8673dfa02dda096d48"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/access.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/access.cpp",
+    "upstream_sha256": "c28406909d387d86de9eff84ff5a02ae09e8ca7fb70e614249921350e02808d5"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/CMakeLists.txt",
+    "destination": "component/aliro/integration/aliro/interface_impl/CMakeLists.txt",
+    "upstream_sha256": "96a6fe931d439831542c1c8e26fcfa497f763ac1a04933cf6776edcf0b01fc22"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/os_timer.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/os_timer.cpp",
+    "upstream_sha256": "7a8d9e460a0393534e111451c50b8f5871776a0152b20b3b62e6ab809c3f6e21"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/ble.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/ble.cpp",
+    "upstream_sha256": "198e1b1509cbf933f7a58835ab1e5700ba8ce934e6842d17ec3eef6c3de505a2"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/reader.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/reader.cpp",
+    "upstream_sha256": "b0b1657e5db3b1e7ca2e3c47b351d01cfc13cb2930818d1924b1cd703ce95c55"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/interface_impl/uwb.cpp",
+    "destination": "component/aliro/integration/aliro/interface_impl/uwb.cpp",
+    "upstream_sha256": "5a21d3f563e1386d9d157a16ce5a74804a3186f1ef60975a9175671e7bd85174"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/shell_private.cpp",
+    "destination": "component/aliro/integration/aliro/cli/shell_private.cpp",
+    "upstream_sha256": "9803d41ce07b79e42c00d391a5b8a52851d65f0e4529f215b35e75ca331fddcd"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/shell.h",
+    "destination": "component/aliro/integration/aliro/cli/shell.h",
+    "upstream_sha256": "86d985d57f01f54bd5f1b0ec73cc00c5fc7582b99ca1860ff40621f4d82d2e80"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/btaddr.cpp",
+    "destination": "component/aliro/integration/aliro/cli/btaddr.cpp",
+    "upstream_sha256": "fa635ce194784d80e7e455a7f96c39c4e3e3a66b9389774b9cd7d598b74682ca"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/Kconfig",
+    "destination": "component/aliro/integration/aliro/cli/Kconfig",
+    "upstream_sha256": "9129e22019aa4676bb707cebed5dfd8360863c61e2fd22cc5eb8b7df6b81bd13"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/kpersistent.cpp",
+    "destination": "component/aliro/integration/aliro/cli/kpersistent.cpp",
+    "upstream_sha256": "7754de3cab47c09382171dca986cfb43f3df2bb01a01f2c11182ae0ff3b81abf"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/shell.c",
+    "destination": "component/aliro/integration/aliro/cli/shell.c",
+    "upstream_sha256": "605130fc10a07cae3b902d106090c7094cc723b7c15d3e437d531e7850bd10a9"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/shell_private.h",
+    "destination": "component/aliro/integration/aliro/cli/shell_private.h",
+    "upstream_sha256": "b5a342c9500dd0d7bef3a4584e194e8272f5c49d28d7cf4cdfb8f8a57461fcf7"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/info.cpp",
+    "destination": "component/aliro/integration/aliro/cli/info.cpp",
+    "upstream_sha256": "f3cc0600b493071b7b139c79a9bfb819f4f87e0efe7dd1a2554122f312c6f532"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/CMakeLists.txt",
+    "destination": "component/aliro/integration/aliro/cli/CMakeLists.txt",
+    "upstream_sha256": "210623111505a318a33c2db8886cae186560018f0d7241fe87e23da0a8f54f84"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/cli/provisioning_ci_ca.cpp",
+    "destination": "component/aliro/integration/aliro/cli/provisioning_ci_ca.cpp",
+    "upstream_sha256": "6a658593b805435ce8c7b028662d72e3f52006e5a05321dd42201022975b1f63"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/nfc/Kconfig",
+    "destination": "component/aliro/integration/aliro/platform/nfc/Kconfig",
+    "upstream_sha256": "0883862ab60d3276d915021f24289e1f95fafec003fb01e820f611d1e96eb1f0"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/nfc/Kconfig.rfal.defconfig",
+    "destination": "component/aliro/integration/aliro/platform/nfc/Kconfig.rfal.defconfig",
+    "upstream_sha256": "4eb29fb1192afd0a5cac4de950d089f395544cdcb9837bd146c4aec5103daa3e"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/nfc/CMakeLists.txt",
+    "destination": "component/aliro/integration/aliro/platform/nfc/CMakeLists.txt",
+    "upstream_sha256": "c11291fa158a479075142d3c08682fe4706813f3d9d6f97d1b2caa93b5e3c080"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/nfc/nfc_transport_rfal.cpp",
+    "destination": "component/aliro/integration/aliro/platform/nfc/nfc_transport_rfal.cpp",
+    "upstream_sha256": "2a3e5126ee7aea60b2dc6eee439d8885916e01eb563a6dfee7ae037676ab86e1"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/aliro/platform/nfc/nfc_transport_rfal.h",
+    "destination": "component/aliro/integration/aliro/platform/nfc/nfc_transport_rfal.h",
+    "upstream_sha256": "ff48024c7b878fa74bed3520927f96a2af5151affdf09af5e9d722df92d35b6c"
+  },
+  {
+    "source": "lib/aliro/Kconfig",
+    "destination": "component/thirdparty/aliro/Kconfig",
+    "upstream_sha256": "14912c055c4c6cd3e08a09fed289ac4afa382ec0252fb4f923c46054e8990f16"
+  },
+  {
+    "source": "lib/aliro/CMakeLists.txt",
+    "destination": "component/thirdparty/aliro/CMakeLists.txt",
+    "upstream_sha256": "5a85579a2de1da1c042b21e2bfe85540a402377c24914cdc88181dfea9e20ffd"
+  },
+  {
+    "source": "LICENSE",
+    "destination": "component/thirdparty/aliro/LICENSE",
+    "upstream_sha256": "411fa8d032ec7030704c40e0e42be28feb915ec29da1053efaf0499d08350772"
+  },
+  {
+    "source": "lib/aliro/bin/debug/cortex-m4/libaliro.a",
+    "destination": "component/thirdparty/aliro/bin/debug/cortex-m4/libaliro.a",
+    "upstream_sha256": "4576d1023f46a70481deaa11daa62f4b846b81cd74710886eadfde7edd6dd432"
+  },
+  {
+    "source": "lib/aliro/bin/debug/cortex-m33/libaliro.a",
+    "destination": "component/thirdparty/aliro/bin/debug/cortex-m33/libaliro.a",
+    "upstream_sha256": "d9097bb37643258d7c91114f9a65fc037e4357d9dafbcb94572e434ffd542325"
+  },
+  {
+    "source": "lib/aliro/bin/debug/cortex-m33/libaliro_ble.a",
+    "destination": "component/thirdparty/aliro/bin/debug/cortex-m33/libaliro_ble.a",
+    "upstream_sha256": "0a7627a6f16238089602a2cfbabcf16dfcfe32b29297f1964f28f412dae0428e"
+  },
+  {
+    "source": "lib/aliro/bin/release/cortex-m4/libaliro.a",
+    "destination": "component/thirdparty/aliro/bin/release/cortex-m4/libaliro.a",
+    "upstream_sha256": "185f273a6b61cf09e1ebf16b1daf922cede06948803df30b080b88ee0ba674b2"
+  },
+  {
+    "source": "lib/aliro/bin/release/cortex-m33/libaliro.a",
+    "destination": "component/thirdparty/aliro/bin/release/cortex-m33/libaliro.a",
+    "upstream_sha256": "f80cd9e6c1ef6efe6ad2d8b740b7cb757f575dd233d72e51113c011599977f31"
+  },
+  {
+    "source": "lib/aliro/bin/release/cortex-m33/libaliro_ble.a",
+    "destination": "component/thirdparty/aliro/bin/release/cortex-m33/libaliro_ble.a",
+    "upstream_sha256": "eae6c2cdddc63ab3e18260e3dd286d533496470ce10c1bb9ee6ba5a7641977d2"
+  },
+  {
+    "source": "lib/aliro/include/aliro/aliro.h",
+    "destination": "component/thirdparty/aliro/include/aliro/aliro.h",
+    "upstream_sha256": "200ade6a0899333acff29ac7605224ef7435bb604bbb563156565c7d0902fd15"
+  },
+  {
+    "source": "lib/aliro/include/aliro/connection_handle.h",
+    "destination": "component/thirdparty/aliro/include/aliro/connection_handle.h",
+    "upstream_sha256": "22a5b82edb2021d1726669f6e45d719a7b6c7738103c39aae8280f536ef406b0"
+  },
+  {
+    "source": "lib/aliro/include/aliro/types.h",
+    "destination": "component/thirdparty/aliro/include/aliro/types.h",
+    "upstream_sha256": "532bd7fac56f1a4c42664aaecb76c4dc5b2b8f5018882e8d3ef849d01c582120"
+  },
+  {
+    "source": "lib/aliro/include/aliro/protocol_version.h",
+    "destination": "component/thirdparty/aliro/include/aliro/protocol_version.h",
+    "upstream_sha256": "78528dde945c21770564331efc7d64a229b857a8faac0a0431cf0459b66fcbc5"
+  },
+  {
+    "source": "lib/aliro/include/aliro/interface.h",
+    "destination": "component/thirdparty/aliro/include/aliro/interface.h",
+    "upstream_sha256": "34580c27b610baec874ddca6e04a2de309b3d9bb99e53a73e7499e97814760b1"
+  },
+  {
+    "source": "lib/aliro/include/aliro/errors.h",
+    "destination": "component/thirdparty/aliro/include/aliro/errors.h",
+    "upstream_sha256": "2775dfccfa5b5a93cf0c06276929193602dee237ff6e37503e28942938adb4cd"
+  },
+  {
+    "source": "lib/aliro/include/aliro/utils.h",
+    "destination": "component/thirdparty/aliro/include/aliro/utils.h",
+    "upstream_sha256": "9cf478a069a9ce4089834b7554113ad61e2e0137c32fda8c50d7f6ea6072397f"
+  },
+  {
+    "source": "lib/aliro/include/aliro/ble_types.h",
+    "destination": "component/thirdparty/aliro/include/aliro/ble_types.h",
+    "upstream_sha256": "0fd561cb8069b17d7379ad4f4113546263c747e8dee9ba835b453ecb4a1eb891"
+  },
+  {
+    "source": "lib/aliro/include/aliro/memory.h",
+    "destination": "component/thirdparty/aliro/include/aliro/memory.h",
+    "upstream_sha256": "ca050f836637daf728a8b7649f524193938f0de5cf82d9a7f1c194d172bfc3fd"
+  },
+  {
+    "source": "lib/aliro/include/aliro/time.h",
+    "destination": "component/thirdparty/aliro/include/aliro/time.h",
+    "upstream_sha256": "811f8ca3b246edc2d33eb7ba0aceba38eaab9c4d82dca4d051ea16988d7c0b74"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/pm_static_nrf54lm20dk_nrf54lm20b_cpuapp_uwb_dfu.yml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/pm_static_nrf54lm20dk_nrf54lm20b_cpuapp_uwb_dfu.yml",
+    "upstream_sha256": "2b0d0787a0b2113df127f0a3f6ba895bf723d70caccb53ef63a7fead7e84a752"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/pm_static_nrf54lm20dk_nrf54lm20a_cpuapp.yml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/pm_static_nrf54lm20dk_nrf54lm20a_cpuapp.yml",
+    "upstream_sha256": "4ca6a7b96b2d50c33291fa486d066a6ac111e3b9c61e324d1f9d247d45c62bd9"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/pm_static_nrf52840dk_nrf52840.yml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/pm_static_nrf52840dk_nrf52840.yml",
+    "upstream_sha256": "b396c19d8c47647ad2e639b6ac16f24f3ef3a5bf574aeb25f73d018efc7e2a48"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/pm_static_nrf54lm20dk_nrf54lm20b_cpuapp.yml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/pm_static_nrf54lm20dk_nrf54lm20b_cpuapp.yml",
+    "upstream_sha256": "4ca6a7b96b2d50c33291fa486d066a6ac111e3b9c61e324d1f9d247d45c62bd9"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/Kconfig.defconfig",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/Kconfig.defconfig",
+    "upstream_sha256": "b1d77775de6aee608ef66bd415704f00b8cdcee2a947df16df576f5061088d38"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/Kconfig",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/Kconfig",
+    "upstream_sha256": "21f44350002ccb79bd727284f1cdb7ea8ceefe18cf9906026b381b9fabad90e4"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/prj.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/prj.conf",
+    "upstream_sha256": "a646e939d6659a621f6ebf27004c8a909a190d8968efe44615d976cf13db70a9"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild.cmake",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild.cmake",
+    "upstream_sha256": "2253919d7d70f28bc3833db0195ba017704bf7c86ac43412a584f66f89bcc729"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/Kconfig.ble.defconfig",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/Kconfig.ble.defconfig",
+    "upstream_sha256": "c3656749ab3da70d22f73a8e7a48e9691296ff8f8fe2508e0bf906840b4986b9"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/prj_release.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/prj_release.conf",
+    "upstream_sha256": "79b6924b789cc42db9f5fe3904c0d654d14a4171a4480fd4e8083f63c7d7cbf0"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/Kconfig.sysbuild",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/Kconfig.sysbuild",
+    "upstream_sha256": "34fac7266a6d99b0a46e961b398e71fa6ea483d3e436caf8c748d5d3ecc2bb0b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sample.yaml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sample.yaml",
+    "upstream_sha256": "e847cb8bef161eb4a2a116303aae90cace321fa9fb8fa28328f1faf98183f75c"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/schedules_uwb.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/schedules_uwb.conf",
+    "upstream_sha256": "40bc11e109c9de49943b28664420b4b6f0f7d0ce0468315eec6568b58e6bce2d"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/schedules_nfc.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/schedules_nfc.conf",
+    "upstream_sha256": "40cb08429ff386183533e04d9ac49fc067941f40eb5b795603f88d0ce645f957"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/pm_static_nrf5340dk_nrf5340_cpuapp.yml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/pm_static_nrf5340dk_nrf5340_cpuapp.yml",
+    "upstream_sha256": "9720abce0b634ec5cd02734715a7320ccad60bb6a0b1d3ba679f4bde2f253101"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/Kconfig.crypto.defconfig",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/Kconfig.crypto.defconfig",
+    "upstream_sha256": "2aafa49e970d3faa428dd92725ca2d9be308cc97e00bfef8ef67735ef2c6c9b7"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/VERSION",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/VERSION",
+    "upstream_sha256": "18d4d0e1b70d502d44c698abaacc358184b7a2ee67ef6a8b61408e5b05a57429"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/pm_static_nrf54l15dk_nrf54l15_cpuapp.yml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/pm_static_nrf54l15dk_nrf54l15_cpuapp.yml",
+    "upstream_sha256": "dc91f3bd25eadda4a5c2f8f0ef7d2347133c96da29a4f2337a5ca5744a51455a"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/CMakeLists.txt",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/CMakeLists.txt",
+    "upstream_sha256": "d4d9d1a3419990104b6f2de13766883cbaa6c623c18d4abf267e2cd23ff114fd"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/pm_static_nrf5340dk_nrf5340_cpuapp_uwb_dfu.yml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/pm_static_nrf5340dk_nrf5340_cpuapp_uwb_dfu.yml",
+    "upstream_sha256": "fe694fcc09300cfe0b2c26b498a62615d46f28f9b0376a52f98e1a8df7e8b613"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/pm_static_nrf54lm20dk_nrf54lm20a_cpuapp_uwb_dfu.yml",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/pm_static_nrf54lm20dk_nrf54lm20a_cpuapp_uwb_dfu.yml",
+    "upstream_sha256": "2b0d0787a0b2113df127f0a3f6ba895bf723d70caccb53ef63a7fead7e84a752"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild.conf",
+    "upstream_sha256": "a8e57722a544f4618bfdd7be5fd3bddc7de50e97f7fafb1ecb32fc0542ea3de6"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/Kconfig",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/Kconfig",
+    "upstream_sha256": "d420d421b0126a98ee9e0caf1d03cab65c486fc335d2406db2630e1eca57cbc0"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/main.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/main.cpp",
+    "upstream_sha256": "2b484173a66a1e67c21df8387540496bd4f1d4e6cc4268174cb731aecb70766a"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf5340dk_nrf5340_cpuapp_release.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf5340dk_nrf5340_cpuapp_release.overlay",
+    "upstream_sha256": "e485f5eb9cd75277c7586ea77cf91a1c2bc1295a12ab4ad36e4a9c701c3f5e5f"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf54lm20dk_nrf54lm20a_cpuapp_release.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf54lm20dk_nrf54lm20a_cpuapp_release.overlay",
+    "upstream_sha256": "dd490588a554ddf97b625cf1893277c75bbe3a3c1337872367228f62c28cfeeb"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf54l15dk_nrf54l15_cpuapp.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf54l15dk_nrf54l15_cpuapp.overlay",
+    "upstream_sha256": "ee1eaab29aa6554a52920b4dbeeca31abb5a022853dfdf65551cb6723857a237"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf52840dk_nrf52840.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf52840dk_nrf52840.overlay",
+    "upstream_sha256": "c99a27d8a83f4d5f4d2d766b58c14b9fb5388958f28cf086c1ba8ffac938d410"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay",
+    "upstream_sha256": "1bf2b4a7ec5849dd9673b13cbea3270dc7dbe31281e1b8453be5a282819327f2"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf52840dk_nrf52840_release.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf52840dk_nrf52840_release.overlay",
+    "upstream_sha256": "af773b8d6cfdb41b1cee3326d7f9eb347fff1494a0ef795c4d96f69f10af0982"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf5340dk_nrf5340_cpuapp.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf5340dk_nrf5340_cpuapp.overlay",
+    "upstream_sha256": "d4c7d46aaf84fb73a26541273055f2bf90369c76c09d810ad7ec26e0c0dc8788"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf54l15dk_nrf54l15_cpuapp_release.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf54l15dk_nrf54l15_cpuapp_release.overlay",
+    "upstream_sha256": "6325e2f0de9ec036e61d8bf00ba642b18f8293683ad160f50282c03976642bd0"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf54lm20dk_nrf54lm20b_cpuapp_release.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf54lm20dk_nrf54lm20b_cpuapp_release.overlay",
+    "upstream_sha256": "3fc7410ef02f90ff5371ef4a012535974778cb87750c216efdbbd113c90eaacd"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf54lm20dk_spi_nrfutil_config.json",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf54lm20dk_spi_nrfutil_config.json",
+    "upstream_sha256": "50f63dc3c00ea3961aa7572022c2be6ae1f6e080557b2e15a3abc36fbf6ab9e8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay",
+    "upstream_sha256": "beee169cd05a10de462c601a24cc51e149be910070e701b265871084622d1176"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/bolt_lock_manager.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/bolt_lock_manager.h",
+    "upstream_sha256": "87a3fb39b9ae5ce0f9ed2d2f6df6498a8de00461cdca03a8609918c48a41326a"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/time_sync_delegate.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/time_sync_delegate.h",
+    "upstream_sha256": "1c934771dd3d38a3c4738c876726d6f96e8590f1e1db11774ba607c129bd5b5d"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zcl_callbacks.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zcl_callbacks.cpp",
+    "upstream_sha256": "091602df413454ff9179009796bf406fcc16d146f53d82c079f73bf9561a29e8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/init.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/init.h",
+    "upstream_sha256": "0caf481303a69deb25c36e13b040abbdae3162de9c15524687d5104c8ad59c02"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/lock.matter",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/lock.matter",
+    "upstream_sha256": "77071d413058df45131f8ca2a72ddaf11fb0df2fb64395557d7032050780b0f7"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/Kconfig",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/Kconfig",
+    "upstream_sha256": "7d7ab7a5e9aec4af1ea3f2e0185f8d20bddb1008c6f49cd7680f009e1ff1c3e8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/time_sync_delegate.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/time_sync_delegate.cpp",
+    "upstream_sha256": "fb76688facc265b8c05abe42bc4145594884c86f845c03dec1ade53e97c45619"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/bolt_lock_manager.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/bolt_lock_manager.cpp",
+    "upstream_sha256": "9741e857d252278dbc0bd195b59965978873406ac98f19c8eeb71832cd5bb9ad"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/app_task.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/app_task.cpp",
+    "upstream_sha256": "57f740984fa2c680e8fa106876d868cbafd4bccf87fb3bdb0577b722b1102cd2"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/CMakeLists.txt",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/CMakeLists.txt",
+    "upstream_sha256": "ebb99e1b26effa62337b18308c9323faed1c48339f06bf627a1390b3d125de74"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/app_task.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/app_task.h",
+    "upstream_sha256": "ce94b8322752aa6cee663268c8969019aaae023f7180f5174b4d250ac1a387d7"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/init.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/init.cpp",
+    "upstream_sha256": "5178fe38a3b9a870991a8f87bb19077d7964a2a72493c1b8139b6fadde4cf07e"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/lock.matter",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/lock.matter",
+    "upstream_sha256": "83f28a4ab738cfead7aa99f8f893fdd3ad768c647b123cf63f5af5a4c11e9e64"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/lock.zap",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/lock.zap",
+    "upstream_sha256": "aba79cf5ca78517746bb433de2d3423f8d298f94fe7bae51681fed7bf8f8971d"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/lock.matter",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/lock.matter",
+    "upstream_sha256": "a08b114c3f07d20a647365ab73d39dbaec2f5c422c99b7dd5d5591d39b0fb10c"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/lock.zap",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/lock.zap",
+    "upstream_sha256": "ad63319665039b3bb9c7a2b14fb32dcf2fab02c9e00d80133f8a9536db81bece"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/lock.matter",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/lock.matter",
+    "upstream_sha256": "dbbdf82e2b770eaca85aee4c09792df67f9fcd0ef9d299c90970440ca03928f5"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/lock.zap",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/lock.zap",
+    "upstream_sha256": "59725f7a03907aea9812bd6350dffeb0bcc89a8463236037ec4bb3ee56b07306"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/lock.matter",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/lock.matter",
+    "upstream_sha256": "88c3fd89a5b35bcbf15d60caf2ebf86c9bed0b9dcfd2920ee7409be90212c346"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/lock.zap",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/lock.zap",
+    "upstream_sha256": "9264729d9c3a76566353d4b7e0ab36daf97bcfb1dfe6f7ded547678b6e98f149"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/zap-generated/CodeDrivenCallback.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/zap-generated/CodeDrivenCallback.h",
+    "upstream_sha256": "30e0e8a128616d2d2ba8861271c73b3a8b7562e1e99b8f929780b1111c809314"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/zap-generated/gen_config.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/zap-generated/gen_config.h",
+    "upstream_sha256": "5930f344c1e4644a9c4986341eb6bc766ec6690f62a80a3f3d6f4ab01a25dc54"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/zap-generated/PluginApplicationCallbacks.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/zap-generated/PluginApplicationCallbacks.h",
+    "upstream_sha256": "905719a42dc72c26884577fb861bcd94fa4da59880162b294a4bcad4a159309b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/zap-generated/endpoint_config.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/zap-generated/endpoint_config.h",
+    "upstream_sha256": "aeb0cd123deb004c365641ba73f79486ccb7fbab1de6a14165294b2e3f9d468a"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/zap-generated/access.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/zap-generated/access.h",
+    "upstream_sha256": "0976c801a51e9b2c82dbe35e42a8a91dfb39b019d955ce9847c16e0c0f3e6823"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/zap-generated/callback-stub.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/zap-generated/callback-stub.cpp",
+    "upstream_sha256": "6820127efa37c3b0690cebd2a3b8161abf141fc9bdbe4da9b9a3d8a83a7220e8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/zap-generated/CodeDrivenInitShutdown.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/zap-generated/CodeDrivenInitShutdown.cpp",
+    "upstream_sha256": "4f11fd20a90510ac6ba722fedfa7461e878ab990f0be5424df67291bf1c28f0c"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc/zap-generated/IMClusterCommandHandler.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc/zap-generated/IMClusterCommandHandler.cpp",
+    "upstream_sha256": "1a341bd1cba96b29c64366c4a99023599682cdabbc53bc5c8bf77bc64cffb953"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/zap-generated/CodeDrivenCallback.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/zap-generated/CodeDrivenCallback.h",
+    "upstream_sha256": "30e0e8a128616d2d2ba8861271c73b3a8b7562e1e99b8f929780b1111c809314"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/zap-generated/gen_config.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/zap-generated/gen_config.h",
+    "upstream_sha256": "f3d97fff8f967c76d91413b3d352e82baa83150073d1ffe04dd0db8013b85943"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/zap-generated/PluginApplicationCallbacks.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/zap-generated/PluginApplicationCallbacks.h",
+    "upstream_sha256": "905719a42dc72c26884577fb861bcd94fa4da59880162b294a4bcad4a159309b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/zap-generated/endpoint_config.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/zap-generated/endpoint_config.h",
+    "upstream_sha256": "b098e6fb73b362cc4c99d7d45a894cbb02561f93f60cfa0073ce7bcf2cd69b99"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/zap-generated/access.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/zap-generated/access.h",
+    "upstream_sha256": "8b62e208f4a80e7d50cdd20ef5e71db9eba27251236fd4b8c2aaf5a4353d2d47"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/zap-generated/callback-stub.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/zap-generated/callback-stub.cpp",
+    "upstream_sha256": "6820127efa37c3b0690cebd2a3b8161abf141fc9bdbe4da9b9a3d8a83a7220e8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/zap-generated/CodeDrivenInitShutdown.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/zap-generated/CodeDrivenInitShutdown.cpp",
+    "upstream_sha256": "4f11fd20a90510ac6ba722fedfa7461e878ab990f0be5424df67291bf1c28f0c"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_nfc_schedules/zap-generated/IMClusterCommandHandler.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_nfc_schedules/zap-generated/IMClusterCommandHandler.cpp",
+    "upstream_sha256": "b85e8c11bb0053fd0adfd4700d12c1c5202a632eabbc9ffe3a578a7408af25be"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/zap-generated/CodeDrivenCallback.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/zap-generated/CodeDrivenCallback.h",
+    "upstream_sha256": "30e0e8a128616d2d2ba8861271c73b3a8b7562e1e99b8f929780b1111c809314"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/zap-generated/gen_config.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/zap-generated/gen_config.h",
+    "upstream_sha256": "5930f344c1e4644a9c4986341eb6bc766ec6690f62a80a3f3d6f4ab01a25dc54"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/zap-generated/PluginApplicationCallbacks.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/zap-generated/PluginApplicationCallbacks.h",
+    "upstream_sha256": "905719a42dc72c26884577fb861bcd94fa4da59880162b294a4bcad4a159309b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/zap-generated/endpoint_config.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/zap-generated/endpoint_config.h",
+    "upstream_sha256": "20a07219a1f0341823890fe5111592097780846b19986868db2f3e3e38adcc86"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/zap-generated/access.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/zap-generated/access.h",
+    "upstream_sha256": "c98bba012e470e762bf60705f9dc052e63639188556b2e707260bdb0450f4958"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/zap-generated/callback-stub.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/zap-generated/callback-stub.cpp",
+    "upstream_sha256": "6820127efa37c3b0690cebd2a3b8161abf141fc9bdbe4da9b9a3d8a83a7220e8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/zap-generated/CodeDrivenInitShutdown.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/zap-generated/CodeDrivenInitShutdown.cpp",
+    "upstream_sha256": "4f11fd20a90510ac6ba722fedfa7461e878ab990f0be5424df67291bf1c28f0c"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb/zap-generated/IMClusterCommandHandler.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb/zap-generated/IMClusterCommandHandler.cpp",
+    "upstream_sha256": "1a341bd1cba96b29c64366c4a99023599682cdabbc53bc5c8bf77bc64cffb953"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/zap-generated/CodeDrivenCallback.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/zap-generated/CodeDrivenCallback.h",
+    "upstream_sha256": "30e0e8a128616d2d2ba8861271c73b3a8b7562e1e99b8f929780b1111c809314"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/zap-generated/gen_config.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/zap-generated/gen_config.h",
+    "upstream_sha256": "f3d97fff8f967c76d91413b3d352e82baa83150073d1ffe04dd0db8013b85943"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/zap-generated/PluginApplicationCallbacks.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/zap-generated/PluginApplicationCallbacks.h",
+    "upstream_sha256": "905719a42dc72c26884577fb861bcd94fa4da59880162b294a4bcad4a159309b"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/zap-generated/endpoint_config.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/zap-generated/endpoint_config.h",
+    "upstream_sha256": "ba8f02791afa81f3fe64e59197ec72a265a8b93380fd912c52226c1b1c4e9091"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/zap-generated/access.h",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/zap-generated/access.h",
+    "upstream_sha256": "2d70029e70a8a2265dc6964455fbb7f98d2f26319a45f6bd8bf2179413db3c1a"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/zap-generated/callback-stub.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/zap-generated/callback-stub.cpp",
+    "upstream_sha256": "6820127efa37c3b0690cebd2a3b8161abf141fc9bdbe4da9b9a3d8a83a7220e8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/zap-generated/CodeDrivenInitShutdown.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/zap-generated/CodeDrivenInitShutdown.cpp",
+    "upstream_sha256": "4f11fd20a90510ac6ba722fedfa7461e878ab990f0be5424df67291bf1c28f0c"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/src/matter/zap_uwb_schedules/zap-generated/IMClusterCommandHandler.cpp",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/src/matter/zap_uwb_schedules/zap-generated/IMClusterCommandHandler.cpp",
+    "upstream_sha256": "b85e8c11bb0053fd0adfd4700d12c1c5202a632eabbc9ffe3a578a7408af25be"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/app.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/app.overlay",
+    "upstream_sha256": "bc7b4910ea63bb762fe19d7266028f8296ffe3e4a8f6f3770d10bd490900cccc"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/prj.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/prj.conf",
+    "upstream_sha256": "58b443286feb6ee8d1f4c3d4880947f5341a15573d2b40d9558f21df2fa284c0"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/ipc_radio/prj.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/ipc_radio/prj.conf",
+    "upstream_sha256": "3c7459fa6d19b5d8eda56c35c6f9585510d18c56c17a64bf56ba70994de2b948"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/ipc_radio/prj_release.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/ipc_radio/prj_release.conf",
+    "upstream_sha256": "138ccdd287df16a329da446ae74967ce27e93b859abe72aaf776f1206ddfd6e7"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf5340dk_nrf5340_cpuapp.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf5340dk_nrf5340_cpuapp.conf",
+    "upstream_sha256": "d2748fed8ff07d665b790024d8aecb00d4c8482b9b9393e37e3a1f2e25c90c62"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf54lm20dk_nrf54lm20b_cpuapp.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf54lm20dk_nrf54lm20b_cpuapp.conf",
+    "upstream_sha256": "1ffc0159de34f98c77c0d945cf5b29d68fd7cb14292a04776b95347e9f4e514a"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf54lm20dk_nrf54lm20a_cpuapp.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf54lm20dk_nrf54lm20a_cpuapp.conf",
+    "upstream_sha256": "3193657eab25177a617f4506eec2d47598b341a9eaf31a308c4ca4be931c4b0e"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf54l15dk_nrf54l15_cpuapp.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf54l15dk_nrf54l15_cpuapp.overlay",
+    "upstream_sha256": "820ed34677843d4a7a6aa6575840f35b2e16bc3d7161d82d3454cb47248527a8"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf54l15dk_nrf54l15_cpuapp.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf54l15dk_nrf54l15_cpuapp.conf",
+    "upstream_sha256": "cc8d065a52aae24b4422c418ca7025f6b9e9224c669eb34d4ccb196adb39ea02"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf52840dk_nrf52840.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf52840dk_nrf52840.overlay",
+    "upstream_sha256": "f9ec93d21c634760d57f916c81318d14adb4ee23ed8db5dbe7d00d0a99346b3e"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay",
+    "upstream_sha256": "10eca834fcc2ece69333068828343229a5b891c6ff64f6d1eb32549b97f68d39"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf5340dk_nrf5340_cpuapp.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf5340dk_nrf5340_cpuapp.overlay",
+    "upstream_sha256": "f9ec93d21c634760d57f916c81318d14adb4ee23ed8db5dbe7d00d0a99346b3e"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay",
+    "upstream_sha256": "19080d966574580deb579402519164173fc5330d37dc74533fa26afd9f575ba9"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/mcuboot/boards/nrf52840dk_nrf52840.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/mcuboot/boards/nrf52840dk_nrf52840.conf",
+    "upstream_sha256": "d2748fed8ff07d665b790024d8aecb00d4c8482b9b9393e37e3a1f2e25c90c62"
+  },
+  {
+    "source": "applications/matter-aliro-door-lock-app/sysbuild/ipc_radio/boards/nrf5340dk_nrf5340_cpunet.conf",
+    "destination": "examples/nrf54L15-DK/demo/demo_aliro/sysbuild/ipc_radio/boards/nrf5340dk_nrf5340_cpunet.conf",
+    "upstream_sha256": "7f6e79eb40be7b3d915c2fef9cb6e3f4ac538b1e03a231d3fa7aea3459f67d0e"
+  }
+]

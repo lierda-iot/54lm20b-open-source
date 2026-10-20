@@ -38,7 +38,7 @@ int printk(const char *, ...);
         "-DCONFIG_LCD_BENCH_FRAMES=4", "-DCONFIG_LCD_BENCH_WARMUP_FRAMES=2",
         "-DCONFIG_LCD_BENCH_REPEAT=0",
         "-I" + str(out / "include"), "-I" + str(root),
-        "-I" + str(sdk / "component/driver/lcd/inc"),
+        "-I" + str(sdk / "component/driver/lcd/gc9B72"),
     ]
     cases = [("host_test", 120, 1, 0), ("animation_host_test", 120, 1, 0),
              ("animation_host_test", 30, 1, 0), ("animation_host_test", 30, 0, 0),

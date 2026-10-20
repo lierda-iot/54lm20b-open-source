@@ -26,7 +26,7 @@ static inline int64_t k_uptime_get(void) { return (int64_t)host_ticks; }
 command = ["cc", "-std=c99", "-O0", "-DLV_CONF_INCLUDE_SIMPLE",
            "-DCONFIG_APP_LVGL_TRIAL=1", "-I" + str(out / "include"),
            "-I" + str(port), "-I" + str(root / "app/src/ui"),
-           "-I" + str(sdk / "component/driver/lcd/inc"),
+           "-I" + str(sdk / "component/driver/lcd/gc9B72"),
            "-I" + str(sdk / "component/driver/tp/bl6178"),
            "-I" + str(sdk / "component/kernel/opensdk_api/inc"),
            "-I" + str(lvgl), "-I" + str(lvgl.parent),

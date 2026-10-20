@@ -1,7 +1,8 @@
 #include <assert.h>
 #include <stdio.h>
-#include "nrf_sqspi_64mhz.c"
+#include "gc9b72.c"
 
+const struct device host_device = {0};
 struct fake_pad host_pad;
 static unsigned calls;
 static nrfx_err_t next_error;
@@ -10,6 +11,24 @@ static const nrf_sqspi_dev_cfg_t *received_pointer;
 static nrf_sqspi_t instance;
 static int user_context;
 static void callback(void) {}
+static int bus_config_error;
+
+int pm_device_runtime_get(const struct device *dev) { (void)dev; return 0; }
+int pm_device_runtime_put(const struct device *dev) { (void)dev; return 0; }
+int mspi_dev_config(const struct device *dev, const struct mspi_dev_id *id,
+                    int mask, const struct mspi_dev_cfg *cfg)
+{
+    (void)dev; (void)id;
+    assert(mask == MSPI_DEVICE_CONFIG_ALL && cfg->freq == 8000000);
+    return bus_config_error;
+}
+int mspi_transceive(const struct device *dev, const struct mspi_dev_id *id,
+                    const struct mspi_xfer *xfer)
+{
+    (void)dev; (void)id; (void)xfer;
+    assert(gc9b72_high_speed_enabled && host_pad.BIAS == 6);
+    return 0;
+}
 
 nrfx_err_t __real_nrf_sqspi_dev_cfg(const nrf_sqspi_t *qspi,
                                    const nrf_sqspi_dev_cfg_t *config,
@@ -34,6 +53,15 @@ int main(void)
         assert(host_pad.BIAS == 0);
     }
     config.sck_freq_khz = 64000;
+    assert(__wrap_nrf_sqspi_dev_cfg(&instance, &config, callback, &user_context) ==
+           NRFX_ERROR_INVALID_STATE);
+    assert(host_pad.BIAS == 0 && calls == 3);
+    bus_config_error = -EIO;
+    assert(gc9b72_init() == -EIO);
+    assert(!gc9b72_high_speed_enabled && host_pad.BIAS == 0);
+    bus_config_error = 0;
+    assert(gc9b72_init() == 0);
+    assert(gc9b72_high_speed_enabled && host_pad.BIAS == 6);
     for (unsigned resume = 0; resume < 2; ++resume) {
         host_pad.BIAS = 0; /* Emulate losing pad state across runtime PM. */
         assert(__wrap_nrf_sqspi_dev_cfg(&instance, &config, callback, &user_context) == 0);
@@ -49,6 +77,6 @@ int main(void)
     assert(__wrap_nrf_sqspi_dev_cfg(&instance, &config, callback, &user_context) ==
            NRFX_ERROR_INVALID_PARAM);
     assert(calls == 6);
-    puts("PASS: low-speed passthrough, 64 MHz sampling/BIAS, PM reapply and errors");
+    puts("PASS: init-gated 64 MHz, low-speed passthrough, PM reapply and errors");
     return 0;
 }

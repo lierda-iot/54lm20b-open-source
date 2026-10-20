@@ -11,6 +11,9 @@
 #include <zephyr/drivers/mspi.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/pm/device_runtime.h>
+#if defined(CONFIG_OPENSDK_LCD_FREQ_HZ) && CONFIG_OPENSDK_LCD_FREQ_HZ == 64000000U
+#include <nrf_sqspi.h>
+#endif
 
 LOG_MODULE_REGISTER(gc9b72, LOG_LEVEL_INF);
 
@@ -26,6 +29,46 @@ LOG_MODULE_REGISTER(gc9b72, LOG_LEVEL_INF);
 /* Match LVGL's draw buffer: one normal flush needs only one RAMWR. */
 #define GC9B72_FLUSH_CHUNK_LINES DISP_BUF_LINES
 static uint8_t current_brightness;
+
+#if GC9B72_MSPI_FREQ_HZ == 64000000U
+static bool gc9b72_high_speed_enabled;
+
+static void gc9b72_apply_high_speed_pads(void)
+{
+    /* P2 E0E1 pins are reserved for sQSPI; keep other P2 pins at S0S1/H0H1. */
+    NRF_GPIOHSPADCTRL->BIAS =
+        (2U << GPIOHSPADCTRL_BIAS_HSBIAS_Pos) |
+        (1U << GPIOHSPADCTRL_BIAS_REPLICABIAS_Pos);
+}
+
+nrfx_err_t __real_nrf_sqspi_dev_cfg(const nrf_sqspi_t *qspi,
+                                   const nrf_sqspi_dev_cfg_t *config,
+                                   nrf_sqspi_callback_t callback, void *context);
+
+/* NCS 3.4.0 rewrites sample_delay_cyc=1 on every transaction. Initialization
+ * enables high speed below; this adapter in the same driver applies delay=0
+ * under the existing MSPI lock after runtime resume, without private SDK data. */
+nrfx_err_t __wrap_nrf_sqspi_dev_cfg(const nrf_sqspi_t *qspi,
+                                   const nrf_sqspi_dev_cfg_t *config,
+                                   nrf_sqspi_callback_t callback, void *context)
+{
+    if (config->sck_freq_khz <= 32000U) {
+        return __real_nrf_sqspi_dev_cfg(qspi, config, callback, context);
+    }
+    if (config->sck_freq_khz != 64000U) {
+        return NRFX_ERROR_INVALID_PARAM;
+    }
+    if (!gc9b72_high_speed_enabled) {
+        return NRFX_ERROR_INVALID_STATE;
+    }
+
+    nrf_sqspi_dev_cfg_t high_speed = *config;
+    high_speed.sample_sync = NRF_SQSPI_SAMPLE_SYNC_DELAY;
+    high_speed.sample_delay_cyc = 0;
+    gc9b72_apply_high_speed_pads();
+    return __real_nrf_sqspi_dev_cfg(qspi, &high_speed, callback, context);
+}
+#endif
 
 
 /* --- GPIO pins from device tree --- */
@@ -338,6 +381,9 @@ static int gc9b72_send_init_sequence(void)
 int gc9b72_init(void)
 {
     LOG_INF("GC9B72 init start");
+#if GC9B72_MSPI_FREQ_HZ == 64000000U
+    gc9b72_high_speed_enabled = false;
+#endif
 
     /* Verify MSPI/FLPR ready before touching Port 2 GPIO */
     if (!device_is_ready(mspi_dev)) {
@@ -386,6 +432,13 @@ int gc9b72_init(void)
         return ret;
     }
     LOG_INF("mspi_dev_config OK");
+#if GC9B72_MSPI_FREQ_HZ == 64000000U
+    /* Select the high-speed path only after successful bus initialization. */
+    gc9b72_apply_high_speed_pads();
+    gc9b72_high_speed_enabled = true;
+    LOG_INF("sQSPI 64 MHz enabled: sample_delay=0 BIAS=0x%x",
+            (unsigned)NRF_GPIOHSPADCTRL->BIAS);
+#endif
     LOG_INF("Bus clocks: commands=%u Hz, pixels=%u Hz",
             GC9B72_COMMAND_FREQ_HZ, GC9B72_MSPI_FREQ_HZ);
 

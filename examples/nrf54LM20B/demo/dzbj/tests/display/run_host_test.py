@@ -72,6 +72,7 @@ int pm_device_runtime_put(const struct device *);
 typedef int nrfx_err_t;
 #define NRFX_SUCCESS 0
 #define NRFX_ERROR_INVALID_PARAM 7
+#define NRFX_ERROR_INVALID_STATE 8
 #define NRF_SQSPI_SAMPLE_SYNC_DELAY 1
 typedef struct { int index; } nrf_sqspi_t;
 typedef void (*nrf_sqspi_callback_t)(void);
@@ -92,8 +93,7 @@ for name, content in headers.items():
     path.write_text(content)
 command = ["cc", "-std=c11", "-O1", "-ffunction-sections", "-fdata-sections",
            "-DLV_CONF_INCLUDE_SIMPLE", "-I" + str(out / "include"),
-           "-I" + str(sdk / "component/driver/lcd/inc"),
-           "-I" + str(sdk / "component/driver/lcd/src"),
+           "-I" + str(sdk / "component/driver/lcd/gc9B72"),
            str(root / "tests/display/host_test.c"), "-Wl,--gc-sections",
            "-o", str(out / "test")]
 for frequency in (32000000, 64000000):
@@ -102,5 +102,5 @@ for frequency in (32000000, 64000000):
 high_speed_command = [str(root / "tests/display/sqspi_high_speed_test.c")
                       if arg == str(root / "tests/display/host_test.c") else arg
                       for arg in command]
-subprocess.run(high_speed_command, check=True)
+subprocess.run(high_speed_command + ["-DCONFIG_OPENSDK_LCD_FREQ_HZ=64000000"], check=True)
 subprocess.run([str(out / "test")], check=True, timeout=10)

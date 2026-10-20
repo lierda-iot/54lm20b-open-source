@@ -56,17 +56,18 @@ Nordic 的 [nRF54L sQSPI 移植说明](https://nrfconnectdocs.nordicsemi.com/ncs
 - LCD 频率配置范围扩展到 64 MHz；32 MHz 以上只接受精确的 64000000，避免中间请求值被底层整数分频后误认为同频输出。
 - 独立 LCD 例程 `prj.conf` 使用 64000000，独立例程设备树同步声明 64 MHz；手表例程仍保持原有 32 MHz 配置。
 - 初始化、CASET/RASET 等寄存器事务使用 8 MHz；像素 RAMWR 事务使用 64 MHz。RAMWR 中单线命令/地址头也随该事务使用 64 MHz，然后进入四线数据阶段。
-- `component/driver/lcd/src/nrf_sqspi_64mhz.c` 在 MSPI 调用公开 nrfx 配置 API 时补齐高速参数，链接时包装 `nrf_sqspi_dev_cfg`；不修改 SDK 文件或私有结构，保留原 MSPI 锁和运行时 PM。每次高速配置都重设 BIAS，因此不会只在启动时生效。低速配置原样透传；BIAS 在高速使用后保持 0x6，不在每条低速命令之间反复切换全端口状态。
+- 64 MHz 逻辑已全部合并到 `component/driver/lcd/gc9B72/gc9b72.c`，不再使用独立高速源文件。`gc9b72_init()` 根据频率配置，在总线初始化成功后设置 BIAS 并开启高速路径；总线初始化失败时不会开启。32 MHz 及以下不编入高速适配。
+- 同文件保留公开 nrfx 配置 API 的链接包装 `nrf_sqspi_dev_cfg`，因为 SDK 每次传输都会重写采样延迟。该入口在已有 MSPI 锁和运行时恢复之后补齐 delay=0，并重新应用 BIAS；初始化未开启高速路径时拒绝 64 MHz 请求。不修改 SDK 文件或私有结构。低速配置原样透传；BIAS 在高速使用后保持 0x6，不在每条低速命令之间反复切换全端口状态。
 - 高速适配仅在 LCD 请求大于 32 MHz 时链接，限定安全域 nRF54L/sQSPI 构建。升级 NCS 时需要复核公开 API、MSPI 调用路径和高速配置；若 SDK 原生加入此支持，应取消该包装，避免重复维护。
 
 烧录后应看到：
 
 ```text
+sQSPI 64 MHz enabled: sample_delay=0 BIAS=0x6
 Bus clocks: commands=8000000 Hz, pixels=64000000 Hz
-sQSPI high-speed: SCK=64000000 Hz sample_delay=0 BIAS=0x6
 ```
 
-第二条日志表示高速参数已交给 nrfx 且配置调用成功，不是测量仪器确认。用示波器检查像素事务 SCK 周期约 15.625 ns、半周期约 7.8125 ns，寄存器事务仍应是 8 MHz；逻辑分析仪采样率不足会导致混叠，不能据此判定 SCK 波形异常。高速模式下 P2 的 E0E1 供 sQSPI 独占，其余引脚使用标准/高驱动；LCD RST 默认标准驱动。芯片控制器支持 64 MHz 不等于当前 GC9B72 模组及排线已验证该速率，如波形恢复而仍花屏，需要结合屏幕时序规格和屏端模拟波形继续排查。
+这些日志表示初始化已选择高速路径并设置 BIAS，不是测量仪器确认；采样延迟在每次高速事务配置时应用。用示波器检查像素事务 SCK 周期约 15.625 ns、半周期约 7.8125 ns，寄存器事务仍应是 8 MHz；逻辑分析仪采样率不足会导致混叠，不能据此判定 SCK 波形异常。高速模式下 P2 的 E0E1 供 sQSPI 独占，其余引脚使用标准/高驱动；LCD RST 默认标准驱动。芯片控制器支持 64 MHz 不等于当前 GC9B72 模组及排线已验证该速率，如波形恢复而仍花屏，需要结合屏幕时序规格和屏端模拟波形继续排查。
 
 回退到此前已验证的速率只需将 `CONFIG_OPENSDK_LCD_FREQ_HZ=32000000` 后重新编译，高速包装不会链接。可临时覆盖：
 

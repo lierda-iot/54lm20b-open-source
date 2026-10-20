@@ -97,7 +97,7 @@
 | `component/kernel/port/zephyr/sdk_os.c`、`sdk_log.c` | OS和日志的Zephyr实现 |
 | 同目录`sdk_port_display.c` | 封装当前sQSPI事务、GPIO/PWM及设备就绪检查，不含面板初始化表 |
 | 同目录`sdk_port_touch.c` | 封装触摸I²C、复位与INT接入，不解析触摸坐标 |
-| `component/driver/lcd/inc/gc9b72.h`、`src/gc9b72.c` | 面板初始化表、窗口、像素协议及内部设备操作表 |
+| `component/driver/lcd/gc9B72/gc9b72.h`、`gc9b72.c` | 面板初始化表、窗口、像素协议及内部设备操作表 |
 | `component/driver/tp/bl6178/bl6178.h/.c` | 芯片帧协议、有效性判断与运行态采样逻辑；不依赖LVGL |
 | `component/driver/`及子目录的`CMakeLists.txt`、`Kconfig` | 器件选择与构建依赖；只链接所选器件 |
 | `component/precfg/inc/sdk_config.h`、`src/sdk_config.c` | 在确有公共默认值/跨字段校验需求时建立；不强制预建空实现 |

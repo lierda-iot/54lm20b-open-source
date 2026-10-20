@@ -31,8 +31,9 @@ open_sdk/
 │   │       └── v3.4.0/
 │   ├── driver/
 │   │   ├── lcd/
-│   │   │   ├── inc/
-│   │   │   └── src/
+│   │   │   └── gc9B72/
+│   │   │       ├── gc9b72.c
+│   │   │       └── gc9b72.h
 │   │   └── tp/
 │   │       └── bl6178/
 │   ├── kernel/
@@ -99,7 +100,7 @@ open_sdk/
 | `component/kernel/opensdk_api/inc/opensdk/` | `sdk.h`、`sdk_types.h`、`sdk_error.h`、`sdk_log.h`、`sdk_os.h`、`sdk_display.h`、`sdk_touch.h`、`sdk_time.h`，定义面向应用的公共契约 |
 | `component/kernel/opensdk_api/src/` | `sdk_display.c`、`sdk_touch.c`、`sdk_time.c`，实现参数检查、设备状态、事件访问及软件日历；硬件协议交给器件驱动 |
 | `component/kernel/port/zephyr/` | `sdk_os.c`、`sdk_log.c`，将SDK所需的延时、单调时钟、同步及日志映射到Zephyr |
-| `component/driver/lcd/inc/`、`src/` | `gc9b72.h`、`gc9b72.c`，实现复位、初始化、窗口、sQSPI像素传输和背光；仅提供内部硬件接口 |
+| `component/driver/lcd/gc9B72/` | `gc9b72.h`、`gc9b72.c`，实现复位、初始化、窗口、sQSPI像素传输和背光；仅提供内部硬件接口 |
 | `component/driver/tp/bl6178/` | `bl6178.c/.h`，实现复位、I²C、INT、采样、原始帧解析及错误处理；不注册LVGL，不自动升级器件固件 |
 | `component/thirdparty/lvgl/` | LVGL第三方源码位置；需与NCS自带LVGL二选一参与链接，版本及配置随迁移确认 |
 | `component/precfg/inc/`、`src/` | 预留公共配置解析/适配组件；引脚和设备实例仍以Zephyr设备树为准，暂不复制Cat.1的INI生成逻辑 |

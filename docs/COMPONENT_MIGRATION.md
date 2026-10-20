@@ -7,7 +7,7 @@
 | 迁移前（相对项目） | 迁移后（相对OpenSDK根目录） |
 | --- | --- |
 | `src/main.c` | 入口拆为`component/kernel/core/main.c`及项目`app/src/user_main.c`、`demo/src/user_main.c`，每个模式只选择一个用户入口 |
-| `src/display/gc9b72.c/.h` | `component/driver/lcd/src/gc9b72.c`、`inc/gc9b72.h` |
+| `src/display/gc9b72.c/.h` | `component/driver/lcd/gc9B72/gc9b72.c`、`gc9b72.h` |
 | `src/touch/bl6178.c/.h` | `component/driver/tp/bl6178/` |
 | 驱动中的LVGL注册/回调 | `examples/nrf54LM20B/demo/demo_dzbj/driver/src/lvgl/sdk_lvgl_display.c`、`sdk_lvgl_touch.c`；声明在项目`driver/inc/sdk_lvgl.h` |
 | `src/ui/trial_ui.c/.h` | `examples/nrf54LM20B/demo/demo_dzbj/app/src/ui/` |

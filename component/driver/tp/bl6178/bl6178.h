@@ -3,6 +3,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 #define BL6178_I2C_ADDR 0x2C
+/* Existing touch panel bounds; independent of a particular LCD driver. */
+#define BL6178_PANEL_WIDTH 360
+#define BL6178_PANEL_HEIGHT 360
 struct bl6178_point { int16_t x, y; };
 struct bl6178_sample { struct bl6178_point point; bool pressed; };
 struct bl6178_input_status {

@@ -3,7 +3,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/util.h>
 
-#include "gc9b72.h"
+#include "lcd_board.h"
 #include "lcd_animation.h"
 #include "lcd_fps_overlay.h"
 
@@ -70,9 +70,9 @@ static int bounce(uint64_t elapsed_us, uint32_t period_us, int low, int high)
     return low + (uint64_t)(high - low) * travel / half;
 }
 
-static struct gc9b72_area changed_area(int old_x, int old_y, int x, int y)
+static liot_lcd_area_t changed_area(int old_x, int old_y, int x, int y)
 {
-    return (struct gc9b72_area){
+    return (liot_lcd_area_t){
         .x1 = MAX(0, MIN(old_x, x) - BALL_RADIUS),
         .y1 = MAX(0, MIN(old_y, y) - BALL_RADIUS),
         .x2 = MIN(DISP_HOR_RES - 1, MAX(old_x, x) + BALL_RADIUS),
@@ -94,12 +94,12 @@ int lcd_animation_run(uint16_t *pixels)
            CONFIG_LCD_ANIMATION_FPS,
            IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL) ? "partial" : "full");
 
-    const struct gc9b72_area full = {0, 0, DISP_HOR_RES - 1, DISP_VER_RES - 1};
+    const liot_lcd_area_t full = {0, 0, DISP_HOR_RES - 1, DISP_VER_RES - 1};
     int old_x = DISP_HOR_RES / 4;
     int old_y = DISP_VER_RES / 4;
     lcd_draw_fps(pixels, 0, false);
     draw_ball(pixels, old_x, old_y);
-    int ret = gc9b72_write_area(&full, pixels, 0, false);
+    int ret = liot_lcd_write_area(board_lcd, &full, pixels, 0, false);
     if (ret < 0) {
         printk("[LCD ANIM] initial frame failed: %d; animation stopped\n", ret);
         return ret;
@@ -136,7 +136,7 @@ int lcd_animation_run(uint16_t *pixels)
                        DISP_HOR_RES - DISP_HOR_RES / 4 - 1);
         int y = bounce(motion_us, 3000000U, DISP_VER_RES / 4,
                        DISP_VER_RES - DISP_VER_RES / 4 - 1);
-        struct gc9b72_area area = IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)
+        liot_lcd_area_t area = IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)
                                      ? changed_area(old_x, old_y, x, y) : full;
         if (fps_dirty) {
             lcd_draw_fps(pixels, fps100, true);
@@ -155,11 +155,11 @@ int lcd_animation_run(uint16_t *pixels)
         if (IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)) {
             /* The rectangle's rows are still 360 pixels apart in the canvas.
              * The driver packs only these columns into its existing wire buffer. */
-            ret = gc9b72_write_area_strided(&area,
+            ret = liot_lcd_write_area_strided(board_lcd, &area,
                     pixels + (size_t)area.y1 * DISP_HOR_RES + area.x1,
                     DISP_HOR_RES, 0, false);
         } else {
-            ret = gc9b72_write_area(&full, pixels, 0, false);
+            ret = liot_lcd_write_area(board_lcd, &full, pixels, 0, false);
         }
         if (ret < 0) {
             printk("[LCD ANIM] display write failed: %d; animation stopped\n", ret);

@@ -4,7 +4,7 @@ include("${OPENSDK_ROOT}/rules/ncs_kconfig_cache.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(demo_lcd)
 
-target_sources(app PRIVATE demo_lcd.c lcd_animation.c lcd_video_bench.c
+target_sources(app PRIVATE demo_lcd.c lcd_board.c lcd_animation.c lcd_video_bench.c
     "${OPENSDK_ROOT}/component/kernel/core/main.c")
 target_include_directories(app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 # Only the display driver: no LVGL, touch driver or software clock.

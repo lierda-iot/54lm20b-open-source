@@ -56,8 +56,8 @@ Nordic 的 [nRF54L sQSPI 移植说明](https://nrfconnectdocs.nordicsemi.com/ncs
 - LCD 频率配置范围扩展到 64 MHz；32 MHz 以上只接受精确的 64000000，避免中间请求值被底层整数分频后误认为同频输出。
 - 独立 LCD 例程 `prj.conf` 使用 64000000，独立例程设备树同步声明 64 MHz；手表例程仍保持原有 32 MHz 配置。
 - 初始化、CASET/RASET 等寄存器事务使用 8 MHz；像素 RAMWR 事务使用 64 MHz。RAMWR 中单线命令/地址头也随该事务使用 64 MHz，然后进入四线数据阶段。
-- 64 MHz 逻辑已全部合并到 `component/driver/lcd/gc9B72/gc9b72.c`，不再使用独立高速源文件。`gc9b72_init()` 根据频率配置，在总线初始化成功后设置 BIAS 并开启高速路径；总线初始化失败时不会开启。32 MHz 及以下不编入高速适配。
-- 同文件保留公开 nrfx 配置 API 的链接包装 `nrf_sqspi_dev_cfg`，因为 SDK 每次传输都会重写采样延迟。该入口在已有 MSPI 锁和运行时恢复之后补齐 delay=0，并重新应用 BIAS；初始化未开启高速路径时拒绝 64 MHz 请求。不修改 SDK 文件或私有结构。低速配置原样透传；BIAS 在高速使用后保持 0x6，不在每条低速命令之间反复切换全端口状态。
+- LCD 已接入公共设备接口，应用通过 `LIOT_ADD_DISPLAY` 和 `cfg.lcdDev` 选择驱动，参见 [LCD 设备接口](../../../../../docs/LCD_DEVICE_API.md)。64 MHz 配置位于完整的 Zephyr 后端 `component/kernel/port/zephyr/liot_lcd_port.c`，不再位于面板协议文件或独立高速启动文件中；统一初始化根据频率配置在总线配置成功后开启高速路径。
+- 该后端文件保留公开 nrfx 配置 API 的链接包装 `nrf_sqspi_dev_cfg`，因为 SDK 每次传输都会重写采样延迟。该入口在已有 MSPI 锁和运行时恢复之后补齐 delay=0，并重新应用 BIAS；初始化未开启高速路径时拒绝 64 MHz 请求。不修改 SDK 文件或私有结构。低速配置原样透传；BIAS 在高速使用后保持 0x6，不在每条低速命令之间反复切换全端口状态。
 - 高速适配仅在 LCD 请求大于 32 MHz 时链接，限定安全域 nRF54L/sQSPI 构建。升级 NCS 时需要复核公开 API、MSPI 调用路径和高速配置；若 SDK 原生加入此支持，应取消该包装，避免重复维护。
 
 烧录后应看到：
@@ -250,11 +250,12 @@ BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/benchmark ./download.sh
 - `CMakeLists.txt`、`Kconfig`、`prj.conf`：只接入显示驱动和测速参数，保留轻量配置。
 - `boards/*.overlay`：复用同级`dzbj`中已验证的LCD接线，并关闭I2C22；硬件接线来源保持一致。
 - `build.sh`、`download.sh`：指定本例程源码和产物路径，复用同级工程的环境配置及烧录实现。共享入口新增可选`APP_SOURCE_DIR`，原手表工程的默认路径与行为不变。
-- `tests/`：用确定性时钟和显示替身检查预热排除、API/循环速率、计数越过32位边界、区域大小及失败中止；不据此推断真实硬件性能。
 
 测速使用一个259200字节的完整源缓冲，显示驱动另有40行像素字节暂存区；未使用全屏双缓冲。第一版沿用现有40行分块策略，测试的是当前驱动路径，没有改写面板初始化序列。
 
 ## 已完成验证
+
+2026-10-20：按用户要求移除本例程的 `tests/` 电脑端测试及根 Makefile 中的调用。现在通过编译、烧录，在开发板上验证各测试模式，读取屏幕和串口的实际 FPS。以下保留此前验证的历史记录。
 
 NCS 3.4.0、`nrf54lm20dk/nrf54lm20b/cpuapp`默认120次写入/秒局部刷新版本已干净编译通过；Flash 69800字节，RAM 306776字节，RAM较原动画不变。
 

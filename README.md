@@ -40,14 +40,14 @@ CMake命令行的`-DCONFIG_...`覆盖会保留在构建目录中，恢复`prj.co
 查看跨迁移的单文件历史可以使用：
 
 ```bash
-git log --follow -- examples/nrf54LM20B/demo/dzbj/app/src/user_main.c
+git log --follow -- examples/nrf54LM20B/demo/dzbj/src/user_main.c
 ```
 
 NCS由west管理，不将其庞大源码和内部Git数据重复提交到本仓库。实际升级时应记录冻结manifest、NCS提交和匹配工具链，落实方式见架构文档。
 
 组件迁移后的实际位置、构建模式和验证记录见[组件迁移记录](docs/COMPONENT_MIGRATION.md)。`make sqspi`构建独立sQSPI模式，`make test`执行现有主机回归。
 
-`make lcd`构建独立GC9B72例程，当前选择小球动画并显示实测FPS。开启`CONFIG_LCD_VIDEO_BENCH`可选择全屏渐变测试，再开启`CONFIG_LCD_VIDEO_TX_ONLY`则运行纯传输测速。`make lcd-bench`构建原有全屏填色、全屏像素传输和局部刷新测速。使用方法见[LCD例程说明](examples/nrf54LM20B/demo/lcd/doc/demo_lcd.md)。
+`make lcd`构建独立GC9B72例程，当前选择小球动画并显示实测FPS。开启`CONFIG_LCD_VIDEO_BENCH`可选择全屏渐变测试，再开启`CONFIG_LCD_VIDEO_TX_ONLY`则运行纯传输测速。`make lcd-bench`构建原有全屏填色、全屏像素传输和局部刷新测速。使用方法见[LCD例程说明](examples/nrf54LM20B/demo/lcd/doc/demo_lcd.md)。统一设备选择、公共 API 及新增屏驱动方法见 [LCD 设备接口](docs/LCD_DEVICE_API.md)。
 
 ## Matter + Aliro 门禁示例
 

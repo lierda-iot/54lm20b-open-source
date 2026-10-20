@@ -1,77 +1,41 @@
-demo_dzbj — nRF54LM20B / Zephyr
-================================
+dzbj 手表例程
+==============
 
-本项目位于 ``open_sdk/examples/nrf54LM20B/demo/demo_dzbj``，与公共组件由OpenSDK根仓库统一管理。
+本目录只承载手表应用。硬件驱动、LCD 公共接口、LVGL 核心由仓库 component 提供。
 
-当前代码位置
-------------
-
-* GC9B72：``component/driver/lcd/``。
-* BL6178：``component/driver/tp/bl6178/``。
-* 第三方LVGL 8.3.10：``component/thirdparty/lvgl/``。
-* 软件时钟：``component/kernel/opensdk_api/src/watch_clock.c``；接口为 ``opensdk/watch_clock.h``。
-* 唯一Zephyr入口：``component/kernel/core/main.c``。
-* 产品入口：项目 ``app/src/user_main.c``；页面在 ``app/src/ui/``。
-* 独立sQSPI入口及测试：项目 ``demo/src/``，接口在 ``demo/inc/``。
-* LVGL注册/回调：项目 ``driver/src/lvgl/sdk_lvgl_display.c`` 和 ``sdk_lvgl_touch.c``。
-* LVGL配置和资源：项目 ``driver/src/lvgl/lv_conf.h``、``generated/``、``watch_earth_2015/``。
-
-以上component路径相对OpenSDK根目录。板级overlay仍在项目 ``boards/``。
-统一SDK公共API、初始化状态管理及独立Zephyr HAL尚未全部实现；本轮保持已有协议与启动行为。
-
-构建与验证
-----------
-
-在OpenSDK根目录执行::
-
-    make build    # 当前LVGL手表应用
-    make sqspi    # 独立sQSPI硬件测试
-    make test     # 主机显示/UI回归
-
-也可从任意目录使用本项目 ``build.sh`` 的绝对路径。默认增量编译；
-手动清理后全量编译使用 ``./build.sh -p always`` 或 ``make build PRISTINE=always``。
-首次构建无需额外参数；切换板型、SDK/工具链或移动工程路径后建议全量编译一次。
-默认应用产物为 ``open_sdk/gccout/demo_dzbj/v3.4.0/build/zephyr/zephyr.hex``，
-独立sQSPI产物为 ``open_sdk/gccout/demo_dzbj/v3.4.0/sqspi/zephyr/zephyr.hex``。
-对应完整日志为 ``build.log`` 和 ``sqspi.log``，位于 ``v3.4.0/`` 下。
-编译输出实时显示在终端并同步保存日志，Ninja阶段显示 ``[已完成步骤/总步骤 百分比]``。
-CMake配置阶段直接显示配置日志；该百分比仅表示当前Ninja构建步骤进度。
-
-脚本的 ``--`` 后参数传给CMake，例如::
-
-    BUILD_DIR=/tmp/demo_dzbj_sqspi ./build.sh -- -DCONFIG_APP_SQSPI_TEST=y -DCONFIG_APP_LVGL_TRIAL=n
-
-APP_*配置保留原语义；组件OPENSDK_*开关由当前应用模式推导。
-GUI Guider的完整历史业务界面还依赖未迁入的业务头文件，当前支持并验收的是默认
-``CONFIG_APP_LVGL_TRIAL=y`` 和独立sQSPI模式；保留的生成资源不代表整套历史页面已经移植。
-
-烧录
-----
-
-在项目目录执行::
-
-    ./download.sh                # 烧录已有手表应用产物
-    ./download.sh --sqspi        # 烧录已有sQSPI测试产物
-    ./download.sh --dry-run      # 只显示产物路径和命令，不访问硬件
-    ./download.sh --diagnose     # 检查Python/runner并枚举设备，不烧录
-
-也可从任意目录使用脚本绝对路径。脚本使用 ``west flash --no-rebuild``，
-默认runner为 ``nrfutil``，不会重新编译；执行前应已生成相应构建产物。
-脚本显式使用虚拟环境Python，SDK包只作为依赖回退，启用faulthandler便于定位原生崩溃。
-可通过 ``BUILD_DIR`` 指定其他构建目录，通过 ``RUNNER=jlink`` 切换工具。
-多调试器场景可指定设备::
-
-    ./download.sh -- --dev-id 123456789
-
-外部依赖
+目录职责
 --------
 
-NCS源码及工具链未复制。默认继续使用 ``~/ncs/v3.4.0``、
-``~/ncs/toolchains/fbf7391cab`` 与 ``open_sdk/../.venv``。
-如OpenSDK预留位置存在完整安装，脚本优先选择对应安装。
-支持 ``NCS_BASE``、``TOOLCHAIN_BASE``、``VENV_DIR``、``BUILD_DIR``、
-``NCS_VERSION``、``TOOLCHAIN_VERSION`` 和 ``BOARD`` 覆盖。
+* src/user_main.c：启动显示、触摸、开机图片和主界面，处理 LVGL 定时任务。
+* src/lcd_board.c：本应用选择屏幕型号，配置频率、复位和初始背光。
+* inc/：应用头文件。
+* src/lvgl_port/：LVGL 显示、触摸适配和 lv_conf.h。
+* src/ui/trial_ui.c：当前手表主页、设置和触摸诊断页面。
+* src/ui/generated/、src/ui/watch_earth_2015/：保留的旧 GUI 实现。
+* assets/：图片、字体和旧生成器资源；当前开机图为 assets/generated/images/_watch_360x360.c。
+* boards/：nRF54LM20 DK 设备树 overlay。
+* docs/：调试文档、图片和历史资料；project_memory.md 保留项目调试记录。
 
-旧构建目录 ``gccout/dzbj_demo/pre_migration_build/`` 仅作历史对照，不用于当前烧录。
-设计及迁移记录分别见根 ``docs/COMPONENT_DEVELOPMENT_DESIGN.md`` 和
-``docs/COMPONENT_MIGRATION.md``。触摸硬件/固件的未决问题仍见 ``project_memory.md``。
+构建与烧录
+----------
+
+在本目录执行::
+
+    ./build.sh
+    ./download.sh
+
+默认增量编译，需要干净编译时使用 ``./build.sh -p always``。
+默认产物仍位于 ``gccout/demo_dzbj/v3.4.0/build``，未改变输出目录。
+
+``CONFIG_APP_LVGL_TRIAL=y`` 使用当前手表界面；设为 n 可选择保留的旧 GUI。
+图片和字体由 CMake 明确选择，当前模式只编译实际使用的开机图片。
+GUI Guider 导出的 .mk/Python/MicroPython 等资料保留供查阅，不作为当前构建入口。
+
+独立测试
+--------
+
+sQSPI 硬件测试已拆到同级 ``../sqspi``，通过其 build.sh/download.sh 或根目录 ``make sqspi`` 使用。
+本目录不再设置 CONFIG_APP_SQSPI_TEST，不再包含另一套 demo 入口。
+
+电脑端验证已移出本应用：LCD 公共接口和传输验证位于 ``component/driver/lcd/tests``；
+手表界面验证位于仓库 ``tests/dzbj/trial_ui``。根目录 ``make test`` 仍可执行这些验证。

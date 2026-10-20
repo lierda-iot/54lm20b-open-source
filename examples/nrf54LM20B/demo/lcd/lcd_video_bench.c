@@ -3,7 +3,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/util.h>
 
-#include "gc9b72.h"
+#include "lcd_board.h"
 #include "lcd_video_bench.h"
 #include "lcd_fps_overlay.h"
 
@@ -42,7 +42,7 @@ static void render_video_frame(uint16_t *pixels, uint32_t sequence)
 
 static int video_round(uint16_t *pixels, uint32_t *sequence, struct video_fps *fps)
 {
-    const struct gc9b72_area full = {0, 0, DISP_HOR_RES - 1, DISP_VER_RES - 1};
+    const liot_lcd_area_t full = {0, 0, DISP_HOR_RES - 1, DISP_VER_RES - 1};
     const uint32_t bytes = DISP_HOR_RES * DISP_VER_RES * sizeof(uint16_t);
     uint64_t render_cycles = 0, tx_cycles = 0, frame_cycles = 0;
     uint64_t tx_min = UINT64_MAX, tx_max = 0;
@@ -59,7 +59,7 @@ static int video_round(uint16_t *pixels, uint32_t *sequence, struct video_fps *f
             render_video_frame(pixels, (*sequence)++);
             lcd_draw_fps(pixels, fps->hundredths, fps->ready);
         }
-        int ret = gc9b72_write_area(&full, pixels, 0, false);
+        int ret = liot_lcd_write_area(board_lcd, &full, pixels, 0, false);
         if (ret < 0) {
             printk("[LCD VIDEO] warmup failed: frame=%u error=%d\n", i + 1U, ret);
             return ret;
@@ -78,7 +78,7 @@ static int video_round(uint16_t *pixels, uint32_t *sequence, struct video_fps *f
             lcd_draw_fps(pixels, fps->hundredths, fps->ready);
             generated = k_cycle_get_64();
         }
-        int ret = gc9b72_write_area(&full, pixels, 0, false);
+        int ret = liot_lcd_write_area(board_lcd, &full, pixels, 0, false);
         uint64_t end = k_cycle_get_64();
         if (ret < 0) {
             printk("[LCD VIDEO] ABORT: completed=%u failed_frame=%u error=%d\n",

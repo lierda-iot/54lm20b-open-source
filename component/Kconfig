@@ -1,14 +1,14 @@
 menu "OpenSDK components"
 
-# Derived from the selected app/demo. Public feature selection and a unified
-# SDK API will be introduced separately, without changing this migration.
+# Derived from the selected app/demo. LCD uses the common liot_lcd device API;
+# other feature selection remains derived from the existing applications.
 config OPENSDK
     bool
     default y
 
 config OPENSDK_DISPLAY
     bool
-    default y if !APP_SQSPI_TEST
+    default y
 
 config OPENSDK_TOUCH
     bool

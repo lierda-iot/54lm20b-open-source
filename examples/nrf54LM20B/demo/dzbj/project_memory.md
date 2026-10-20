@@ -444,3 +444,30 @@ WSL 对应 `/mnt/d/WorkSpace/Lierda/SVN/branch/nRF54L/LM20B/doc/cat.1_prj/cat1.b
 - LCD CMake 更新源文件路径、头文件路径及 64 MHz 编译属性；显示驱动、LCD 测速及 trial_ui 的主机测试包含路径同步更新，原 include "gc9b72.h" 不变。迁移设计、框架目录及 LCD 说明文档同步更新；历史记录中的旧路径仅用于追溯。
 - 显示驱动 32/64 MHz、高速初始化、LCD 全屏/局部刷新和测速、手表 UI 主机回归通过。
 - 新目录下的 64 MHz LCD 目标编译通过，Flash 70516 字节、RAM 306776 字节，与移动前一致；未烧录、未提交 Git。
+
+## 二十七、统一 LCD 设备操作表与公共 API（2026-10-20）
+
+- 用户明确要求参考 Cat.1 工程公共头、器件操作表和 `LIOT_ADD_DISPLAY` 调用模式，已实现完整调用链，替代前两节仅整理文件的形式。当前结构以 docs/LCD_DEVICE_API.md 为准；Cat.1 参考目录为 /mnt/d/WorkSpace/Lierda/SVN/branch/CAT1/cat.1_prj/cat1.bis_opencpu_internal。
+- 公共 API：component/kernel/lierda_api/liot_lcd/liot_lcd.h/.c；定义 liot_hal_lcdDev_t（func/info）、配置和 opaque 句柄，提供 init/init_ex、写区域、填色、行跨度/字节交换、亮度、信息、显示开关/睡眠和可选 refresh。0/负 errno 返回；配置复制、设备对象静态生命周期。当前单实例、同步 QSPI/RGB565/0°，不宣称已实现其他总线或旋转。
+- 器件层：component/driver/lcd/inc/liot_lcdDev.h 为公共传输契约；src/liot_lcdDev_GC9B72.c 仅保留原初始化表、窗口、40 行打包和像素协议，导出 const liot_gc9b72_dev。旧 gc9B72/gc9b72.c/.h 已删除，型号操作为 static，不再向应用公开 gc9b72_* 接口。
+- 后端：component/kernel/port/zephyr/liot_lcd_port.c 负责 MSPI/GPIO/PWM、锁、PM 和 64MHz 初始化/逐事务修正。没有独立高速启动文件，未修改 NCS。一次公共写屏调用持有锁及 PM 引用，错误也会恢复模式并释放引用；RAMWR 头和像素仍同 CS。
+- 调用端：examples/nrf54LM20B/common/lcd_board.c 使用 LIOT_ADD_DISPLAY(liot_gc9b72_dev) 并通过 cfg.lcdDev 选设备，设置速率、复位时长及初始亮度，供手表和独立 LCD 例程共享。宏仅 extern，不自动编译/注册。现有刷图、动画、FPS、LVGL flush、亮度均改用公共 API；LVGL 注册入口改为 sdk_lvgl_display_register，读取设备信息中的尺寸。
+- 现有 DK 的 sqspi/lcd-rst/pwm21 设备树连接保留，未切换至 LSD_SIP 原理图。BL6178 仅移除对旧 LCD 头文件的尺寸依赖，保持原有 360×360 边界、协议和固件策略。
+- 主机回归：真实公共 API + GC9B72 + Zephyr 后端替身验证 32/64MHz、线上打包、行跨度/交换、PM/错误；两个设备表验证选择与分发、配置复制、句柄/边界、可选操作、亮度失败和初始化回滚；动画/测速/FPS、LVGL UI 回归通过。公共头 C++17 语法检查通过，初始化序列文本与迁移前完全相同。
+- 独立 LCD（64MHz）编译通过：Flash 70928 字节、RAM 306824 字节（较前版多 48 字节，无新增全屏缓存）。手表工程（32MHz）编译通过：Flash 757492 字节、RAM 367144 字节；旧构建缓存指向 demo_dzbj，首次使用 -p always 重建，随后增量构建通过。最终 ELF 确认 liot_gc9b72_dev 为导出只读设备对象。
+- 新接口是源码风格参考，不兼容 Cat.1 libliot_lcd.a 的二进制 ABI。详细使用、限制、新屏扩展和验证指令见 docs/LCD_DEVICE_API.md。尚未烧录验证、未提交 Git。
+
+## 二十八、应用独立选择 LCD（2026-10-20）
+
+- 按用户要求取消 examples/nrf54LM20B/common 中的共享 LCD 配置。手表设备选择和初始化移至 app/src/lcd_board.c，头文件移至 app/inc/lcd_board.h；独立 LCD 例程在自身目录保存 lcd_board.c/.h。
+- 两个应用各自使用 LIOT_ADD_DISPLAY 和 cfg.lcdDev 选择设备，可分别调整频率、初始背光和复位延时；公共 API、器件驱动和平台后端仍共享。CMake 和现有 dzbj 测试包含路径同步调整。
+- 同时按用户此前要求移除 demo/lcd/tests 电脑端测试和根 Makefile 调用，保留开发板测速及动画例程。
+
+## 二十九、dzbj 例程目录收敛（2026-10-20）
+
+- 用户确认按单一例程整理：app/src、app/inc 展开为 src、inc；driver 中 LVGL 适配移至 src/lvgl_port，GUI 页面移至 src/ui/generated 和 src/ui/watch_earth_2015，图片字体移至 assets。保留旧 GUI 可选配置，不删除资源；生成器导出资料不参与当前 CMake 构建。
+- demo 中 sQSPI 入口拆至同级 examples/nrf54LM20B/demo/sqspi，拥有独立 CMake/Kconfig/prj.conf、构建和烧录脚本，产物为 gccout/demo_sqspi/v3.4.0/build。make sqspi 已切换入口；dzbj/download.sh --sqspi 兼容转发，旧输出目录不会自动搬迁。
+- dzbj 中的 APP_SQSPI_TEST、APP_SQSPI_TEST_FREQ 已移除；独立 sQSPI 保留自身频率配置，默认 8MHz，不应用 LCD 驱动的 64MHz 补偿。
+- LCD 公共验证移至 component/driver/lcd/tests；UI 验证移至 tests/dzbj/trial_ui；更新 make test 和脚本路径。空测试占位目录已清理，未恢复独立 lcd 的电脑端测试。
+- 调试文档和图片归入 docs；原 SPI Flash sample.yaml 和无关板卡配置归入 docs/history。原目录变更记录保留为历史，当前目录以 README.rst 为准。
+- 本轮验证：手表默认配置编译通过（Flash 757492 B、RAM 367144 B）；独立 sQSPI 编译通过（Flash 69372 B、RAM 14776 B）。迁移后的 LCD 公共验证、UI 验证通过；脚本语法、make 入口及烧录命令预览通过。未烧录、未提交 Git。

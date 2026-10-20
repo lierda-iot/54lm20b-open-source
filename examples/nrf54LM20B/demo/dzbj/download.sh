@@ -5,7 +5,7 @@ usage() {
     cat <<'EOF'
 Usage: download.sh [--sqspi] [--dry-run|--diagnose] [-- <west flash arguments>]
 
-Flash the existing application; --sqspi selects the watch project's sQSPI image.
+Flash the watch application; --sqspi forwards to the standalone sQSPI example.
 --dry-run prints the command without connecting to or programming a device.
 --diagnose checks the runner and lists devices without programming a device.
 The script skips rebuilding. Run build.sh or make sqspi first.
@@ -23,6 +23,15 @@ Examples:
 EOF
 }
 
+for arg in "$@"; do
+    if [[ "$arg" == --sqspi ]]; then
+        forwarded=()
+        for item in "$@"; do
+            [[ "$item" == --sqspi ]] || forwarded+=("$item")
+        done
+        exec "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../sqspi/download.sh" "${forwarded[@]}"
+    fi
+done
 image=build
 dry_run=false
 diagnose=false

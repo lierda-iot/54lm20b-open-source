@@ -4,7 +4,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/util.h>
 
-#include "gc9b72.h"
+#include "lcd_board.h"
 #include "lcd_animation.h"
 #include "lcd_video_bench.h"
 #include "user_main.h"
@@ -20,7 +20,7 @@ static const uint16_t colors[] = {0xF800, 0x07E0, 0x001F, 0xFFFF, 0x0000};
 
 struct bench_case {
     const char *name;
-    struct gc9b72_area area;
+    liot_lcd_area_t area;
     bool solid;
 };
 
@@ -45,9 +45,9 @@ static void prepare_pixels(uint32_t width, uint32_t height)
 static int write_frame(const struct bench_case *test, uint32_t index)
 {
     if (test->solid) {
-        return gc9b72_fill(colors[index % ARRAY_SIZE(colors)]);
+        return liot_lcd_clear_screen(board_lcd, colors[index % ARRAY_SIZE(colors)]);
     }
-    return gc9b72_write_area(&test->area, frame, 0, false);
+    return liot_lcd_write_area(board_lcd, &test->area, frame, 0, false);
 }
 
 static int run_case(const struct bench_case *test)
@@ -59,7 +59,7 @@ static int run_case(const struct bench_case *test)
     uint64_t min_cycles = UINT64_MAX;
     uint64_t max_cycles = 0;
 
-    int ret = gc9b72_fill(0x0000);
+    int ret = liot_lcd_clear_screen(board_lcd, 0x0000);
     if (ret < 0) {
         printk("[LCD BENCH] %s clear failed: %d\n", test->name, ret);
         return ret;
@@ -121,9 +121,9 @@ static int run_case(const struct bench_case *test)
 int user_main(void)
 {
     printk("demo_lcd: GC9B72 %ux%u RGB565, requested_sQSPI=%u Hz\n",
-           DISP_HOR_RES, DISP_VER_RES, gc9b72_get_configured_frequency());
+           DISP_HOR_RES, DISP_VER_RES, board_lcd_requested_frequency());
 
-    int ret = gc9b72_init();
+    int ret = board_lcd_init();
     if (ret < 0) {
         printk("[LCD BENCH] display init failed: %d\n", ret);
         return ret;

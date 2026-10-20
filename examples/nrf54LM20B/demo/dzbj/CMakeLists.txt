@@ -4,28 +4,21 @@ include("${OPENSDK_ROOT}/rules/ncs_kconfig_cache.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(demo_dzbj)
 
-set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/driver/src/lvgl")
+set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/src/lvgl_port")
 add_subdirectory("${OPENSDK_ROOT}/component" "${CMAKE_CURRENT_BINARY_DIR}/opensdk")
-
-if(CONFIG_APP_SQSPI_TEST)
-    target_include_directories(app PRIVATE demo/inc)
-    target_sources(app PRIVATE demo/src/user_main.c demo/src/sqspi_test/sqspi_test.c)
+target_include_directories(app PRIVATE inc src/ui "${APP_LVGL_PORT}"
+    src/ui/generated src/ui/watch_earth_2015)
+target_sources(app PRIVATE src/user_main.c src/lcd_board.c
+    src/lvgl_port/sdk_lvgl_display.c src/lvgl_port/sdk_lvgl_touch.c)
+if(CONFIG_APP_LVGL_TRIAL)
+    target_sources(app PRIVATE src/ui/trial_ui.c assets/generated/images/_watch_360x360.c)
 else()
-    target_include_directories(app PRIVATE app/inc app/src/ui driver/inc
-        "${APP_LVGL_PORT}" "${APP_LVGL_PORT}/generated"
-        "${APP_LVGL_PORT}/watch_earth_2015")
-    target_sources(app PRIVATE app/src/user_main.c
-        driver/src/lvgl/sdk_lvgl_display.c driver/src/lvgl/sdk_lvgl_touch.c)
-    if(CONFIG_APP_LVGL_TRIAL)
-        target_sources(app PRIVATE app/src/ui/trial_ui.c
-            driver/src/lvgl/generated/images/_watch_360x360.c)
-    else()
-        # Legacy generated UI resources remain available for a later migration.
-        file(GLOB GENERATED_SRCS CONFIGURE_DEPENDS
-            "${APP_LVGL_PORT}/generated/*.c"
-            "${APP_LVGL_PORT}/generated/guider_fonts/*.c"
-            "${APP_LVGL_PORT}/generated/images/*.c"
-            "${APP_LVGL_PORT}/watch_earth_2015/*.c")
-        target_sources(app PRIVATE ${GENERATED_SRCS})
-    endif()
+    # Retain the optional legacy GUI without mixing its resources with drivers.
+    file(GLOB LEGACY_UI_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/generated/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/watch_earth_2015/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/generated/guider_fonts/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/generated/images/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/watch_earth_2015/*.c")
+    target_sources(app PRIVATE ${LEGACY_UI_SOURCES})
 endif()

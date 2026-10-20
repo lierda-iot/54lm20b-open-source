@@ -2,10 +2,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include "gc9b72.h"
+#include "lcd_board.h"
 
 /* Fixed background clears previous digits; above the ball motion bounds. */
-static const struct gc9b72_area lcd_fps_area = {72, 42, 287, 67};
+static const liot_lcd_area_t lcd_fps_area = {72, 42, 287, 67};
 
 /* 5x7 font: digits, F, P, S, dot, dash, space. No LVGL or extra framebuffer. */
 static inline void lcd_draw_fps(uint16_t *pixels, uint32_t hundredths, bool ready)

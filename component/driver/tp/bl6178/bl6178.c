@@ -1,5 +1,4 @@
 #include "bl6178.h"
-#include "gc9b72.h"
 
 #include <errno.h>
 #include <string.h>
@@ -235,7 +234,7 @@ static void tp_read_work_handler(struct k_work *work)
     /* Parse first touch point (offset 2 = after TD_STATUS + gesture) */
     td.x = ((buf[2] & 0x3F) << 8) | buf[3];
     td.y = ((buf[4] & 0x0F) << 8) | buf[5];
-    if (td.x >= DISP_HOR_RES || td.y >= DISP_VER_RES) {
+    if (td.x >= BL6178_PANEL_WIDTH || td.y >= BL6178_PANEL_HEIGHT) {
         goto invalid_frame;
     }
 #if defined(CONFIG_APP_TOUCH_POLL_TEST) && CONFIG_APP_TOUCH_POLL_TEST
@@ -258,7 +257,7 @@ invalid_frame:
     /* Bound diagnostics instead of flooding the console/LVGL with bad frames. */
     if (invalid_frames_logged < 3) {
         LOG_WRN("Reject touch frame: count=%u event=%u, panel=%ux%u",
-                td.touch_cnt, event, DISP_HOR_RES, DISP_VER_RES);
+                td.touch_cnt, event, BL6178_PANEL_WIDTH, BL6178_PANEL_HEIGHT);
         LOG_HEXDUMP_WRN(buf, sizeof(buf), "Invalid BL6178 touch frame");
         ++invalid_frames_logged;
     }

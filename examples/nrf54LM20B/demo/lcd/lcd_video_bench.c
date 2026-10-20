@@ -1,11 +1,11 @@
 #include <errno.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <zephyr/kernel.h>
 #include <zephyr/sys/util.h>
 
 #include "gc9b72.h"
 #include "lcd_video_bench.h"
+#include "lcd_fps_overlay.h"
 
 #define VIDEO_SPEED_MULTIPLIER 2U
 
@@ -13,50 +13,6 @@ struct video_fps {
     uint32_t hundredths;
     bool ready;
 };
-
-/* 5x7 font: digits, F, P, S, dot, dash, space. No LVGL or extra framebuffer. */
-static void draw_video_fps(uint16_t *pixels, const struct video_fps *fps)
-{
-    static const uint8_t font[][7] = {
-        {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14},
-        {14,17,1,2,4,8,31}, {30,1,1,14,1,1,30},
-        {2,6,10,18,31,2,2}, {31,16,16,30,1,1,30},
-        {14,16,16,30,17,17,14}, {31,1,2,4,8,8,8},
-        {14,17,17,14,17,17,14}, {14,17,17,15,1,1,14},
-        {31,16,16,30,16,16,16}, {30,17,17,30,16,16,16},
-        {15,16,16,14,1,1,30}, {0,0,0,0,0,6,6},
-        {0,0,0,31,0,0,0}, {0,0,0,0,0,0,0},
-    };
-    char text[24];
-    if (fps->ready) {
-        snprintf(text, sizeof(text), "FPS %u.%02u", fps->hundredths / 100U,
-                 fps->hundredths % 100U);
-    } else {
-        snprintf(text, sizeof(text), "FPS --.--");
-    }
-    size_t length = 0;
-    while (text[length]) { ++length; }
-    const int left = (DISP_HOR_RES - (int)length * 12) / 2;
-    const int top = 48;
-    for (int y = top - 6; y < top + 20; ++y) {
-        for (int x = left - 8; x < left + (int)length * 12 + 6; ++x) {
-            pixels[y * DISP_HOR_RES + x] = 0x18e3; /* Quiet, dark background. */
-        }
-    }
-    for (size_t i = 0; i < length; ++i) {
-        char c = text[i];
-        unsigned glyph = c >= '0' && c <= '9' ? (unsigned)(c - '0') :
-                         c == 'F' ? 10 : c == 'P' ? 11 : c == 'S' ? 12 :
-                         c == '.' ? 13 : c == '-' ? 14 : 15;
-        for (int y = 0; y < 14; ++y) {
-            for (int x = 0; x < 10; ++x) {
-                if (font[glyph][y / 2] & (1U << (4 - x / 2))) {
-                    pixels[(top + y) * DISP_HOR_RES + left + i * 12 + x] = 0xce59;
-                }
-            }
-        }
-    }
-}
 
 /* Periodic smoothstep: value and slope meet at the period boundary. */
 static uint32_t gradient_weight(uint32_t position)
@@ -95,13 +51,13 @@ static int video_round(uint16_t *pixels, uint32_t *sequence, struct video_fps *f
     if (IS_ENABLED(CONFIG_LCD_VIDEO_TX_ONLY)) {
         /* Prepare outside the timed window. Every write still sends all pixels. */
         render_video_frame(pixels, 0);
-        draw_video_fps(pixels, fps);
+        lcd_draw_fps(pixels, fps->hundredths, fps->ready);
     }
 
     for (uint32_t i = 0; i < CONFIG_LCD_BENCH_WARMUP_FRAMES; ++i) {
         if (!IS_ENABLED(CONFIG_LCD_VIDEO_TX_ONLY)) {
             render_video_frame(pixels, (*sequence)++);
-            draw_video_fps(pixels, fps);
+            lcd_draw_fps(pixels, fps->hundredths, fps->ready);
         }
         int ret = gc9b72_write_area(&full, pixels, 0, false);
         if (ret < 0) {
@@ -119,7 +75,7 @@ static int video_round(uint16_t *pixels, uint32_t *sequence, struct video_fps *f
         uint64_t generated = start;
         if (!IS_ENABLED(CONFIG_LCD_VIDEO_TX_ONLY)) {
             render_video_frame(pixels, (*sequence)++);
-            draw_video_fps(pixels, fps);
+            lcd_draw_fps(pixels, fps->hundredths, fps->ready);
             generated = k_cycle_get_64();
         }
         int ret = gc9b72_write_area(&full, pixels, 0, false);

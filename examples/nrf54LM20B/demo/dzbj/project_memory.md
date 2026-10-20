@@ -422,3 +422,10 @@ WSL 对应 `/mnt/d/WorkSpace/Lierda/SVN/branch/nRF54L/LM20B/doc/cat.1_prj/cat1.b
 - 启动应打印 Bus clocks: commands=8000000 Hz, pixels=64000000 Hz；首次高速配置成功后打印 SCK=64000000 Hz sample_delay=0 BIAS=0x6。日志仅证明配置路径，硬件 SCK 应用足够带宽和采样率的仪器确认，64 MHz 周期约 15.625 ns。
 - 主机测试通过：32/64 MHz 命令/像素频率选择、数据打包、PM 平衡和失败返回；高速适配测试验证低速透传、64 MHz 参数、副本不污染原配置、模拟 PM 后重设 BIAS及错误传播。LCD 渐变/纯传输测速回归通过。未烧录，64 MHz 实机效果待用户确认，不将编译成功当作传输验证。
 - 64 MHz 默认测试固件目标编译通过：Flash 70540 字节、RAM 306776 字节。最终 ELF 反汇编确认 api_transceive 实际调用 __wrap_nrf_sqspi_dev_cfg，确认四数据线头文件配置和最终 .config 的 64000000/TX_ONLY=y。产物 gccout/demo_lcd/v3.4.0/build/zephyr/zephyr.hex；未提交 Git。
+
+## 二十四、小球界面显示实测 FPS（2026-10-20）
+
+- 在用户已切换的 VIDEO_BENCH=n 小球模式下增加屏幕 FPS，约每 2 秒更新，与串口 actual 同源，首次为占位符。关闭无效的依赖项 VIDEO_TX_ONLY；不主动更改用户的目标帧率、局部刷新和总线配置（用户在开发期间已将目标改为 120 FPS、PARTIAL=y，仍为 64 MHz）。
+- 提取 lcd_fps_overlay.h 供小球和视频测速共用；固定文字背景清除旧字符，位于球运动区域上方。局部刷新只在数字更新时扩大该帧矩形，不增加写屏次数，无额外全屏缓存。测速包含文字绘制及扩大区域传输开销。
+- 主机测试覆盖 120/30 FPS 局部、30 FPS 全屏、模拟面板画面重建和错误路径；慢速传输场景逐像素确认屏幕显示实际 20.00 FPS，独立于目标值；渐变及纯传输测试回归通过。
+- 用户最新 120 FPS/局部刷新/64 MHz 配置编译通过，Flash 70688 字节、RAM 306776 字节；无新增全屏缓存。未烧录、未提交 Git。

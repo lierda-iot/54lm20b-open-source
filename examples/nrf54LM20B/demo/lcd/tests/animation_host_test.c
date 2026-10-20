@@ -13,6 +13,7 @@ static uint16_t panel[DISP_HOR_RES * DISP_VER_RES];
 static uint64_t now_us, animation_start_us;
 static uint32_t write_us, writes, stop_at, sleeps, full_writes, partial_writes;
 static uint32_t max_partial_pixels, stall_at;
+static uint32_t label_updates, max_motion_pixels;
 static bool check_schedule;
 static char output[4096];
 static size_t output_size;
@@ -88,6 +89,12 @@ int gc9b72_write_area_strided(const struct gc9b72_area *area, const uint16_t *pi
     ++partial_writes;
     uint32_t count = (area->x2 - area->x1 + 1U) * (area->y2 - area->y1 + 1U);
     max_partial_pixels = MAX(max_partial_pixels, count);
+    if (area->y1 == lcd_fps_area.y1) {
+        assert(area->x1 <= lcd_fps_area.x1 && area->x2 >= lcd_fps_area.x2);
+        ++label_updates;
+    } else {
+        max_motion_pixels = MAX(max_motion_pixels, count);
+    }
     return transfer(area, pixels, stride);
 }
 
@@ -96,6 +103,7 @@ static void reset(uint32_t latency_us, uint32_t fail_at)
     now_us = animation_start_us = 0;
     write_us = latency_us;
     writes = sleeps = full_writes = partial_writes = max_partial_pixels = stall_at = 0;
+    label_updates = max_motion_pixels = 0;
     stop_at = fail_at;
     check_schedule = false;
     output_size = 0;
@@ -134,7 +142,7 @@ int main(void)
     assert(strstr(output, "animation stopped") && strstr(output, "overruns=0 skipped=0"));
     if (IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)) {
         assert(full_writes == 1 && partial_writes == updates + 1U);
-        assert(max_partial_pixels < 60U * 60U);
+        assert(label_updates >= 4 && max_motion_pixels < 60U * 60U);
     } else {
         assert(full_writes == writes && partial_writes == 0);
     }
@@ -145,6 +153,15 @@ int main(void)
     assert(strstr(output, "actual=20.00 FPS"));
     assert(strstr(output, "overruns=40 skipped="));
     assert(image.before == 0x1234 && image.after == 0x5678);
+    /* Slow writes produce a measured 20 FPS, independent of target 30/120.
+     * Check the displayed glyphs, including cleared background and decimals. */
+    static uint16_t expected_label[DISP_HOR_RES * DISP_VER_RES];
+    lcd_draw_fps(expected_label, 2000, true);
+    for (int y = lcd_fps_area.y1; y <= lcd_fps_area.y2; ++y) {
+        for (int x = lcd_fps_area.x1; x <= lcd_fps_area.x2; ++x) {
+            assert(panel[y * DISP_HOR_RES + x] == expected_label[y * DISP_HOR_RES + x]);
+        }
+    }
 
     reset(500, 45);
     stall_at = 3;

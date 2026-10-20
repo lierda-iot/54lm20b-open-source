@@ -5,6 +5,7 @@
 
 #include "gc9b72.h"
 #include "lcd_animation.h"
+#include "lcd_fps_overlay.h"
 
 #define BALL_RADIUS 20
 #define BALL_SPEED_MULTIPLIER 3U
@@ -96,6 +97,7 @@ int lcd_animation_run(uint16_t *pixels)
     const struct gc9b72_area full = {0, 0, DISP_HOR_RES - 1, DISP_VER_RES - 1};
     int old_x = DISP_HOR_RES / 4;
     int old_y = DISP_VER_RES / 4;
+    lcd_draw_fps(pixels, 0, false);
     draw_ball(pixels, old_x, old_y);
     int ret = gc9b72_write_area(&full, pixels, 0, false);
     if (ret < 0) {
@@ -110,6 +112,8 @@ int lcd_animation_run(uint16_t *pixels)
     uint64_t work_us = 0;
     uint64_t frame_bytes = 0;
     uint32_t frames = 0, overruns = 0, skipped = 0;
+    uint32_t fps100 = 0;
+    bool fps_dirty = false;
 
     for (;;) {
         /* Absolute deadlines distribute fractional periods without drift.
@@ -134,6 +138,15 @@ int lcd_animation_run(uint16_t *pixels)
                        DISP_VER_RES - DISP_VER_RES / 4 - 1);
         struct gc9b72_area area = IS_ENABLED(CONFIG_LCD_ANIMATION_PARTIAL)
                                      ? changed_area(old_x, old_y, x, y) : full;
+        if (fps_dirty) {
+            lcd_draw_fps(pixels, fps100, true);
+            /* Include the label once per report in the same frame transfer. */
+            area.x1 = MIN(area.x1, lcd_fps_area.x1);
+            area.y1 = MIN(area.y1, lcd_fps_area.y1);
+            area.x2 = MAX(area.x2, lcd_fps_area.x2);
+            area.y2 = MAX(area.y2, lcd_fps_area.y2);
+            fps_dirty = false;
+        }
         restore_background(pixels, old_x, old_y);
         draw_ball(pixels, x, y);
         old_x = x;
@@ -163,7 +176,8 @@ int lcd_animation_run(uint16_t *pixels)
         }
 
         if (end_us - report_us >= REPORT_US) {
-            uint32_t fps100 = (uint64_t)frames * 100000000ULL / (end_us - report_us);
+            fps100 = (uint64_t)frames * 100000000ULL / (end_us - report_us);
+            fps_dirty = true;
             printk("[LCD ANIM] target=%u actual=%u.%02u FPS avg_work=%llu us avg_bytes=%u overruns=%u skipped=%u\n",
                    CONFIG_LCD_ANIMATION_FPS, fps100 / 100U, fps100 % 100U,
                    (unsigned long long)(work_us / frames),

@@ -30,7 +30,10 @@ int pm_device_runtime_put(const struct device *dev)
 int mspi_dev_config(const struct device *dev, const struct mspi_dev_id *id,
                     int mask, const struct mspi_dev_cfg *cfg)
 {
-    (void)dev; (void)id; (void)mask;
+    (void)dev; (void)id;
+    assert(mask == (MSPI_DEVICE_CONFIG_IO_MODE | MSPI_DEVICE_CONFIG_FREQUENCY));
+    assert(cfg->freq == (cfg->io_mode == MSPI_IO_MODE_QUAD_1_1_4 ?
+                        GC9B72_MSPI_FREQ_HZ : GC9B72_COMMAND_FREQ_HZ));
     if (fail_quad && cfg->io_mode == MSPI_IO_MODE_QUAD_1_1_4) return -EIO;
     io_mode = cfg->io_mode;
     return 0;

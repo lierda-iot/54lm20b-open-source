@@ -43,7 +43,8 @@ static inline int pwm_set(const struct device *d,int c,unsigned p,unsigned v,int
 """,
     "drivers/mspi.h": """#pragma once
 enum mspi_io_mode { MSPI_IO_MODE_SINGLE, MSPI_IO_MODE_QUAD_1_1_4 };
-enum { MSPI_TX, MSPI_PIO, MSPI_DEVICE_CONFIG_IO_MODE, MSPI_DEVICE_CONFIG_ALL,
+enum { MSPI_TX, MSPI_PIO, MSPI_DEVICE_CONFIG_IO_MODE=4,
+       MSPI_DEVICE_CONFIG_FREQUENCY=8, MSPI_DEVICE_CONFIG_ALL=15,
        MSPI_DATA_RATE_SINGLE, MSPI_CPP_MODE_0, MSPI_XFER_BIG_ENDIAN, MSPI_CE_ACTIVE_LOW };
 struct mspi_dev_id { int dev_idx; };
 struct mspi_dev_cfg { unsigned freq; enum mspi_io_mode io_mode;
@@ -65,6 +66,25 @@ int mspi_transceive(const struct device *, const struct mspi_dev_id *, const str
 int pm_device_runtime_get(const struct device *);
 int pm_device_runtime_put(const struct device *);
 """,
+    "../nrf_sqspi.h": """#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+typedef int nrfx_err_t;
+#define NRFX_SUCCESS 0
+#define NRFX_ERROR_INVALID_PARAM 7
+#define NRF_SQSPI_SAMPLE_SYNC_DELAY 1
+typedef struct { int index; } nrf_sqspi_t;
+typedef void (*nrf_sqspi_callback_t)(void);
+typedef struct {
+    uint32_t sck_freq_khz;
+    unsigned sample_sync, sample_delay_cyc, csn_pin, mspi_lines;
+} nrf_sqspi_dev_cfg_t;
+struct fake_pad { uint32_t BIAS; };
+extern struct fake_pad host_pad;
+#define NRF_GPIOHSPADCTRL (&host_pad)
+#define GPIOHSPADCTRL_BIAS_HSBIAS_Pos 0
+#define GPIOHSPADCTRL_BIAS_REPLICABIAS_Pos 2
+""",
 }
 for name, content in headers.items():
     path = out / "include/zephyr" / name
@@ -76,5 +96,11 @@ command = ["cc", "-std=c11", "-O1", "-ffunction-sections", "-fdata-sections",
            "-I" + str(sdk / "component/driver/lcd/src"),
            str(root / "tests/display/host_test.c"), "-Wl,--gc-sections",
            "-o", str(out / "test")]
-subprocess.run(command, check=True)
+for frequency in (32000000, 64000000):
+    subprocess.run(command + [f"-DCONFIG_OPENSDK_LCD_FREQ_HZ={frequency}"], check=True)
+    subprocess.run([str(out / "test")], check=True, timeout=10)
+high_speed_command = [str(root / "tests/display/sqspi_high_speed_test.c")
+                      if arg == str(root / "tests/display/host_test.c") else arg
+                      for arg in command]
+subprocess.run(high_speed_command, check=True)
 subprocess.run([str(out / "test")], check=True, timeout=10)

@@ -45,7 +45,38 @@ CONFIG_LCD_VIDEO_BENCH=y
 
 屏幕 FPS 每轮更新一次，显示上一轮 `e2e_fps`，默认每轮 120 帧；第一轮显示占位符。请保持 `CONFIG_LCD_BENCH_REPEAT=y` 以便持续看到结果。`tx_fps` 表示写屏接口耗时对应的速率，`e2e_fps` 包括计时循环开销，`render_avg` 在此模式为 0。串口启动日志明确标注 `mode=TX_ONLY`。若要恢复逐帧生成、每秒更新 FPS 的渐变动画，设置 `CONFIG_LCD_VIDEO_TX_ONLY=n`。
 
-保持当前已验证的 32 MHz 总线配置。4 线 SDR 的理想像素带宽为 16 MB/s，全屏理论下限 16.2 ms、上限约 61.73 帧/秒；实测还受打包、命令和事务间隔影响。该测试不直接测量 SCK 频率或面板扫描 Hz，也不自动提高时钟。
+当前改为 64 MHz 像素传输测试配置，待上板验证。4 线 SDR 的理想像素带宽为 32 MB/s，全屏理论下限 8.1 ms、上限约 123.46 帧/秒；实测还受打包、命令和事务间隔影响。该测试不直接测量 SCK 频率或面板扫描 Hz。32 MHz 是此前已验证的硬件基线，对应理论下限 16.2 ms、上限约 61.73 帧/秒。
+
+### 64 MHz 配置及验证
+
+Nordic 的 [nRF54L sQSPI 移植说明](https://nrfconnectdocs.nordicsemi.com/ncs/latest/nrfxlib/softperipheral/doc/sQSPI/sqspi_nrf54L_series_porting_v1_2_1.html) 列出 64 MHz 需要 E0E1 引脚驱动、`GPIOHSPADCTRL.BIAS=0x6`、`sample_delay_cyc=0`。本机 NCS 的 nrfxlib 已提供 sQSPI v1.2.1，MSPI 适配层却固定采样延迟为 1 且没有配置 BIAS，不能只修改频率就认为满足高速条件。此前引脚 E0E1 和 FLPR 128 MHz PLL 已配置。
+
+本次修改如下：
+
+- LCD 频率配置范围扩展到 64 MHz；32 MHz 以上只接受精确的 64000000，避免中间请求值被底层整数分频后误认为同频输出。
+- 独立 LCD 例程 `prj.conf` 使用 64000000，独立例程设备树同步声明 64 MHz；手表例程仍保持原有 32 MHz 配置。
+- 初始化、CASET/RASET 等寄存器事务使用 8 MHz；像素 RAMWR 事务使用 64 MHz。RAMWR 中单线命令/地址头也随该事务使用 64 MHz，然后进入四线数据阶段。
+- `component/driver/lcd/src/nrf_sqspi_64mhz.c` 在 MSPI 调用公开 nrfx 配置 API 时补齐高速参数，链接时包装 `nrf_sqspi_dev_cfg`；不修改 SDK 文件或私有结构，保留原 MSPI 锁和运行时 PM。每次高速配置都重设 BIAS，因此不会只在启动时生效。低速配置原样透传；BIAS 在高速使用后保持 0x6，不在每条低速命令之间反复切换全端口状态。
+- 高速适配仅在 LCD 请求大于 32 MHz 时链接，限定安全域 nRF54L/sQSPI 构建。升级 NCS 时需要复核公开 API、MSPI 调用路径和高速配置；若 SDK 原生加入此支持，应取消该包装，避免重复维护。
+
+烧录后应看到：
+
+```text
+Bus clocks: commands=8000000 Hz, pixels=64000000 Hz
+sQSPI high-speed: SCK=64000000 Hz sample_delay=0 BIAS=0x6
+```
+
+第二条日志表示高速参数已交给 nrfx 且配置调用成功，不是测量仪器确认。用示波器检查像素事务 SCK 周期约 15.625 ns、半周期约 7.8125 ns，寄存器事务仍应是 8 MHz；逻辑分析仪采样率不足会导致混叠，不能据此判定 SCK 波形异常。高速模式下 P2 的 E0E1 供 sQSPI 独占，其余引脚使用标准/高驱动；LCD RST 默认标准驱动。芯片控制器支持 64 MHz 不等于当前 GC9B72 模组及排线已验证该速率，如波形恢复而仍花屏，需要结合屏幕时序规格和屏端模拟波形继续排查。
+
+回退到此前已验证的速率只需将 `CONFIG_OPENSDK_LCD_FREQ_HZ=32000000` 后重新编译，高速包装不会链接。可临时覆盖：
+
+```bash
+./build.sh -- -DCONFIG_OPENSDK_LCD_FREQ_HZ=32000000
+```
+
+该命令的 CMake 配置会保留在当前构建目录；恢复时显式指定 `-DCONFIG_OPENSDK_LCD_FREQ_HZ=64000000`。
+
+64 MHz 测试固件已编译通过（Flash 70540 字节、RAM 306776 字节）；最终 ELF 确认 MSPI 传输调用进入高速包装，主机回归通过，尚未烧录验证。产物为 `gccout/demo_lcd/v3.4.0/build/zephyr/zephyr.hex`。
 不走纯色填充接口，不做局部刷新，不受 `LCD_ANIMATION_FPS` 限制，也不主动限速或跳帧。
 复用原来的单个全屏缓冲，没有增加第二个画布。
 

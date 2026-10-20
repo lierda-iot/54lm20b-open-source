@@ -5,3 +5,9 @@
 &i2c22 {
     status = "disabled";
 };
+
+/* This standalone test uses a 64 MHz data phase; runtime driver config is
+ * authoritative. Keep the panel's declared maximum consistent with it. */
+&panel0 {
+    mspi-max-frequency = <DT_FREQ_M(64)>;
+};

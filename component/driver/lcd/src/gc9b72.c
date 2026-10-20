@@ -20,6 +20,9 @@ LOG_MODULE_REGISTER(gc9b72, LOG_LEVEL_INF);
 #else
 #define GC9B72_MSPI_FREQ_HZ 32000000U
 #endif
+/* Keep panel setup/register transactions conservative during 64 MHz tests. */
+#define GC9B72_COMMAND_FREQ_HZ \
+    (GC9B72_MSPI_FREQ_HZ > 32000000U ? 8000000U : GC9B72_MSPI_FREQ_HZ)
 /* Match LVGL's draw buffer: one normal flush needs only one RAMWR. */
 #define GC9B72_FLUSH_CHUNK_LINES DISP_BUF_LINES
 static uint8_t current_brightness;
@@ -167,9 +170,11 @@ static int gc9b72_set_io_mode(enum mspi_io_mode mode)
 {
     struct mspi_dev_cfg cfg = {
         .io_mode = mode,
+        .freq = mode == MSPI_IO_MODE_QUAD_1_1_4 ?
+                    GC9B72_MSPI_FREQ_HZ : GC9B72_COMMAND_FREQ_HZ,
     };
     return mspi_dev_config(mspi_dev, &gc9b72_dev_id,
-                           MSPI_DEVICE_CONFIG_IO_MODE, &cfg);
+                           MSPI_DEVICE_CONFIG_IO_MODE | MSPI_DEVICE_CONFIG_FREQUENCY, &cfg);
 }
 
 /* RAMWR header and pixels must share one CS assertion: 32 00 2C 00 ... */
@@ -367,7 +372,7 @@ int gc9b72_init(void)
 
     /* Register device with sQSPI controller */
     struct mspi_dev_cfg dev_cfg = {
-        .freq = GC9B72_MSPI_FREQ_HZ,
+        .freq = GC9B72_COMMAND_FREQ_HZ,
         .io_mode = MSPI_IO_MODE_SINGLE,
         .data_rate = MSPI_DATA_RATE_SINGLE,
         .cpp = MSPI_CPP_MODE_0,
@@ -381,6 +386,8 @@ int gc9b72_init(void)
         return ret;
     }
     LOG_INF("mspi_dev_config OK");
+    LOG_INF("Bus clocks: commands=%u Hz, pixels=%u Hz",
+            GC9B72_COMMAND_FREQ_HZ, GC9B72_MSPI_FREQ_HZ);
 
     /* Send init register sequence */
     ret = gc9b72_send_init_sequence();

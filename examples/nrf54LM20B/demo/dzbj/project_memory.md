@@ -411,3 +411,14 @@ WSL 对应 `/mnt/d/WorkSpace/Lierda/SVN/branch/nRF54L/LM20B/doc/cat.1_prj/cat1.b
 - 同日添加屏幕顶部 `FPS xx.xx`：启动先显示占位符，测量阶段约每秒以成功帧数/实际耗时更新，轮末更新为该轮 e2e_fps 并在后续帧显示；排除预热和轮间报告。包含生成、文字绘制、传输和循环开销，不代表面板扫描 Hz。轻量点阵字直接写现有帧缓冲，无额外刷屏或全屏缓存。主机计时/标签更新回归及增量编译通过，Flash 70448 字节、RAM 306776 字节；未烧录、未提交 Git。
 - 同日按用户要求测当前 sQSPI 极限，新增 `CONFIG_LCD_VIDEO_TX_ONLY`，当前 prj.conf 开启。每轮计时前准备固定渐变像素和上轮 FPS，窗口内只连续同步全屏发送，不重新生成、绘字、限帧或打印；屏幕 FPS 下一轮显示本轮 e2e_fps，首轮为占位符。仍测当前驱动打包/分块/命令开销，并非裸总线或面板扫描率。保持 32 MHz 不自动超频；关闭该宏恢复原渐变测试。主机测试覆盖固定像素反复完整发送、零生成时间、计时分离及错误退出。
   目标编译通过，确认 VIDEO_BENCH/TX_ONLY 均为 y，Flash 70220 字节、RAM 306776 字节；未烧录、未提交 Git。
+
+## 二十三、sQSPI 64 MHz 软件配置补齐（2026-10-20）
+
+- 用户反馈改为 64 MHz 后时钟异常、传输失败；此前 32 MHz 已实测可用。查阅 Nordic 官方 nRF54L sQSPI 移植说明，64 MHz 配置为 E0E1、GPIOHSPADCTRL.BIAS=0x6、sample_delay_cyc=0。官方链接及烧录验证步骤已写入独立 LCD 的 doc/demo_lcd.md。
+- 本机 nrfxlib 使用 sQSPI v1.2.1，nrf/drivers/mspi/mspi_sqspi.c 固定 sample_delay_cyc=1 且未设置 BIAS。现有 P2 引脚已设 E0E1、SDK 已配置 FLPR PLL 128 MHz；因此发现的是高速软件配置缺口，尚不能认定已解释全部硬件异常。
+- LCD Kconfig 放宽至 64 MHz，32 MHz 以上只允许 64000000。独立 lcd 例程改为请求 64 MHz，专属 overlay 声明同步更新；dzbj 手表应用仍默认 32 MHz。
+- gc9b72 在高速配置下以 8 MHz 发送初始化/窗口寄存器，以 64 MHz 发送整个 RAMWR 像素事务（其单线头也为 64 MHz）。32 MHz 及以下保持原命令/像素同频。
+- 新增 component/driver/lcd/src/nrf_sqspi_64mhz.c，使用链接包装在 MSPI 调用公开 nrfx 配置 API 前补齐 BIAS 和采样延迟；不改安装目录下的 NCS，不访问 MSPI 私有结构，沿用 SDK 锁和 PM。每次高速配置重设 BIAS，低速配置透传。仅在安全域 nRF54L/sQSPI 且请求大于 32 MHz 时编入；升级 NCS 要复核包装是否仍必要。
+- 启动应打印 Bus clocks: commands=8000000 Hz, pixels=64000000 Hz；首次高速配置成功后打印 SCK=64000000 Hz sample_delay=0 BIAS=0x6。日志仅证明配置路径，硬件 SCK 应用足够带宽和采样率的仪器确认，64 MHz 周期约 15.625 ns。
+- 主机测试通过：32/64 MHz 命令/像素频率选择、数据打包、PM 平衡和失败返回；高速适配测试验证低速透传、64 MHz 参数、副本不污染原配置、模拟 PM 后重设 BIAS及错误传播。LCD 渐变/纯传输测速回归通过。未烧录，64 MHz 实机效果待用户确认，不将编译成功当作传输验证。
+- 64 MHz 默认测试固件目标编译通过：Flash 70540 字节、RAM 306776 字节。最终 ELF 反汇编确认 api_transceive 实际调用 __wrap_nrf_sqspi_dev_cfg，确认四数据线头文件配置和最终 .config 的 64000000/TX_ONLY=y。产物 gccout/demo_lcd/v3.4.0/build/zephyr/zephyr.hex；未提交 Git。

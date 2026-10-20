@@ -1,4 +1,4 @@
-#include "opensdk/watch_clock.h"
+#include "watch_clock.h"
 
 #include <zephyr/kernel.h>
 

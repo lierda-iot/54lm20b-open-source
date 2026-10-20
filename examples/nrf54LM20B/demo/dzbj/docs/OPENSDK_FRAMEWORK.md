@@ -69,11 +69,9 @@ open_sdk/
 │   ├── kernel/
 │   │   ├── core/
 │   │   ├── include/
-│   │   ├── lierda_api/liot_lcd/  # 已实现公共 LCD API
-│   │   ├── opensdk_api/
-│   │   │   ├── inc/
-│   │   │   │   └── opensdk/
-│   │   │   └── src/
+│   │   ├── lierda_api/
+│   │   │   ├── liot_lcd/       # 公共 LCD API
+│   │   │   └── liot_time/      # watch_clock.c/.h
 │   │   └── port/
 │   │       └── zephyr/
 │   ├── ota/
@@ -128,10 +126,9 @@ open_sdk/
 | `component/basePkg/ncs/v3.4.0/` | 独立NCS west工作区，容纳`nrf/`、`zephyr/`、`modules/`、`nrfxlib/`、`bootloader/`等manifest管理的源码；当前为空 |
 | `component/kernel/core/` | `sdk.c`管理初始化顺序、错误汇总及组件能力；`main.c`作为唯一Zephyr入口，初始化SDK并调用选中的用户入口 |
 | `component/kernel/include/` | SDK内部公共声明，例如内部组件状态；不作为应用公开API目录 |
-| `component/kernel/opensdk_api/inc/opensdk/` | `sdk.h`、`sdk_types.h`、`sdk_error.h`、`sdk_log.h`、`sdk_os.h`、`sdk_touch.h`、`sdk_time.h`，定义面向应用的公共契约 |
-| `component/kernel/opensdk_api/src/` | `sdk_touch.c`、`sdk_time.c`（规划，LCD 已单独采用 liot_lcd API），实现参数检查、设备状态、事件访问及软件日历；硬件协议交给器件驱动 |
 | `component/kernel/port/zephyr/` | `sdk_os.c`、`sdk_log.c`，将SDK所需的延时、单调时钟、同步及日志映射到Zephyr |
 | `component/driver/lcd/inc/`、`src/` | 公共驱动传输头 `liot_lcdDev.h` 与各屏源文件；GC9B72 通过设备操作表导出，见 [LCD 接口](../../../../../docs/LCD_DEVICE_API.md) |
+| `component/kernel/lierda_api/liot_time/` | 已实现 watch_clock.c/.h，保留 watch_clock_set/get 接口和 UI 线程使用限制 |
 | `component/kernel/lierda_api/liot_lcd/` | 已实现 `liot_lcd.h/.c` 公共契约和分发；替代早期规划中的 sdk_display 接口 |
 | `component/kernel/port/zephyr/liot_lcd_port.c` | 已实现 LCD 的 MSPI、GPIO、PWM、PM 和 64MHz 后端 |
 | `component/driver/tp/bl6178/` | `bl6178.c/.h`，实现复位、I²C、INT、采样、原始帧解析及错误处理；不注册LVGL，不自动升级器件固件 |
@@ -169,7 +166,7 @@ examples/nrf54LM20B/demo/dzbj/app 或 demo
         ↓
 公共API / 项目LVGL适配
         ↓
-component/kernel/opensdk_api/src
+component/kernel/lierda_api
         ↓
 component/driver + component/kernel/port/zephyr
         ↓
@@ -203,9 +200,9 @@ NCS / Zephyr API、设备树与Nordic驱动
 | --- | --- |
 | `src/main.c` | Zephyr薄入口到`component/kernel/core/main.c`；产品流程到`examples/nrf54LM20B/demo/dzbj/src/user_main.c` |
 | `src/display/gc9b72.c/.h` | 硬件到`component/driver/lcd/`；公共API到`component/kernel/lierda_api/liot_lcd/liot_lcd.c`；LVGL适配到项目`src/lvgl_port/` |
-| `src/touch/bl6178.c/.h` | 采样和解析到`component/driver/tp/bl6178/`；公共状态到`component/kernel/opensdk_api/src/sdk_touch.c`；LVGL输入回调到项目图形适配层 |
+| `src/touch/bl6178.c/.h` | 采样和解析到`component/driver/tp/bl6178/`；公共状态到`component/kernel/lierda_api/liot_tp/（规划）`；LVGL输入回调到项目图形适配层 |
 | `src/ui/trial_ui.c/.h` | `examples/nrf54LM20B/demo/dzbj/src/ui/`，改用SDK公共接口 |
-| `src/ui/watch_clock.c/.h` | 日历及走时整合到`component/kernel/opensdk_api/src/sdk_time.c`，公共声明放`inc/opensdk/sdk_time.h`，只保留一套时钟状态 |
+| `src/ui/watch_clock.c/.h` | 日历及走时整合到`component/kernel/lierda_api/liot_time/watch_clock.c`，公共声明放`component/kernel/lierda_api/liot_time/watch_clock.h`，只保留一套时钟状态 |
 | `src/sqspi_test.c/.h` | 项目`demo/src/sqspi_test/`，由独立示例入口调用 |
 | `lvgl/` | `component/thirdparty/lvgl/`，确认与NCS的依赖选择后迁移 |
 | `generated/`、`watch_earth_2015/`、`lv_conf.h` | 项目`src/lvgl_port/`下对应位置 |
@@ -257,7 +254,7 @@ NCS / Zephyr API、设备树与Nordic驱动
 
 ## 11. 组件归位实施状态（2026-10-16）
 
-驱动已进入`component/driver/lcd`及`tp/bl6178`，LVGL核心进入`component/thirdparty/lvgl`；软件时钟进入`component/kernel/opensdk_api`，当前保留`watch_clock_*`接口。
+驱动已进入`component/driver/lcd`及`tp/bl6178`，LVGL核心进入`component/thirdparty/lvgl`；软件时钟进入`component/kernel/lierda_api/liot_time`，当前保留`watch_clock_*`接口。
 
 唯一Zephyr入口已进入`component/kernel/core/main.c`，编译时选择项目`src/user_main.c`或`demo/src/user_main.c`。产品UI、LVGL适配和生成资源已进入本方案对应目录，旧`src/`目录退出构建。
 

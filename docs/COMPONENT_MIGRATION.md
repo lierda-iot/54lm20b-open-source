@@ -14,7 +14,7 @@
 | `src/touch/bl6178.c/.h` | `component/driver/tp/bl6178/` |
 | 驱动中的LVGL注册/回调 | `examples/nrf54LM20B/demo/dzbj/src/lvgl_port/sdk_lvgl_display.c`、`sdk_lvgl_touch.c`；声明在项目`inc/sdk_lvgl.h` |
 | `src/ui/trial_ui.c/.h` | `examples/nrf54LM20B/demo/dzbj/src/ui/` |
-| `src/ui/watch_clock.c/.h` | `component/kernel/opensdk_api/src/watch_clock.c`、`inc/opensdk/watch_clock.h` |
+| `src/ui/watch_clock.c/.h` | `component/kernel/lierda_api/liot_time/watch_clock.c/.h` |
 | `src/sqspi_test.c/.h` | 项目`demo/src/sqspi_test/sqspi_test.c`、`demo/inc/sqspi_test.h` |
 | `lvgl/` | `component/thirdparty/lvgl/`，保持原有8.3.10源码 |
 | `lv_conf.h`、`generated/`、`watch_earth_2015/` | 项目`src/lvgl_port/`下对应位置 |
@@ -90,3 +90,7 @@ CMake及脚本查找根目录的相对路径调整为上溯三级，Kconfig接�
 当前目录以 [dzbj README](../examples/nrf54LM20B/demo/dzbj/README.rst) 为准。应用展开为 src/inc，LVGL 适配进入 src/lvgl_port，页面进入 src/ui，资源进入 assets；底层 sQSPI 测试独立到同级 sqspi。LCD 电脑端验证位于 component/driver/lcd/tests，UI 验证位于 tests/dzbj/trial_ui。旧的 SPI Flash 样例配置与无关板卡资料归档至 docs/history。
 
 手表的默认构建和输出保持不变；`make sqspi` 使用独立源码及 gccout/demo_sqspi/v3.4.0/build 输出。历史输出不自动迁移。dzbj/download.sh --sqspi 兼容转发至独立例程。
+
+## 公共时间接口归并（2026-10-20）
+
+watch_clock.c/.h 已迁至 component/kernel/lierda_api/liot_time，应用使用 watch_clock.h。删除空的 opensdk_api 目录，更新 CMake 和 UI 回归路径。保留 watch_clock_set/get 和原有走时行为，不增加包装层；CONFIG_OPENSDK_TIME 仍控制是否编译时间组件。

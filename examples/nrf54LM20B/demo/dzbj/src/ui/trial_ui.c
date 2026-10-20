@@ -9,7 +9,7 @@
 #include "lvgl.h"
 #include "lcd_board.h"
 #include "bl6178.h"
-#include "opensdk/watch_clock.h"
+#include "watch_clock.h"
 
 LOG_MODULE_REGISTER(trial_ui, LOG_LEVEL_INF);
 

@@ -70,7 +70,7 @@
 
 分层规则：
 
-- 应用调用`opensdk/*.h`，图形页面可以使用LVGL；业务不访问SDK内部设备结构或原始总线。
+- 应用调用`lierda_api` 下各模块的公共头文件，图形页面可以使用LVGL；业务不访问SDK内部设备结构或原始总线。
 - 公共API负责契约、参数、状态及错误；器件驱动负责协议；平台适配负责Zephyr设备调用。
 - Zephyr启动流程仍由NCS负责。SDK不复制`appram.c`、`app.ld`或Cat.1应用头，不重新初始化系统内存和调度器。
 - 首版按编译配置静态选择设备操作表，不引入动态插件注册、自动扫描和多设备管理框架。
@@ -88,15 +88,15 @@
 | `component/kernel/core/sdk.c` | 管理初始化、组件能力与状态，汇总失败原因；不创建页面 |
 | `component/kernel/include/sdk_device_ops.h` | 内部显示/触摸操作表及上下文声明，仅保留实际支持的能力 |
 | `component/kernel/include/sdk_port.h` | 内部OS之外的硬件传输契约：显示命令/像素传输、触摸I²C、复位、背光等 |
-| `component/kernel/opensdk_api/inc/opensdk/sdk.h` | SDK版本、初始化和组件状态查询 |
+| `component/kernel/lierda_api/liot_sdk/sdk.h`（规划） | SDK版本、初始化和组件状态查询 |
 | 同目录`sdk_types.h`、`sdk_error.h` | 固定宽度基础类型、统一返回规则及公共状态类型 |
 | 同目录`sdk_os.h`、`sdk_log.h` | 必要的延时/单调时钟/同步与日志契约，不暴露Zephyr结构体 |
 | `component/kernel/lierda_api/liot_lcd/liot_lcd.h` | 已实现设备表、配置、句柄、显示尺寸、矩形 RGB565、填色、背光 API |
 | 同目录`sdk_touch.h` | DOWN/MOVE/UP事件、坐标、状态快照及诊断字段 |
-| 同目录`sdk_time.h` | 手动本地日期时间、有效性及设置/读取API |
+| `component/kernel/lierda_api/liot_time/watch_clock.h` | 已实现手动本地日期时间、有效性及设置/读取 API |
 | `component/kernel/lierda_api/liot_lcd/liot_lcd.c` | 已实现区域及设备状态校验、串行分发和已应用亮度状态 |
 | 同目录`sdk_touch.c` | 发布采样结果、维护输入状态和事件序号，提供唯一消费接口 |
-| 同目录`sdk_time.c` | 日期校验、闰年/日历计算、基于单调时钟的软件走时 |
+| `component/kernel/lierda_api/liot_time/watch_clock.c` | 已实现日期校验、闰年/日历计算、基于单调时钟的软件走时 |
 | `component/kernel/port/zephyr/sdk_os.c`、`sdk_log.c` | OS和日志的Zephyr实现 |
 | `component/kernel/port/zephyr/liot_lcd_port.c` | 已实现 sQSPI 事务、GPIO/PWM、PM 及 64MHz 后端，不含面板初始化表 |
 | 同目录`sdk_port_touch.c` | 封装触摸I²C、复位与INT接入，不解析触摸坐标 |

@@ -31,10 +31,10 @@ command = ["cc", "-std=c99", "-O0", "-DLV_CONF_INCLUDE_SIMPLE",
            "-I" + str(root / "inc"),
            "-I" + str(root / "src"),
            "-I" + str(sdk / "component/driver/tp/bl6178"),
-           "-I" + str(sdk / "component/kernel/opensdk_api/inc"),
+           "-I" + str(sdk / "component/kernel/lierda_api/liot_time"),
            "-I" + str(lvgl), "-I" + str(lvgl.parent),
            str(test_dir / "host_test.c"),
-           str(sdk / "component/kernel/opensdk_api/src/watch_clock.c"),
+           str(sdk / "component/kernel/lierda_api/liot_time/watch_clock.c"),
            str(root / "assets/generated/images/_watch_360x360.c")]
 command += [str(p) for p in sorted((lvgl / "src").rglob("*.c"))]
 command += ["-lm", "-o", str(out / "test")]

@@ -471,3 +471,10 @@ WSL 对应 `/mnt/d/WorkSpace/Lierda/SVN/branch/nRF54L/LM20B/doc/cat.1_prj/cat1.b
 - LCD 公共验证移至 component/driver/lcd/tests；UI 验证移至 tests/dzbj/trial_ui；更新 make test 和脚本路径。空测试占位目录已清理，未恢复独立 lcd 的电脑端测试。
 - 调试文档和图片归入 docs；原 SPI Flash sample.yaml 和无关板卡配置归入 docs/history。原目录变更记录保留为历史，当前目录以 README.rst 为准。
 - 本轮验证：手表默认配置编译通过（Flash 757492 B、RAM 367144 B）；独立 sQSPI 编译通过（Flash 69372 B、RAM 14776 B）。迁移后的 LCD 公共验证、UI 验证通过；脚本语法、make 入口及烧录命令预览通过。未烧录、未提交 Git。
+
+## 三十、移除 opensdk_api（2026-10-20）
+
+- 按用户要求将 watch_clock.c/.h 迁至 component/kernel/lierda_api/liot_time，保留 watch_clock_set/get、日期校验和基于 Zephyr 单调时钟的软件走时，不改变 UI 线程限制或增加包装层。
+- 应用改为包含 watch_clock.h；CMake 在 CONFIG_OPENSDK_TIME 开启时添加对应源码和头文件搜索目录；UI 回归脚本路径和框架文档同步更新。
+- 原 opensdk_api 目录已清空并删除。历史章节中的旧路径仅为迁移记录。
+- 验证：手表构建通过（Flash 757492 B、RAM 367144 B），时间编辑/日历与 UI 回归通过；比对迁移前源码确认仅修改头文件引用，头文件内容完全不变。尚未烧录、未提交 Git。

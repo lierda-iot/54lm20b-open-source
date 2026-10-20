@@ -1,5 +1,5 @@
 target_sources(app PRIVATE core/main.c)
 if(CONFIG_OPENSDK_TIME)
-    target_sources(app PRIVATE opensdk_api/src/watch_clock.c)
+    target_sources(app PRIVATE lierda_api/liot_time/watch_clock.c)
+    target_include_directories(app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/lierda_api/liot_time")
 endif()
-target_include_directories(app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/opensdk_api/inc")

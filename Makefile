@@ -19,7 +19,7 @@ lcd demo_lcd:
 	./examples/nrf54LM20B/demo/lcd/build.sh
 
 lcd-bench:
-	BUILD_DIR="$(CURDIR)/gccout/demo_lcd/$(NCS_VERSION)/benchmark" ./examples/nrf54LM20B/demo/lcd/build.sh -- -DCONFIG_LCD_DEMO_ANIMATION=n
+	BUILD_DIR="$(CURDIR)/gccout/demo_lcd/$(NCS_VERSION)/benchmark" ./examples/nrf54LM20B/demo/lcd/build.sh -- -DCONFIG_LCD_VIDEO_BENCH=n -DCONFIG_LCD_DEMO_ANIMATION=n
 
 sqspi:
 	BUILD_DIR="$(CURDIR)/gccout/demo_dzbj/$(NCS_VERSION)/sqspi" ./examples/nrf54LM20B/demo/dzbj/build.sh -- -DCONFIG_APP_SQSPI_TEST=y -DCONFIG_APP_LVGL_TRIAL=n
@@ -34,7 +34,7 @@ help:
 	@echo "Builds are incremental by default; append PRISTINE=always for a clean build"
 	@echo "make build (or app): LVGL watch application"
 	@echo "make sqspi: independent sQSPI smoke test"
-	@echo "make lcd: independent GC9B72 partial-update animation at a target 120 FPS"
+	@echo "make lcd: GC9B72 demo selected by prj.conf (video benchmark or animation)"
 	@echo "make lcd-bench: GC9B72 refresh benchmark in a separate output directory"
 	@echo "make aliro: nRF54L15 DK Matter + Aliro (sysbuild)"
 	@echo "make test: host display, UI and benchmark regression tests"

@@ -1,13 +1,13 @@
 # GC9B72动画与刷屏速度例程
 
-本例程位于`examples/nrf54LM20B/demo/demo_lcd/`，独立运行，共用OpenSDK中的GC9B72驱动。默认360×360、RGB565、sQSPI 32MHz，不启动LVGL和触摸采样。上电默认播放局部刷新、目标120次写入/秒的小球动画，原刷屏测速通过配置切换保留。
+本例程位于`examples/nrf54LM20B/demo/lcd/`，独立运行，共用OpenSDK中的GC9B72驱动。默认360×360、RGB565、sQSPI 32MHz，不启动LVGL和触摸采样。当前默认开启连续全屏图像刷新测试，小球动画和原刷屏测速通过配置切换保留。
 
 ## 编译和烧录
 
 在OpenSDK根目录执行：
 
 ```bash
-make lcd       # 默认120次写入/秒的局部刷新动画
+make lcd       # 按 prj.conf 构建，当前为连续全屏图像刷新测试
 make lcd-bench # 单独构建原刷屏测速模式
 ```
 
@@ -16,14 +16,75 @@ make lcd-bench # 单独构建原刷屏测速模式
 ```bash
 ./build.sh
 ./download.sh --dry-run  # 确认镜像路径
-./download.sh            # 烧录已编译的默认动画
+./download.sh            # 烧录已编译的例程
 ```
 
 产物为`gccout/demo_lcd/v3.4.0/build/zephyr/zephyr.hex`，完整日志为`gccout/demo_lcd/v3.4.0/build.log`。烧录入口默认使用nrfutil，不重新编译；设备选择可以使用`./download.sh -- --dev-id <序列号>`。
 
 串口沿用当前板级配置：230400波特率、8N1。
 
-## 局部刷新与120FPS目标
+## 连续全屏图像刷新测试
+
+在 `prj.conf` 中开启：
+
+```ini
+CONFIG_LCD_VIDEO_BENCH=y
+```
+
+优先级为：全屏图像测试 → 小球动画 → 原静态测速。关闭此开关（`n`）后，原来的动画/测速选择恢复。
+当前原有小球配置仍为 `CONFIG_LCD_ANIMATION_FPS=60`、`CONFIG_LCD_ANIMATION_PARTIAL=n`，此次没有改动这两个用户设置。
+
+测试逐帧生成连续变化的 RGB565 蓝绿、灰紫柔和渐变色块，每帧调用像素数组写接口传输完整 360×360 图像，共 **259200 字节/帧**。
+画面通过周期 smoothstep 平滑插值产生，颜色与运动在循环边界连续，色彩采用中低亮度范围。`VIDEO_SPEED_MULTIPLIER=2` 控制相位步进，一个完整周期为 512 帧；实际周期秒数取决于实测帧率。全屏传输量和计时方式保持不变。
+
+屏幕顶部显示 `FPS xx.xx`：首次统计前显示 `FPS --.--`，在测量阶段约每秒更新，统计成功完成的整帧数除以实际经过时间，包含图像生成、文字绘制、同步传输和循环开销。每轮结束后采用该轮 `e2e_fps`，随下一帧显示；预热与轮间串口报告不计入窗口。它不是配置的目标 FPS，也不是面板扫描频率。文字直接绘制到现有 RGB565 缓冲，随全屏一起发送，不增加传输次数或全屏缓存；不足一秒且不循环的短测可能结束于首次更新前。
+
+### 当前默认：sQSPI 纯传输极限测试
+
+`prj.conf` 已开启 `CONFIG_LCD_VIDEO_TX_ONLY=y`（依赖 `CONFIG_LCD_VIDEO_BENCH=y`）。每轮在计时前准备好渐变图片及上一轮 FPS，然后连续发送相同的完整像素数组。画面看起来静止，每次实际仍发送 360×360 RGB565 数据，不使用纯色填充或局部刷新。测速期间不生成图片、不绘制文字、不串口打印、不限帧；保留当前驱动的打包、分块、命令及同步等待，因此测量的是当前驱动路径的全屏传输能力。
+
+屏幕 FPS 每轮更新一次，显示上一轮 `e2e_fps`，默认每轮 120 帧；第一轮显示占位符。请保持 `CONFIG_LCD_BENCH_REPEAT=y` 以便持续看到结果。`tx_fps` 表示写屏接口耗时对应的速率，`e2e_fps` 包括计时循环开销，`render_avg` 在此模式为 0。串口启动日志明确标注 `mode=TX_ONLY`。若要恢复逐帧生成、每秒更新 FPS 的渐变动画，设置 `CONFIG_LCD_VIDEO_TX_ONLY=n`。
+
+保持当前已验证的 32 MHz 总线配置。4 线 SDR 的理想像素带宽为 16 MB/s，全屏理论下限 16.2 ms、上限约 61.73 帧/秒；实测还受打包、命令和事务间隔影响。该测试不直接测量 SCK 频率或面板扫描 Hz，也不自动提高时钟。
+不走纯色填充接口，不做局部刷新，不受 `LCD_ANIMATION_FPS` 限制，也不主动限速或跳帧。
+复用原来的单个全屏缓冲，没有增加第二个画布。
+
+这模拟的是**未压缩视频逐帧全屏送显**的工作负载；没有读取视频文件，也不包含 JPEG/H.264 解码、存储或网络取帧耗时。
+实际视频播放帧率还取决于这些处理，不能将此结果等同于某种视频格式的解码播放能力或面板扫描 Hz。
+
+每轮沿用以下参数，预热不计入统计；开启重复时不插入两秒停顿，序列号连续递增，仅在轮间打印结果：
+
+```ini
+CONFIG_LCD_BENCH_FRAMES=120
+CONFIG_LCD_BENCH_WARMUP_FRAMES=3
+CONFIG_LCD_BENCH_REPEAT=y
+```
+
+串口输出字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `render_avg` | 生成一帧图像的平均耗时 |
+| `tx_avg / tx_min / tx_max` | 同步全屏像素写接口的平均、最短、最长耗时，含驱动打包和总线命令开销 |
+| `frame_avg / frame_min / frame_max` | 生成加传输的单帧处理耗时 |
+| `tx_fps` | 仅按同步传输耗时折算的全屏写入次数/秒 |
+| `e2e_fps` | 当前统计窗口内的实际整帧吞吐率，含生成、传输、测量循环开销 |
+| `payload` | 按 `e2e_fps` 计算的像素有效载荷 KiB/s |
+
+预热、轮间串口报告不计入以上窗口。任一写入失败立即停止，不输出把失败帧计入成功帧的 FPS。
+比较纯色与图片路径时，可用 `make lcd-bench` 的 `solid_full`、`pixels_full` 对照这里的 `tx_fps`；
+评估 MCU 同时生成图像并送显的速度则看 `e2e_fps`。
+
+```bash
+./build.sh
+./download.sh
+# 返回小球模式（保留现有帧率和刷新区域配置）：
+./build.sh -- -DCONFIG_LCD_VIDEO_BENCH=n -DCONFIG_LCD_DEMO_ANIMATION=y
+```
+
+构建命令行覆盖会保留在缓存中，需要恢复 `prj.conf` 配置时使用 `./build.sh -p always`。
+
+## 小球动画模式与120FPS目标
 
 画面为深色渐变网格和圆形边框，带高光的黄色小球在中央区域弹跳。移动速度提高为原来的3倍：水平周期约1.333秒、垂直周期1秒，整段运动每4秒循环；位置根据真实经过时间计算。刷新率配置保持不变。
 
@@ -50,9 +111,11 @@ make lcd-bench # 单独构建原刷屏测速模式
 
 这些数值衡量MCU到显示控制器的写入速度，不能证明面板扫描频率达到120Hz。未使用TE扫描同步，实际动画流畅度及撕裂情况需上板确认。
 
-默认配置在`prj.conf`：
+局部刷新 120 FPS 的动画配置示例（先关闭视频测试）：
 
 ```ini
+CONFIG_LCD_VIDEO_BENCH=n
+CONFIG_LCD_DEMO_ANIMATION=y
 CONFIG_LCD_ANIMATION_FPS=120
 CONFIG_LCD_ANIMATION_PARTIAL=y
 ```
@@ -60,7 +123,7 @@ CONFIG_LCD_ANIMATION_PARTIAL=y
 帧率允许1～120，修改后重新编译、烧录。例如保持局部刷新，临时改成60次写入/秒：
 
 ```bash
-./build.sh -- -DCONFIG_LCD_ANIMATION_FPS=60
+./build.sh -- -DCONFIG_LCD_VIDEO_BENCH=n -DCONFIG_LCD_DEMO_ANIMATION=y -DCONFIG_LCD_ANIMATION_PARTIAL=y -DCONFIG_LCD_ANIMATION_FPS=60
 ./download.sh
 ```
 
@@ -68,7 +131,7 @@ CONFIG_LCD_ANIMATION_PARTIAL=y
 
 ```bash
 BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/full_compare ./build.sh -- \
-  -DCONFIG_LCD_ANIMATION_PARTIAL=n -DCONFIG_LCD_ANIMATION_FPS=30
+  -DCONFIG_LCD_VIDEO_BENCH=n -DCONFIG_LCD_DEMO_ANIMATION=y -DCONFIG_LCD_ANIMATION_PARTIAL=n -DCONFIG_LCD_ANIMATION_FPS=30
 BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/full_compare ./download.sh
 ```
 
@@ -77,10 +140,10 @@ BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/full_compare ./download.sh
 动画模式为`CONFIG_LCD_DEMO_ANIMATION=y`。如需改为原测速模式，可以在本目录执行：
 
 ```bash
-./build.sh -- -DCONFIG_LCD_DEMO_ANIMATION=n
+./build.sh -- -DCONFIG_LCD_VIDEO_BENCH=n -DCONFIG_LCD_DEMO_ANIMATION=n
 ```
 
-根目录`make lcd-bench`将测速产物独立放在`gccout/demo_lcd/v3.4.0/benchmark/`，不覆盖默认动画。需要烧录该模式时，在本目录执行：
+根目录`make lcd-bench`将测速产物独立放在`gccout/demo_lcd/v3.4.0/benchmark/`，不覆盖默认产物。需要烧录该模式时，在本目录执行：
 
 ```bash
 BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/benchmark ./download.sh
@@ -124,7 +187,7 @@ BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/benchmark ./download.sh
 
 ```bash
 ./build.sh -- \
-  -DCONFIG_LCD_DEMO_ANIMATION=n \
+  -DCONFIG_LCD_VIDEO_BENCH=n -DCONFIG_LCD_DEMO_ANIMATION=n \
   -DCONFIG_OPENSDK_LCD_FREQ_HZ=8000000 \
   -DCONFIG_LCD_BENCH_FRAMES=60 \
   -DCONFIG_LCD_BENCH_REPEAT=n
@@ -146,9 +209,10 @@ BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/benchmark ./download.sh
 
 - `demo_lcd.c`：独立用户入口、测试场景和统计。
 - `lcd_animation.c/.h`：小球绘制、背景恢复、帧时间调度和实际帧率报告；复用已有全屏缓冲，不额外分配第二张全屏图片。
+- `lcd_video_bench.c/.h`：连续变化的全屏图像、生成/传输分离计时及整帧吞吐率报告。
 - `user_main.h`：提供唯一共享Zephyr入口需要的用户入口声明。
 - `CMakeLists.txt`、`Kconfig`、`prj.conf`：只接入显示驱动和测速参数，保留轻量配置。
-- `boards/*.overlay`：复用同级`demo_dzbj`中已验证的LCD接线，并关闭I2C22；硬件接线来源保持一致。
+- `boards/*.overlay`：复用同级`dzbj`中已验证的LCD接线，并关闭I2C22；硬件接线来源保持一致。
 - `build.sh`、`download.sh`：指定本例程源码和产物路径，复用同级工程的环境配置及烧录实现。共享入口新增可选`APP_SOURCE_DIR`，原手表工程的默认路径与行为不变。
 - `tests/`：用确定性时钟和显示替身检查预热排除、API/循环速率、计数越过32位边界、区域大小及失败中止；不据此推断真实硬件性能。
 
@@ -159,3 +223,11 @@ BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/benchmark ./download.sh
 NCS 3.4.0、`nrf54lm20dk/nrf54lm20b/cpuapp`默认120次写入/秒局部刷新版本已干净编译通过；Flash 69800字节，RAM 306776字节，RAM较原动画不变。
 
 主机测试覆盖120/30FPS局部模式和30FPS全屏模式；模拟屏幕保留未刷区域，逐次重建并比对画面，检查拖尾、局部源行跨度、长跳帧后的较大矩形、边界、初始化与传输错误。驱动回归另验证带行跨度的数据在40行分块边界处正确打包、交换字节、PM平衡与参数错误。真实硬件写入率尚未测量，不能将模拟测试结果作为实测120FPS。
+
+2026-10-20：新增连续全屏图像测试，主机测试覆盖模式选择、逐帧图像变化、完整像素写路径、计时分离、预热及失败中止；硬件实测 FPS 待烧录后确认。
+
+当前全屏图像测试版本已编译通过：Flash 69916 字节、RAM 306776 字节，RAM 占用不变。尚未上板测量。
+
+2026-10-20：画面调整为柔和的平滑渐变，主机检查空间相邻像素、相邻帧、相位循环及序号溢出边界的连续性；所测相邻像素和边界帧的 RGB565 各颜色通道变化最多一个量化等级。画面生成算法变化会影响 `render_avg/e2e_fps`，对比传输能力仍以 `tx_fps` 为准。
+
+同日增加屏幕实测 FPS 标签，测试验证标签随实际传输耗时更新、预热不计数且无额外写屏；目标编译通过，Flash 70448 字节、RAM 306776 字节。尚未烧录验证。

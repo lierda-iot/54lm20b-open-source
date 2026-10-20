@@ -37,16 +37,20 @@ int printk(const char *, ...);
         "-DCONFIG_TIMER_HAS_64BIT_CYCLE_COUNTER=1",
         "-DCONFIG_LCD_BENCH_FRAMES=4", "-DCONFIG_LCD_BENCH_WARMUP_FRAMES=2",
         "-DCONFIG_LCD_BENCH_REPEAT=0",
-        "-DCONFIG_LCD_DEMO_ANIMATION=0",
         "-I" + str(out / "include"), "-I" + str(root),
         "-I" + str(sdk / "component/driver/lcd/inc"),
     ]
-    cases = [("host_test", 120, 1), ("animation_host_test", 120, 1),
-             ("animation_host_test", 30, 1), ("animation_host_test", 30, 0)]
-    for name, fps, partial in cases:
-        binary = out / f"{name}_{fps}_{partial}"
+    cases = [("host_test", 120, 1, 0), ("animation_host_test", 120, 1, 0),
+             ("animation_host_test", 30, 1, 0), ("animation_host_test", 30, 0, 0),
+             ("video_host_test", 60, 0, 1)]
+    cases = [(*case, 0) for case in cases] + [("video_host_test", 60, 0, 1, 1)]
+    for name, fps, partial, video, tx_only in cases:
+        binary = out / f"{name}_{fps}_{partial}_{tx_only}"
         subprocess.run(command + [f"-DCONFIG_LCD_ANIMATION_FPS={fps}",
                                   f"-DCONFIG_LCD_ANIMATION_PARTIAL={partial}",
+                                  f"-DCONFIG_LCD_VIDEO_BENCH={video}",
+                                  f"-DCONFIG_LCD_VIDEO_TX_ONLY={tx_only}",
+                                  f"-DCONFIG_LCD_DEMO_ANIMATION={video}",
                                   str(root / "tests" / f"{name}.c"),
                                   "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True, timeout=10)

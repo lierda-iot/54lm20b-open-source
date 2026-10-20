@@ -2,6 +2,26 @@ mainmenu "GC9B72 LCD animation and refresh benchmark"
 
 menu "LCD benchmark"
 
+config LCD_VIDEO_BENCH
+    bool "Benchmark continuously changing full-screen RGB565 frames"
+    default n
+    help
+      Takes priority over LCD_DEMO_ANIMATION. Generate a new detailed frame
+      and transfer all pixels on every iteration, with no FPS cap or partial
+      updates. Report transfer-only and generation-plus-transfer throughput.
+      This simulates uncompressed video display traffic, not video decoding.
+      Uses LCD_BENCH_FRAMES, LCD_BENCH_WARMUP_FRAMES and LCD_BENCH_REPEAT.
+
+config LCD_VIDEO_TX_ONLY
+    bool "Measure maximum full-screen transfer rate using a prepared image"
+    depends on LCD_VIDEO_BENCH
+    default n
+    help
+      Prepare a full RGB565 image before timing, then repeatedly transmit it
+      without rendering, FPS pacing or per-frame text updates. Update the
+      on-screen FPS between rounds only. Measures the current synchronous
+      driver path including packing and commands, not raw bus or panel Hz.
+
 config LCD_DEMO_ANIMATION
     bool "Play the bouncing ball animation instead of running benchmarks"
     default y
@@ -35,6 +55,9 @@ config LCD_BENCH_WARMUP_FRAMES
 config LCD_BENCH_REPEAT
     bool "Repeat all cases after a two-second pause"
     default y
+    help
+      Static benchmarks pause between rounds. The video benchmark repeats
+      immediately to keep the changing-image stream continuous.
 
 rsource "../../../../component/driver/lcd/Kconfig"
 

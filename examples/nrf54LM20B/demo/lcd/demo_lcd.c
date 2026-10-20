@@ -6,6 +6,7 @@
 
 #include "gc9b72.h"
 #include "lcd_animation.h"
+#include "lcd_video_bench.h"
 #include "user_main.h"
 
 BUILD_ASSERT(IS_ENABLED(CONFIG_TIMER_HAS_64BIT_CYCLE_COUNTER),
@@ -13,7 +14,7 @@ BUILD_ASSERT(IS_ENABLED(CONFIG_TIMER_HAS_64BIT_CYCLE_COUNTER),
 BUILD_ASSERT(DISP_HOR_RES >= 120 && DISP_VER_RES >= 120,
              "LCD benchmark requires at least a 120x120 display");
 
-/* One numeric RGB565 frame; generation is outside the timed interval. */
+/* Shared numeric RGB565 frame. Each mode defines its own timing interval. */
 static uint16_t frame[DISP_HOR_RES * DISP_VER_RES] __aligned(4);
 static const uint16_t colors[] = {0xF800, 0x07E0, 0x001F, 0xFFFF, 0x0000};
 
@@ -128,6 +129,9 @@ int user_main(void)
         return ret;
     }
 
+    if (IS_ENABLED(CONFIG_LCD_VIDEO_BENCH)) {
+        return lcd_video_bench_run(frame);
+    }
     if (IS_ENABLED(CONFIG_LCD_DEMO_ANIMATION)) {
         return lcd_animation_run(frame);
     }

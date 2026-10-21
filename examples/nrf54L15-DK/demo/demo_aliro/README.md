@@ -6,7 +6,7 @@
 ## 编译
 
 需要本机已有的 NCS v3.4.0、工具链 `fbf7391cab` 和 OpenSDK 上级目录 `.venv`。
-实际使用的 SDK 提交与依赖见 [SOURCE.md](../../../../component/aliro/SOURCE.md)。
+实际使用的 SDK 提交与依赖见 [SOURCE.md](../../../../component/thirdparty/aliro/opensdk/SOURCE.md)。
 
 ```bash
 cd /home/rogen/zephyrproject/open_sdk/examples/nrf54L15-DK/demo/demo_aliro
@@ -47,7 +47,7 @@ release 自动使用独立目录 `gccout/demo_aliro/v3.4.0/release/`；其功能
 
 ## 组件调用
 
-公开接口：[opensdk/aliro.h](../../../../component/aliro/include/opensdk/aliro.h)。
+公开接口：[opensdk/aliro.h](../../../../component/thirdparty/aliro/opensdk/include/opensdk/aliro.h)。
 
 - `sdk_aliro_init()`：初始化 PSA 和 Aliro 集成，成功后进入 READY。
 - `sdk_aliro_start()`：已配置 Reader identifier 和私钥后启动传输；未配置返回 `-ENODATA`。
@@ -68,14 +68,20 @@ release 自动使用独立目录 `gccout/demo_aliro/v3.4.0/release/`；其功能
 ## 功能与边界
 
 - 保留 ST25R500 NFC、BLE、MK8000 UCI UART（460800）、Matter、外部存储及原固定分区。
-- Aliro 核心 `.a` 与头文件在 `component/thirdparty/aliro/`，共享服务和适配在 `component/aliro/`。
+- Aliro 统一位于 `component/thirdparty/aliro/`：核心库在 `lib/aliro`，公共服务在 `subsys`，OpenSDK 接口和后端在 `opensdk`。原三个 `applications` 保留源码，当前 demo 单独调用组件。
 - `src/matter/` 的 ZAP 模型、按键及锁业务属于应用；组件不包含 `main()`。
 - Matter 相关时间、delegate、凭据桥接单独位于组件 `backends/matter/`。
 - 本轮不启用 QM35、不新增纯 Aliro 产品配置，不复制外部 NCS/toolchain 或原工程构建输出。
 - 默认继承原示例的测试凭据与 MCUboot 开发签名配置；产品发布配置另行设置。
 
-主机测试：在根目录执行 `make test`，或 `python3 component/aliro/tests/run_host_test.py`。
+主机测试：在根目录执行 `make test`，或 `python3 component/thirdparty/aliro/opensdk/tests/run_host_test.py`。
 迁移及验证记录见 [ALIRO_MIGRATION_PLAN.md](../../../../docs/ALIRO_MIGRATION_PLAN.md)。
 
 2026-10-19 已通过默认配置完整 sysbuild、pristine 复编、无修改增量构建、主机回归和三镜像烧录预览。
 主应用 Flash 980976 字节、RAM 252856 字节。尚未实际烧录或验证硬件访问流程。
+
+## 2026-10-21：第三方目录完整归位验证
+
+Aliro 已统一放入 component/thirdparty/aliro，完整保留三个 applications 和 subsys 等源码目录；demo 继续单独调用，原 component/aliro 已移除。来源和边界见 [适配说明](../../../../component/thirdparty/aliro/opensdk/SOURCE.md)。
+
+当前 nRF54L15 DK Matter + Aliro 默认 sysbuild 编译链接通过，包含应用、MCUboot 和 factory data。主应用 Flash 980976 B、RAM 252856 B；MCUboot Flash 43256 B、RAM 23680 B，与此前基线一致。来源完整性及生命周期/时间后端验证通过。原始另外两套应用只保留源码，尚未在 OpenSDK 中分别验收；未执行硬件烧录。

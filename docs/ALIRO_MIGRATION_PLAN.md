@@ -1,5 +1,7 @@
 # Aliro Demo 分类与迁移计划
 
+> 2026-10-21 更新：用户确认保留原工程完整目录结构。Aliro 已统一到 `component/thirdparty/aliro/`，恢复 `applications/`、`subsys/`、`lib/` 等目录，新增适配集中到 `opensdk/`。当前来源和构建边界以 [适配说明](../component/thirdparty/aliro/opensdk/SOURCE.md) 为准。以下 component/aliro、runtime 等路径为此前迁移历史。
+
 初版方案日期：2026-10-17。2026-10-19 已完成首版迁移和编译验证；原方案保留，实际落地情况见第 8 节。硬件验收待上板。
 
 源目录：`/home/rogen/zephyrproject/Aliro_demo`。
@@ -240,3 +242,13 @@ west build --sysbuild \
 产物：`gccout/demo_aliro/v3.4.0/build/`；使用说明见 `examples/nrf54L15-DK/demo/demo_aliro/README.md`。
 默认 debug 的 Matter + Aliro + MK8000 为本轮编译验收配置；未验证 release、其他板型、纯 Aliro 或 QM35。
 未实际烧录或验证 NFC/BLE/UWB/Matter 运行行为，未提交 Git；原源码仓库和外部 NCS 源码未修改。
+
+## 9. 完整第三方目录归位（2026-10-21）
+
+- 此前按 Matter + Aliro 基线拆分，subsys 的 240 个文件均已迁入 runtime/后端，三个应用只迁入选定产品。用户现确认保留完整原工程结构。
+- Aliro 全部集中到 component/thirdparty/aliro，补齐三个 applications、subsys、lib、docs、scripts、驱动示例和可选 Qorvo SDK；原 component/aliro 移除。核心二进制库恢复到 lib/aliro/bin。
+- OpenSDK 生命周期、提取集成、Matter 后端与测试放在 opensdk；demo 仍保留独立 main、Matter 产品配置和构建烧录脚本。恢复 subsys 名称并同步 CMake/Kconfig/module、CBOR、UWB 脚本和测试路径。
+- 本次输入快照 1483 个文件，不含嵌套 Git、构建输出或本地密钥输入；来源原工程和共享 NCS 均未修改。全部历史映射目标存在，三个应用和 subsys 文件齐全，6 个 Aliro 核心库与来源一致。
+- 原始三套应用是源码保留，不等于全部已在新框架验收；本轮构建基线仍为 Matter + Aliro。新增完整快照清单和适配边界说明，保留历史迁移清单并修正目标路径。
+
+本轮验证：默认 Matter + Aliro sysbuild 全部完成，主应用 Flash 980976 B、RAM 252856 B，MCUboot Flash 43256 B、RAM 23680 B，与目录整理前一致；完整性检查、生命周期/时间后端测试通过，构建清单无旧 component/aliro 路径。尚未烧录、未提交 Git。

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+#
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+#
+menuconfig QMUTILS
+	bool "Use qm-utils library"
+	default y
+	help
+	  Enable qm-utils library
+config QMUTILS_ZEPHYR
+	bool "Use qm-utils library for Zephyr"
+	depends on QMUTILS
+	help
+	  This option sets the build of qm-utils library for Zephyr.

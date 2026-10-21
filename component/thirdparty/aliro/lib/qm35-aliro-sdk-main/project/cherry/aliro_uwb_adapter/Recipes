@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+
+# Run with `make -f Recipes`.
+#
+# You can get help with `make -f Recipes help`.
+
+VENDOR1_DIR := ../vendor1/aliro_uwb_adapter
+VENDOR1_AVAILABLE := $(wildcard $(VENDOR1_DIR)/Recipes)
+
+all: ninja-san ninja-cov ninja-rel
+ifneq ($(VENDOR1_AVAILABLE),)
+	$(MAKE) -C $(VENDOR1_DIR) -f Recipes all
+endif
+
+ninja-san: cmake
+	cmake --build tests/unit/build-san $(CMAKE_BUILD_PARAMS)
+
+ninja-cov: cmake
+	cmake --build tests/unit/build-cov $(CMAKE_BUILD_PARAMS)
+
+ninja-rel: cmake
+	cmake --build tests/unit/build-rel $(CMAKE_BUILD_PARAMS)
+
+test: ninja-san
+	./tests/unit/build-san/aliro_uwb_adapter_utests $(TESTFLAGS)
+ifneq ($(VENDOR1_AVAILABLE),)
+	$(MAKE) -C $(VENDOR1_DIR) -f Recipes test
+endif
+
+cov: ninja-cov
+	cmake --build tests/unit/build-cov $(CMAKE_BUILD_PARAMS) -t aliro_uwb_adapter_utests_coverage
+ifneq ($(VENDOR1_AVAILABLE),)
+	$(MAKE) -C $(VENDOR1_DIR) -f Recipes cov
+endif
+
+cmake:
+	cmake -S tests/unit/ -B tests/unit/build-san -G Ninja -DCMAKE_BUILD_TYPE=Debug $(CMAKE_PARAMS)
+	cmake -S tests/unit/ -B tests/unit/build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_TEST_COVERAGE=ON $(CMAKE_PARAMS)
+	cmake -S tests/unit/ -B tests/unit/build-rel -G Ninja -DCMAKE_BUILD_TYPE=Release $(CMAKE_PARAMS)
+ifneq ($(VENDOR1_AVAILABLE),)
+	$(MAKE) -C $(VENDOR1_DIR) -f Recipes cmake
+endif
+
+clean:
+	test -d tests/unit/build-san && cmake --build tests/unit/build-san $(CMAKE_BUILD_PARAMS) -t clean
+	test -d tests/unit/build-cov && cmake --build tests/unit/build-cov $(CMAKE_BUILD_PARAMS) -t clean
+	test -d tests/unit/build-rel && cmake --build tests/unit/build-rel $(CMAKE_BUILD_PARAMS) -t clean
+ifneq ($(VENDOR1_AVAILABLE),)
+	$(MAKE) -C $(VENDOR1_DIR) -f Recipes clean
+endif
+
+check: check_format
+
+check_format:
+	../tools/check-format .
+
+help:
+	@echo "cmake - run cmake to create the build tree, must be done once"
+	@echo "all   - build program"
+	@echo "test  - build and run unit tests"
+	@echo "cov   - build and run unit tests with coverage analysis"
+	@echo "clean - remove generated files"
+	@echo ""
+	@echo "check_format - run clang-format"
+	@echo "check        - run all checks"

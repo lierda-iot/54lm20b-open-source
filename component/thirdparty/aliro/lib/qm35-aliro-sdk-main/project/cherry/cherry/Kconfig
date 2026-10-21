@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+#
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+#
+menuconfig Q_CHERRY
+  bool "Cherry library"
+  default y
+  help
+    Enable Cherry library
+choice Q_CHERRY_IMPL
+  prompt "Cherry implementation"
+  depends on Q_CHERRY
+  default Q_CHERRY_IMPL_ZEPHYR if QM35_UWB_ZEPHYR
+  default Q_CHERRY_IMPL_DEFAULT
+config Q_CHERRY_IMPL_DEFAULT
+  bool "Default implementation of the Cherry library"
+  help
+    Use the default implementation of the Cherry library
+config Q_CHERRY_IMPL_ZEPHYR
+  bool "Zephyr implementation of the Cherry library"
+  imply QOSAL_IMPL_ZEPHYR
+  imply UCI_ZEPHYR
+  help
+    This option sets the build of Cherry lib for Zephyr
+config Q_CHERRY_IMPL_GMOCK
+  bool "Gmock implementation of the Cherry library"
+  help
+    To implement unit test that stub Cherry API
+config Q_CHERRY_IMPL_NONE
+  bool "No implementation of the Cherry library"
+  help
+    Use an external or no implementation of ACherry
+endchoice # Q_CHERRY_IMPL

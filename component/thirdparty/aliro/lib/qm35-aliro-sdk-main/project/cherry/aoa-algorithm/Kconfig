@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+
+menuconfig Q_AOA_ALGORITHM
+  bool "AOA ALGORITHM"
+  default y
+  help
+    Enable the AoA Algorithm component.
+
+config Q_AOA_ALGORITHM_IMPL_ZEPHYR
+	bool "Use Q_AOA_ALGORITHM lib for Zephyr"
+	depends on Q_AOA_ALGORITHM
+	help
+	  This option sets the build of Q_AOA_ALGORITHM lib for Zephyr.
+
+if Q_AOA_ALGORITHM
+
+choice Q_AOA_ALGORITHM_IMPL
+  prompt "AOA_ALGORITHM implementation"
+  default Q_AOA_ALGORITHM_IMPL_DEFAULT
+
+config Q_AOA_ALGORITHM_IMPL_DEFAULT
+  bool "Default implementation of the AOA_ALGORITHM"
+  help
+    Use the default implementation of the AOA_ALGORITHM
+config Q_AOA_ALGORITHM_IMPL_NONE
+  bool "None implementation of the AOA_ALGORITHM"
+  help
+    Use an external or no implementation of AOA_ALGORITHM
+
+endchoice # Q_AOA_ALGORITHM_IMPL
+
+endif # Q_AOA_ALGORITHM

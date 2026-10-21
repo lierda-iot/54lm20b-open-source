@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Nordic Semiconductor ASA
+# SPDX-FileCopyrightText: Copyright (c) 2024 Qorvo, Inc.
+# SPDX-License-Identifier: Apache-2.0
+#
+# This Kconfig file is picked by the Zephyr build system because it is defined
+# as the module Kconfig entry point (see zephyr/module.yml). You can browse
+# module options by going to Zephyr -> Modules in Kconfig.
+
+config QM35_UWB_ZEPHYR
+    bool "QM35 UWB support for Zephyr"
+    imply HSSPI
+    help
+      Enable support for the Qorvo QM35 UWB chip.
+
+config QM35_UWB_ALIRO_ZEPHYR
+    bool "QM35 UWB Aliro support for Zephyr"
+    imply QM35_UWB_ZEPHYR
+    imply Q_ALIRO_UWB_ADAPTER
+    help
+      Enable support for the QM35 Aliro feature.
+
+if QM35_UWB_ZEPHYR
+rsource "drivers/Kconfig"
+# Cherry project Kconfig files using environment variable
+# CHERRY_PROJECT_PATH should be set by CMake to the correct path
+rsource "$(CHERRY_PROJECT_PATH)project/cherry/cherry/Kconfig"
+rsource "$(CHERRY_PROJECT_PATH)project/cherry/qosal/Kconfig"
+rsource "$(CHERRY_PROJECT_PATH)project/cherry/uci/Kconfig"
+rsource "$(CHERRY_PROJECT_PATH)project/cherry/qm-utils/Kconfig"
+rsource "$(CHERRY_PROJECT_PATH)project/cherry/aliro-disambiguation/Kconfig"
+rsource "$(CHERRY_PROJECT_PATH)project/cherry/aoa-algorithm/Kconfig"
+rsource "$(CHERRY_PROJECT_PATH)project/cherry/pp-algorithm/Kconfig"
+endif # QM35_UWB_ZEPHYR
+
+if QM35_UWB_ALIRO_ZEPHYR
+# Aliro adapter using the same environment variable
+rsource "$(CHERRY_PROJECT_PATH)project/cherry/aliro_uwb_adapter/Kconfig"
+rsource "$(CHERRY_PROJECT_PATH)project/libqmrom/Kconfig"
+endif # QM35_UWB_ALIRO_ZEPHYR
+
+# Enable Qorvo UWB Cherry shell example application for QM35.
+if CHERRY_EXAMPLES_ZEPHYR && !QM35_UWB_ZEPHYR
+rsource "drivers/Kconfig"
+endif # CHERRY_EXAMPLES_ZEPHYR && !QM35_UWB_ZEPHYR
+
+rsource "$(CHERRY_PROJECT_PATH)project/libqmrom/Kconfig"

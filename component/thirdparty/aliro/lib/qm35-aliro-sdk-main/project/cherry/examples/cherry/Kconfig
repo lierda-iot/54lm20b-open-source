@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+#
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+#
+menuconfig CHERRY_EXAMPLES
+	bool "Cherry examples"
+	default y
+	help
+	  Enable Cherry examples
+config CHERRY_EXAMPLES_ZEPHYR
+	bool "Build Cherry examples for Zephyr"
+	depends on CHERRY_EXAMPLES
+	imply CHERRY_EXAMPLES_UTILITIES_ZEPHYR
+	imply CHERRY_BRIDGE_ZEPHYR
+	help
+	  This option sets the build of Cherry examples for Zephyr.
+config CHERRY_EXAMPLES_GETOPT_SUPPORT
+	bool "Enable getopt() in Cherry examples for Zephyr build"
+	default y
+	help
+	  This option enable getopt() in the Cherry examples for Zephyr build.

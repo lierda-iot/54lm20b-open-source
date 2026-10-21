@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+#
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+#
+menuconfig Q_ALIRO_EXAMPLES_IMPL_ZEPHYR
+	bool "ALIRO Sample apps"
+	default y
+	help
+	  Enable ALIRO Sample apps

@@ -1,0 +1,82 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+ * SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+ */
+
+&spi4 {
+	/* spi4 (aka arduino_spi) is already enabled in board dts. So just add our
+	 * device. */
+	cs-gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
+	qm35: hsspi@0 {
+		status = "okay";
+		compatible = "qorvo,hsspi";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(5)>;
+		ss-irq-gpios = <&gpio0 26 (GPIO_PULL_DOWN | GPIO_ACTIVE_HIGH)>;
+		reset-gpios = <&gpio1 9 (GPIO_ACTIVE_LOW | GPIO_OPEN_DRAIN)>;
+		exton-gpios = <&gpio1 7 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&uart0 {
+	current-speed = <1000000>;
+	hw-flow-control;
+};
+
+&cryptocell {
+	status = "disabled";
+};
+
+&spi1 {
+	status = "disabled";
+};
+
+&i2c0 {
+	status = "disabled";
+};
+
+&adc {
+	status = "disabled";
+};
+
+&uart1 {
+	status = "disabled";
+};
+
+&pwm0 {
+	status = "disabled";
+};
+
+&ieee802154 {
+	status = "disabled";
+};
+
+/*
+user_button gpio: Button 1, P0.11.
+user_led gpio: LED 1, P0.13.
+*/
+/ {
+	aliases {
+		user-button = &user_button;
+		door-led = &door_led;
+		front-led = &front_led;
+	};
+	leds {
+		compatible = "gpio-leds";
+		door_led: door_led {
+			gpios = <&gpio0 28 GPIO_ACTIVE_LOW>;
+			label = "Door LED";
+		};
+		front_led: front_led {
+			gpios = <&gpio0 29 GPIO_ACTIVE_LOW>;
+			label = "Front LED";
+		};
+	};
+	buttons {
+		compatible = "gpio-keys";
+		user_button: user_button {
+			gpios = <&gpio0 11 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "User button";
+		};
+	};
+};

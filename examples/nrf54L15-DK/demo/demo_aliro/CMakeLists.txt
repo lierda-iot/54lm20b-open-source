@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20.0)
 get_filename_component(OPENSDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
 include("${OPENSDK_ROOT}/rules/ncs_kconfig_cache.cmake")
-list(APPEND ZEPHYR_EXTRA_MODULES "${OPENSDK_ROOT}/component/aliro")
+list(APPEND ZEPHYR_EXTRA_MODULES "${OPENSDK_ROOT}/component/thirdparty/aliro")
 list(REMOVE_DUPLICATES ZEPHYR_EXTRA_MODULES)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(door-lock-app)

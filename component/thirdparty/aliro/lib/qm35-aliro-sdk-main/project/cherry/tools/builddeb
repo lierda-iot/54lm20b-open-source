@@ -1,0 +1,140 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-1
+
+# Simple script to generate a deb package.
+
+# The following variables must be set:
+# target : the target to build package for.
+# control: the content for the control file.
+# copyright: the content for the copyright file.
+# rules: the rules file use to build the package.
+# These two files can use @packagename@ & @name@ if needed.
+
+# The following variables may be set, else default are used:
+# PKGDEST: where to store resulting packages (default to ../../$target).
+# packagename: the name of the package to create (default to "qorvo-`basename $PWD`").
+# name: the user that create the package (default to last commit author).
+# verdir: directory where git describe is done (default to current directory).
+# versed: sed expression to filter git describe output.
+# vermatch: match expression to select git describe output.
+
+# Set some defaults.
+if [ -z "$PKGDEST" ]; then
+    PKGDEST=`realpath ../../$target`
+fi
+if [ -z "$packagename" ]; then
+    packagename="qorvo-`basename $PWD`"
+fi
+if [ -z "$name" ]; then
+    name="`git log -n 1 --format=\"%an <%ae>\" -- .`"
+fi
+if [ -n "$verdir" ]; then
+    verdir="-C $verdir"
+fi
+if [ -z "$versed" ]; then
+    versed='s/^R//;s/_.-/-/'
+fi
+if [ -z "$vermatch" ]; then
+    vermatch='R*'
+fi
+if [ -z "$done" ]; then
+    done="mkdir -p $PKGDEST && mv ../%p* $PKGDEST"
+fi
+
+# Exit on error. AFTER "read -d '' VAR" which always fail.
+set -e
+
+# Get version from GIT repo.
+set_version() {
+    if [ -e gitversion.mk ]; then
+        version=`cat gitversion.mk | cut -d' ' -f 3 | sed "$versed"`
+    else
+        if $(git rev-parse --is-shallow-repository); then
+            # On the CI, if the last tag is too old (about 150 commits), the git describe fails because
+            # it can't find the commit where is the tag. So unshallow the git repo and get the tags.
+            fetch_cmd="git fetch --shallow-since='one month ago' --force"
+            if ! eval $fetch_cmd ; then
+                # When deepening a shallow clone, the fetch command might fail with
+                # "fatal: error in object: unshallow <SHA1>". In this case, remove
+                # redundant packs and retry.
+                git repack -d
+                eval $fetch_cmd
+            fi
+        fi
+        version=`git $verdir describe --tags --match "$vermatch" | sed "$versed"`
+    fi
+}
+
+# Some variables and settings used throughout the script
+version=
+set_version
+
+[ -e ".version_${version}" ] || echo -n "1" > ".version_${version}"
+revision=`cat ".version_${version}"`
+
+# Don't rebuild if no commit (previous build with same version exist)
+if [ $revision -gt 1 -a -z "$FORCE" ]; then
+    echo "Package version $version-$revision was already built."
+    echo "Use FORCE=1 to force rebuild the same version."
+    exit 0
+fi
+
+# Set debian package architecture.
+set_debarch() {
+    case "$target" in
+	aarch64*|arm64*)
+		debarch=arm64 ;;
+	x86_64*)
+		debarch=amd64 ;;
+    host)
+		debarch=$(dpkg-architecture -qDEB_HOST_ARCH) ;;
+    esac
+}
+debarch=
+set_debarch
+
+# Set distrib codename
+set_distrib() {
+    id=`lsb_release -s -i`
+    case "$id" in
+    Debian|Ubuntu)
+        distrib=`lsb_release -s -c`
+        ;;
+    esac
+}
+distrib=unstable
+set_distrib
+
+# Zap previous debian directory.
+[ -e debian ] && rm -rf debian
+mkdir -p debian/source
+
+echo 13 > debian/compat
+echo "1.0" > debian/source/format
+
+# Generate a simple changelog template
+if [ -z "$name" ]; then
+name="Romuald Després <romuald.despres@qorvo.com>"
+fi
+env DEBEMAIL="$name" dch --create \
+    --distribution $distrib \
+    --package $packagename \
+    -v $version-$revision \
+    "Updated to version $version"
+
+# Generate copyright file
+echo "$copyright" > debian/copyright
+# Generate a control file
+echo "$control" | sed "s/@packagename@/$packagename/g;s/@name@/$name/g" > debian/control
+# Generate rule file
+echo "$rules" | sed "s/@packagename@/$packagename/g;s/@name@/$name/g" > debian/rules
+chmod +x debian/rules
+
+# Build package
+dpkg-buildpackage -rfakeroot -a$debarch -b -nc -uc --hook-done="$done"
+
+# upgrade revision for next build (if FORCED)
+echo -n "$(( $revision + 1 ))" > ".version_${version}"
+
+exit 0

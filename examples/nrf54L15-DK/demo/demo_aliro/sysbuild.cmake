@@ -22,7 +22,7 @@ if("uwb_qm35_dfu" IN_LIST SNIPPET)
     set(ext_fw_version "${QM35_IMAGE_VERSION}")
   else()
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
-    set(version_mapping_script "${CMAKE_CURRENT_LIST_DIR}/../../../../component/aliro/runtime/aliro/uwb/qm35_impl/scripts/map_qm35_version.py")
+    set(version_mapping_script "${CMAKE_CURRENT_LIST_DIR}/../../../../component/thirdparty/aliro/subsys/aliro/uwb/qm35_impl/scripts/map_qm35_version.py")
     execute_process(COMMAND "${Python3_EXECUTABLE}" "${version_mapping_script}" "${ext_fw}" OUTPUT_VARIABLE ext_fw_version OUTPUT_STRIP_TRAILING_WHITESPACE)
   endif()
 

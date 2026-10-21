@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+
+# Parameters for uci-bridge.service
+SERIAL_PORT=/dev/ttyS0
+LOG_LEVEL=4
+EXTRA_OPTS=

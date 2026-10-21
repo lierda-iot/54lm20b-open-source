@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024 Qorvo, Inc.
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+
+description: |
+  HSSPI Driver
+
+  Example definition in devicetree:
+
+      hsspi0: hsspi@102000 {
+        compatible = "qorvo-hsspi";
+        label = "SPI_0";
+        status = "okay";
+        spi-driver = < &spi1 >;
+        ss-irq-gpios = < &gpio1 0x1 0x0 >;
+        reset-gpios = < &gpio1 0x2 0x1 >;
+        pm-gpios = <&gpio1 3 GPIO_ACTIVE_LOW>;
+        pm-delay-us = <2000>;
+      };
+
+compatible: "qorvo,hsspi"
+
+include: spi-device.yaml
+
+properties:
+  ss-irq-gpios:
+    type: phandle-array
+    required: true
+
+  reset-gpios:
+    type: phandle-array
+    required: true
+
+  exton-gpios:
+    type: phandle-array
+    required: false
+
+  pm-gpios:
+    type: phandle-array
+    required: false
+    description: |
+      This property can be used to specify the gpio that drives the regulator
+      that powers the uwb device.
+
+  pm-delay-us:
+    type: int
+    required: false
+    description: |
+      This property can be used to specify the delay (in microseconds) needed
+      by the regulator that powers the uwb device, to stabilize its output
+      voltage.

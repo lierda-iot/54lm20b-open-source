@@ -1,0 +1,74 @@
+#!/bin/bash
+# Simple script to generate a deb package.
+# Depend on tools/builddeb
+
+# Use first parameter as target. Default to host if unset.
+target=${1:-host}
+packagename=qorvo-cherry
+if [ -z "$PKGDEST" ]; then
+    PKGDEST=`realpath ../$target`
+fi
+
+IFS='' read -d '' copyright <<EOF
+SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+SPDX-License-Identifier: LicenseRef-Qorvo-SDK-1
+EOF
+
+IFS='' read -d '' control <<EOF
+Source: @packagename@
+Section: base
+Priority: optional
+Maintainer: @name@
+Standards-Version: 3.6.1
+
+Package: @packagename@
+Architecture: any
+Depends: \${shlibs:Depends}, ${misc:Depends}
+Description: The Qorvo Cherry utilities and examples.
+
+Package: @packagename@-bridge
+Architecture: any
+Depends: \${shlibs:Depends}, ${misc:Depends}
+Recommends: socat
+Description: The Qorvo Cherry UCI bridge.
+
+Package: @packagename@-aliro
+Architecture: any
+Depends: \${shlibs:Depends}, ${misc:Depends}
+Description: The Qorvo Cherry Aliro applications.
+
+Package: @packagename@-rtls
+Architecture: any
+Depends: \${shlibs:Depends}, ${misc:Depends}
+Description: The Qorvo Cherry RTLS applications.
+EOF
+
+IFS='' read -d '' rules <<EOF
+#!/usr/bin/make -f
+
+override_dh_clean:
+	;
+
+override_dh_auto_configure:
+	\$(MAKE) -f Recipes $target.cmake CHROOT= INSTALL_DIR=/usr
+
+override_dh_auto_build:
+	\$(MAKE) -f Recipes $target.all CHROOT=
+
+override_dh_auto_install:
+	\$(MAKE) -f Recipes $target.install CHROOT= DESTDIR=\$(PWD)/debian/@packagename@
+	mkdir -p \$(PWD)/debian/@packagename@-bridge/usr/bin
+	mv \$(PWD)/debian/@packagename@/usr/bin/uci-* \$(PWD)/debian/@packagename@-bridge/usr/bin/
+	mv \$(PWD)/debian/@packagename@/etc \$(PWD)/debian/@packagename@-bridge/
+	mv \$(PWD)/debian/@packagename@/lib \$(PWD)/debian/@packagename@-bridge/
+	mkdir -p \$(PWD)/debian/@packagename@-aliro/usr/bin
+	mv \$(PWD)/debian/@packagename@/usr/bin/cherry-aliro-* \$(PWD)/debian/@packagename@-aliro/usr/bin/
+	mv \$(PWD)/debian/@packagename@/usr/bin/aliro-* \$(PWD)/debian/@packagename@-aliro/usr/bin/
+	mkdir -p \$(PWD)/debian/@packagename@-rtls/usr/bin
+	mv \$(PWD)/debian/@packagename@/usr/bin/cherry-rtls-* \$(PWD)/debian/@packagename@-rtls/usr/bin/
+
+%:
+	dh \$@
+EOF
+
+source tools/builddeb

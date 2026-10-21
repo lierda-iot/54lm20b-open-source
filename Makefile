@@ -25,7 +25,8 @@ sqspi:
 	./examples/nrf54LM20B/demo/sqspi/build.sh
 
 test:
-	python3 component/aliro/tests/run_host_test.py
+	python3 component/thirdparty/aliro/opensdk/tests/check_source_layout.py
+	python3 component/thirdparty/aliro/opensdk/tests/run_host_test.py
 	python3 component/driver/lcd/tests/run_host_test.py
 
 help:

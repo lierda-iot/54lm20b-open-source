@@ -1,0 +1,2 @@
+lcov_branch_coverage = 1
+lcov_excl_br_line = WARN_RETURN|switch

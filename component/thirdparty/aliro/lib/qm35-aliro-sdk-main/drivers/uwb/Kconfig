@@ -1,0 +1,4 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024 Qorvo, Inc.
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+
+rsource "qm357xx/Kconfig"

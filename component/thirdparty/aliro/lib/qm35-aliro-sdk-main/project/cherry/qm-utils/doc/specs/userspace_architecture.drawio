@@ -1,0 +1,189 @@
+<mxfile host="Electron" modified="2024-07-17T16:06:09.302Z" agent="5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/19.0.3 Chrome/102.0.5005.63 Electron/19.0.3 Safari/537.36" etag="hemX1bhHllO9lESxH75a" compressed="false" version="19.0.3" type="device" pages="2">
+  <diagram id="ipZJ0kt3RNy2WbSWdwwj" name="Page-1">
+    <mxGraphModel dx="980" dy="576" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-1" value="sysfs" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="340" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=13;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="EmZmOaAaL2loC-XvOPoo-2" target="EmZmOaAaL2loC-XvOPoo-10" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="370" />
+              <mxPoint x="540" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-21" value="UCI" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;" parent="EmZmOaAaL2loC-XvOPoo-16" vertex="1" connectable="0">
+          <mxGeometry x="0.8091" y="2" relative="1" as="geometry">
+            <mxPoint x="10" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-2" value="char dev" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="320" y="340" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-3" value="module logs/coredump" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="400" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-4" value="module &lt;br&gt;uci_char_dev" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="320" y="400" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-5" value="libqmutils multichannel impl.&lt;br&gt;(qtrace, coredump, reset, fwupdate)" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="200" y="240" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-6" value="qm35_daemon" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="140" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-8" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;" parent="1" source="EmZmOaAaL2loC-XvOPoo-2" target="EmZmOaAaL2loC-XvOPoo-5" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="240" y="340" as="sourcePoint" />
+            <mxPoint x="290" y="290" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-10" value="hal" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="240" y="140" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-11" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;" parent="1" source="EmZmOaAaL2loC-XvOPoo-5" target="EmZmOaAaL2loC-XvOPoo-10" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="240" y="270" as="sourcePoint" />
+            <mxPoint x="290" y="220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-12" value="qm35_cli" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="40" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-13" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;" parent="1" source="EmZmOaAaL2loC-XvOPoo-6" target="EmZmOaAaL2loC-XvOPoo-12" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="230" y="140" as="sourcePoint" />
+            <mxPoint x="280" y="90" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-18" value="qm-flashing&lt;br style=&quot;font-size: 12px;&quot;&gt;through chardev" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="400" y="240" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-19" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;fontSize=13;entryX=0.563;entryY=1.013;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" target="EmZmOaAaL2loC-XvOPoo-18" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="460" y="340" as="sourcePoint" />
+            <mxPoint x="510" y="290" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-20" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;fontSize=13;entryX=0.75;entryY=1;entryDx=0;entryDy=0;exitX=0.417;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;" parent="1" source="EmZmOaAaL2loC-XvOPoo-18" target="EmZmOaAaL2loC-XvOPoo-10" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="380" y="260" as="sourcePoint" />
+            <mxPoint x="430" y="210" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-22" value="libqtrace" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="40" y="240" width="80" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-23" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;fontSize=13;" parent="1" source="EmZmOaAaL2loC-XvOPoo-22" target="EmZmOaAaL2loC-XvOPoo-6" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="280" y="240" as="sourcePoint" />
+            <mxPoint x="330" y="190" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-26" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;fontSize=12;" parent="1" source="EmZmOaAaL2loC-XvOPoo-1" target="EmZmOaAaL2loC-XvOPoo-6" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="290" y="310" as="sourcePoint" />
+            <mxPoint x="340" y="260" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="140" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-27" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;fontSize=12;" parent="1" source="EmZmOaAaL2loC-XvOPoo-5" target="EmZmOaAaL2loC-XvOPoo-6" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="290" y="310" as="sourcePoint" />
+            <mxPoint x="340" y="260" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-28" value="module qm35_apis&lt;br&gt;bypass api" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="220" y="460" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-30" value="module qm35_apis&lt;br&gt;transport api" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="520" width="440" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-31" value="" style="endArrow=classic;startArrow=classic;html=1;rounded=0;fontSize=12;exitX=0.25;exitY=0;exitDx=0;exitDy=0;" parent="1" source="EmZmOaAaL2loC-XvOPoo-30" target="EmZmOaAaL2loC-XvOPoo-3" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="280" y="490" as="sourcePoint" />
+            <mxPoint x="330" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EmZmOaAaL2loC-XvOPoo-32" value="module qm35_spi&lt;br&gt;transport implem" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="580" width="440" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="_i82T1M78fb5jkNgZ9IX-2" value="" style="endArrow=none;dashed=1;html=1;dashPattern=1 3;strokeWidth=2;rounded=0;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="40" y="320" as="sourcePoint" />
+            <mxPoint x="480" y="320" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="MGsS7iSmF2Wj9DfpvCab" name="Page-2">
+    <mxGraphModel dx="980" dy="576" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;startFill=1;" edge="1" parent="1" source="ztsDTDTXWLg4AHYoWJgd-7" target="ztsDTDTXWLg4AHYoWJgd-21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="260" y="170" />
+              <mxPoint x="260" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-7" value="libqmutils bypass impl.&lt;br&gt;(qtrace, coredump, reset)" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="160" y="100" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;startFill=1;" edge="1" parent="1" source="ztsDTDTXWLg4AHYoWJgd-30" target="ztsDTDTXWLg4AHYoWJgd-21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="190" />
+              <mxPoint x="420" y="190" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-28" value="UCI" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="ztsDTDTXWLg4AHYoWJgd-27">
+          <mxGeometry x="-0.2248" y="1" relative="1" as="geometry">
+            <mxPoint x="9" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=classic;startFill=1;" edge="1" parent="1" source="ztsDTDTXWLg4AHYoWJgd-12" target="ztsDTDTXWLg4AHYoWJgd-32">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="70" />
+              <mxPoint x="20" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-12" value="embedded Zephyr application" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="440" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-17" value="libqtrace" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-21" value="QM35 driver&lt;br&gt;bypass api" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="160" y="200" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-22" value="QM35 driver&lt;br&gt;transport api" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="160" y="260" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-24" value="Zephyr transport implementation" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="160" y="320" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-30" value="cherry" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="100" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-31" value="QM35 driver&lt;br&gt;core api" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="200" width="120" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ztsDTDTXWLg4AHYoWJgd-32" value="Zephyr QM driver&amp;nbsp;&lt;br&gt;adaptation" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="320" width="120" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -55,4 +55,4 @@ NCS由west管理，不将其庞大源码和内部Git数据重复提交到本仓�
 `make aliro PRISTINE=always` 清理后全量编译。独立应用位于
 `examples/nrf54L15-DK/demo/demo_aliro/`，使用 sysbuild。
 用法、依赖和多镜像烧录见 [Aliro README](examples/nrf54L15-DK/demo/demo_aliro/README.md)，
-组件边界见 [Aliro 来源说明](component/aliro/SOURCE.md)。
+组件边界见 [Aliro 来源说明](component/thirdparty/aliro/opensdk/SOURCE.md)。

@@ -1,0 +1,191 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
+# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
+
+version: 1
+config:
+  # Global settings
+  xtal_trim: 40
+  wifi_coex_mode: DISABLED
+  ch5:
+    wifi_coex_enabled: false
+    pll_locking_code: 1
+  ch9:
+    wifi_coex_enabled: false
+    pll_locking_code: 1
+  alternate_pulse_shape: NONE
+
+  # ANT0 = TX_ANT1
+  ant0:
+    transceiver: TX
+    port: 2
+    ext_sw_cfg: 0
+    lna: true
+    ch5:
+      ref_frame0:
+        tx_power_index: [ 32, 32, 32, 32 ]
+      ant_delay: 16410
+    ch9:
+      ref_frame0:
+        tx_power_index: [ 48, 48, 48, 48 ]
+      ant_delay: 16400
+
+  # ANT1 = RXB_ANT2
+  ant1 :
+    transceiver: RXB
+    port : 2
+    ext_sw_cfg: 0
+    lna : true
+    ch5:
+      ant_delay: 16410
+    ch9:
+      ant_delay: 16400
+
+  # ANT2 = RXA_ANT3
+  ant2 :
+    transceiver: RXA
+    port : 3
+    ext_sw_cfg: 0
+    lna : true
+    ch5:
+      ant_delay: 16410
+    ch9:
+      ant_delay: 16400
+
+  # ANT3 = RXA_ANT4
+  ant3 :
+    transceiver: RXA
+    port : 4
+    ext_sw_cfg: 0
+    lna : true
+    ch5:
+      ant_delay: 16410
+    ch9:
+      ant_delay: 16400
+
+  # Debug settings
+  debug:
+    tx_power: 4278124286 # 0xFEFEFEFE
+    pa_enabled: false
+
+  # ANT_PAIR0 - Horizontal pair ANT2-ANT1
+  ant_pair0 :
+    axis : x
+    ant_paths : [ 2, 1 ]
+    ch5:
+      pdoa:
+        offset: 0
+        lut_id: 0
+    ch9:
+      pdoa:
+        offset: 0
+        lut_id: 1
+
+  # ANT_PAIR1 - Vertical pair ANT3-ANT1
+  ant_pair1 :
+    axis : y
+    ant_paths : [ 3, 1 ]
+    ch5:
+      pdoa:
+        offset: 0
+        lut_id: 0
+    ch9:
+      pdoa:
+        offset: 0
+        lut_id: 1
+
+  # ANT_PAIR2 - Diagonal pair ANT3-ANT2
+  ant_pair2 :
+    axis : z
+    ant_paths : [ 3, 2 ]
+    ch5:
+      pdoa:
+        offset: 0
+        lut_id: 0
+    ch9:
+      pdoa:
+        offset: 0
+        lut_id: 1
+
+  # ANT_SET1 - Main configuration for 360 degree AoA
+  ant_set1:
+    tx_ant_paths: [ 0, -1 ]
+    nb_rx_ants: 3
+    rx_ants_are_pairs: true
+    rx_ants: [ 0, 1, 2 ]
+    tx_power_control:
+      frame : 1
+      post_tx : 1
+      rfu : 0
+      debug : 0
+
+  # PDOA_LUT0 Channel 5
+  pdoa_lut0:
+    data: [
+     [ -5115, -3216 ], # original: -2.496476, -1.570796
+     [ -5160, -3002 ], # original: -2.520544, -1.466077
+     [ -5141, -2788 ], # original: -2.500504, -1.361357
+     [ -5008, -2573 ], # original: -2.417688, -1.256637
+     [ -4787, -2359 ], # original: -2.289830, -1.151917
+     [ -4519, -2144 ], # original: -2.107628, -1.047198
+     [ -4325, -1930 ], # original: -1.915842, -0.942478
+     [ -3942, -1715 ], # original: -1.733579, -0.837758
+     [ -3686, -1501 ], # original: -1.561988, -0.733038
+     [ -3431, -1286 ], # original: -1.386116, -0.628319
+     [ -3175, -1072 ], # original: -1.209755, -0.523599
+     [ -2887, -857 ], # original: -1.016585, -0.418879
+     [ -2432, -643 ], # original: -0.806069, -0.314159
+     [ -1860, -428 ], # original: -0.564691, -0.209440
+     [ -1224, -214 ], # original: -0.295829, -0.104720
+     [ 0, 0 ], # original: 0.000000, 0.000000
+     [ 589, 214 ], # original: 0.286931, 0.104720
+     [ 1219, 428 ], # original: 0.593018, 0.209440
+     [ 1841, 643 ], # original: 0.896942, 0.314159
+     [ 2439, 857 ], # original: 1.185644, 0.418879
+     [ 3011, 1072 ], # original: 1.450332, 0.523599
+     [ 3383, 1286 ], # original: 1.649755, 0.628319
+     [ 3664, 1501 ], # original: 1.784926, 0.733038
+     [ 3800, 1715 ], # original: 1.857456, 0.837758
+     [ 3828, 1930 ], # original: 1.877550, 0.942478
+     [ 3820, 2144 ], # original: 1.872391, 1.047198
+     [ 3859, 2359 ], # original: 1.902414, 1.151917
+     [ 4032, 2573 ], # original: 1.964032, 1.256637
+     [ 4226, 2788 ], # original: 2.074064, 1.361357
+     [ 4502, 3002 ], # original: 2.225441, 1.466077
+     [ 4861, 3216 ], # original: 2.393872, 1.570796
+    ]
+
+  # PDOA_LUT1 Channel 9
+  pdoa_lut1:
+    data: [
+     [ -6404, -3216 ], # original: -3.135213, -1.570796
+     [ -6252, -3002 ], # original: -3.069086, -1.466077
+     [ -6158, -2788 ], # original: -2.964733, -1.361357
+     [ -6013, -2573 ], # original: -2.823520, -1.256637
+     [ -5836, -2359 ], # original: -2.653307, -1.151917
+     [ -5632, -2144 ], # original: -2.468820, -1.047198
+     [ -5413, -1930 ], # original: -2.278769, -0.942478
+     [ -5179, -1715 ], # original: -2.092377, -0.837758
+     [ -4936, -1501 ], # original: -1.898693, -0.733038
+     [ -4678, -1286 ], # original: -1.700335, -0.628319
+     [ -4404, -1072 ], # original: -1.492313, -0.523599
+     [ -4217, -857 ], # original: -1.255545, -0.418879
+     [ -3813, -643 ], # original: -0.982438, -0.314159
+     [ -3343, -428 ], # original: -0.673336, -0.209440
+     [ -2796, -214 ], # original: -0.347133, -0.104720
+     [ 0, 0 ], # original: 0.000000, 0.000000
+     [ 662, 214 ], # original: 0.321383, 0.104720
+     [ 1287, 428 ], # original: 0.625997, 0.209440
+     [ 1871, 643 ], # original: 0.910970, 0.314159
+     [ 2430, 857 ], # original: 1.183374, 0.418879
+     [ 2971, 1072 ], # original: 1.441669, 0.523599
+     [ 3433, 1286 ], # original: 1.674572, 0.628319
+     [ 3894, 1501 ], # original: 1.897394, 0.733038
+     [ 4316, 1715 ], # original: 2.113799, 0.837758
+     [ 4754, 1930 ], # original: 2.316167, 0.942478
+     [ 5127, 2144 ], # original: 2.499193, 1.047198
+     [ 5462, 2359 ], # original: 2.666819, 1.151917
+     [ 5770, 2573 ], # original: 2.815830, 1.256637
+     [ 6080, 2788 ], # original: 2.964775, 1.361357
+     [ 6252, 3002 ], # original: 3.083037, 1.466077
+     [ 6655, 3216 ], # original: 3.168720, 1.570796
+    ]

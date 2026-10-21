@@ -1,6 +1,6 @@
 # nRF54L / Zephyr OpenSDK目录与分层方案
 
-> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
+> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`；根目录 UI 电脑端测试已移除。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
 
 
 日期：2026-10-15。
@@ -14,7 +14,7 @@
 
 **当前进度：工程已迁入统一仓库，并完成首轮组件归位、唯一入口拆分和LVGL适配分离；CMake/Kconfig已接入组件，两种构建模式均验证通过。第2节是目标骨架，当前实施边界及文件位置以第11节和根目录组件迁移记录为准。NCS及工具链仍使用外部安装。**
 
-## 当前 dzbj 目录（2026-10-20）
+## 当前 dzbj 目录（2026-10-21）
 
 ```text
 examples/nrf54LM20B/demo/
@@ -27,16 +27,19 @@ examples/nrf54LM20B/demo/
 │   │   └── ui/              # 当前页面及保留的旧 GUI
 │   ├── assets/              # 图片和字体
 │   ├── boards/              # DK 设备树
-│   ├── docs/                # 调试文档和历史资料
-│   └── project_memory.md
+│   ├── docs/demo_dzbj.md     # 例程功能、配置、接线和使用说明
+│   └── project_memory.md    # 问题、解决方式和待验证项
 └── sqspi/                   # 独立底层硬件测试
     ├── CMakeLists.txt、Kconfig、prj.conf
     ├── build.sh、download.sh
-    ├── src/、inc/、boards/
-    └── README.md
+    ├── src/、boards/
+    └── doc/demo_sqspi.md
 
+docs/
+├── OPENSDK_FRAMEWORK.md     # SDK 架构方案
+├── PORTING_DETAIL.md        # Cat.1 显示/触摸移植历史方案
+└── history/dzbj/            # 原 SPI Flash 样例与无关板卡资料
 component/driver/lcd/tests/  # LCD 公共接口/传输验证
-tests/dzbj/trial_ui/         # UI 电脑端验证
 ```
 
 以下保留此前的整体框架规划和迁移历史，涉及 dzbj 的旧 app/driver/demo/tests 布局时，以上当前目录及 README.rst 为准。
@@ -126,7 +129,7 @@ open_sdk/
 | `component/kernel/core/` | `sdk.c`管理初始化顺序、错误汇总及组件能力；`main.c`作为唯一Zephyr入口，初始化SDK并调用选中的用户入口 |
 | `component/kernel/include/` | SDK内部公共声明，例如内部组件状态；不作为应用公开API目录 |
 | `component/kernel/port/zephyr/` | `sdk_os.c`、`sdk_log.c`，将SDK所需的延时、单调时钟、同步及日志映射到Zephyr |
-| `component/driver/lcd/inc/`、`src/` | 公共驱动传输头 `liot_lcdDev.h` 与各屏源文件；GC9B72 通过设备操作表导出，见 [LCD 接口](../../../../../docs/LCD_DEVICE_API.md) |
+| `component/driver/lcd/inc/`、`src/` | 公共驱动传输头 `liot_lcdDev.h` 与各屏源文件；GC9B72 通过设备操作表导出，见 [LCD 接口](LCD_DEVICE_API.md) |
 | `component/kernel/lierda_api/liot_time/` | 已实现 watch_clock.c/.h，保留 watch_clock_set/get 接口和 UI 线程使用限制 |
 | `component/kernel/lierda_api/liot_lcd/` | 已实现 `liot_lcd.h/.c` 公共契约和分发；替代早期规划中的 sdk_display 接口 |
 | `component/kernel/port/zephyr/liot_lcd_port.c` | 已实现 LCD 的 MSPI、GPIO、PWM、PM 和 64MHz 后端 |
@@ -259,7 +262,7 @@ NCS / Zephyr API、设备树与Nordic驱动
 
 本轮实际使用CMake/Kconfig接入组件，根Makefile只提供构建和测试命令；未复制Cat.1构建系统。LVGL类型已从显示/触摸驱动移除，但Zephyr总线适配、SDK统一服务及初始化状态管理仍待后续实施。
 
-较早章节中的“保留原布局”“尚未拆分”为当时状态；当前实际位置和验收结果以[组件迁移记录](../../../../../docs/COMPONENT_MIGRATION.md)为准。
+较早章节中的“保留原布局”“尚未拆分”为当时状态；当前实际位置和验收结果以[组件迁移记录](COMPONENT_MIGRATION.md)为准。
 
 ## 12. 硬件目录归档（2026-10-17）
 

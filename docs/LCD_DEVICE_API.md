@@ -20,8 +20,8 @@ component/
 
 examples/nrf54LM20B/demo/
 ├── lcd/
-│   ├── lcd_board.h                      # LCD 例程画布尺寸和句柄
-│   └── lcd_board.c                      # LCD 例程设备选择和初始化配置
+│   ├── src/lcd_board.h                      # LCD 例程画布尺寸和句柄
+│   └── src/lcd_board.c                      # LCD 例程设备选择和初始化配置
 └── dzbj/
     ├── src/lcd_board.h                  # 手表应用画布尺寸和句柄
     └── src/lcd_board.c                  # 手表应用设备选择和初始化配置
@@ -62,7 +62,7 @@ int display_image(const uint16_t *pixels)
 
 也可使用 `lcd = liot_lcd_init(&cfg)`，失败返回 NULL；`liot_lcd_init_ex()` 返回具体负 errno，成功时写出句柄。配置在初始化时复制，局部配置变量无需长期保留；设备对象须为静态生命周期。
 
-屏幕选择和初始化配置放在各自应用内：手表使用 `demo/dzbj/src/lcd_board.c`，独立 LCD 例程使用 `demo/lcd/lcd_board.c`。两者各自声明 `LIOT_ADD_DISPLAY`、设置 `cfg.lcdDev` 和速率等参数，分别使用本应用的 `board_lcd` 句柄；不再通过 common 目录共享配置。画布固定为当前应用的 360×360；板级初始化检查设备报告尺寸是否匹配。LVGL 从 `liot_lcd_get_info()` 读取显示尺寸。
+屏幕选择和初始化配置放在各自应用内：手表使用 `demo/dzbj/src/lcd_board.c`，独立 LCD 例程使用 `demo/lcd/src/lcd_board.c`。两者各自声明 `LIOT_ADD_DISPLAY`、设置 `cfg.lcdDev` 和速率等参数，分别使用本应用的 `board_lcd` 句柄；不再通过 common 目录共享配置。画布固定为当前应用的 360×360；板级初始化检查设备报告尺寸是否匹配。LVGL 从 `liot_lcd_get_info()` 读取显示尺寸。
 
 ## 两个方向的调用链
 
@@ -128,12 +128,11 @@ liot_lcd_write(handle, 区域, 像素)
 
 ```bash
 python3 component/driver/lcd/tests/run_host_test.py
-python3 tests/dzbj/trial_ui/run_host_test.py
 ./examples/nrf54LM20B/demo/lcd/build.sh
 ./examples/nrf54LM20B/demo/dzbj/build.sh
 ```
 
-独立目录中的主机测试覆盖两个不同设备表的选择和分发、配置复制、初始化失败、无效句柄/区域、可选操作、亮度失败、锁与 PM 平衡、32/64MHz 频率选择、RGB565 连续/带行跨度/交换字节及 LVGL UI 回归。独立 LCD 例程的电脑端测试已移除，动画与 FPS 使用开发板例程验证。主机测试和编译不替代实际硬件显示及 64MHz 波形验证。
+独立目录中的主机测试覆盖两个不同设备表的选择和分发、配置复制、初始化失败、无效句柄/区域、可选操作、亮度失败、锁与 PM 平衡、32/64MHz 频率选择、RGB565 连续/带行跨度/交换字节。独立 LCD 例程的电脑端测试已移除，动画与 FPS 使用开发板例程验证。主机测试和编译不替代实际硬件显示及 64MHz 波形验证。
 
 本次目标构建通过（nRF54LM20B / NCS 3.4.0）：
 

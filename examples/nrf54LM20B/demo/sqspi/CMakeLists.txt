@@ -3,6 +3,6 @@ get_filename_component(OPENSDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." AB
 include("${OPENSDK_ROOT}/rules/ncs_kconfig_cache.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(demo_sqspi)
-target_include_directories(app PRIVATE inc)
+target_include_directories(app PRIVATE src)
 target_sources(app PRIVATE src/user_main.c src/sqspi_test.c
     "${OPENSDK_ROOT}/component/kernel/core/main.c")

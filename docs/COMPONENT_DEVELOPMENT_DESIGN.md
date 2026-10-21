@@ -1,6 +1,6 @@
 # OpenSDK组件开发设计
 
-> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
+> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`；根目录 UI 电脑端测试已移除。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
 
 
 日期：2026-10-16。状态：分阶段实施中；已完成的目录、入口及LVGL拆分见[组件迁移记录](COMPONENT_MIGRATION.md)。
@@ -255,4 +255,4 @@ LVGL由单一UI线程管理。图形适配的同步flush在传输结束后调用
 | `components/thirdparty/lvgl/Makefile` | LVGL版本、源码选择和移植文件排除 |
 | `components/ota/Makefile`、`secboot/Makefile`、`presetfile/Makefile`、`tts/Makefile` | 产物打包与平台耦合 |
 
-既有目录规划见[OPENSDK_FRAMEWORK.md](../examples/nrf54LM20B/demo/dzbj/docs/OPENSDK_FRAMEWORK.md)，当前构建入口见[项目README](../examples/nrf54LM20B/demo/dzbj/README.rst)。本文补充组件内部开发契约和实施顺序；未来实施改变目录时，两份文档同步更新。
+既有目录规划见[OPENSDK_FRAMEWORK.md](OPENSDK_FRAMEWORK.md)，当前构建入口见[项目README](../examples/nrf54LM20B/demo/dzbj/docs/demo_dzbj.md)。本文补充组件内部开发契约和实施顺序；未来实施改变目录时，两份文档同步更新。

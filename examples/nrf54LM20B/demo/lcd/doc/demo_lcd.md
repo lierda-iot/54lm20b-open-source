@@ -243,10 +243,10 @@ BUILD_DIR=../../../../gccout/demo_lcd/v3.4.0/benchmark ./download.sh
 
 ## 文件与依赖
 
-- `demo_lcd.c`：独立用户入口、测试场景和统计。
-- `lcd_animation.c/.h`：小球绘制、背景恢复、帧时间调度和实际帧率报告；复用已有全屏缓冲，不额外分配第二张全屏图片。
-- `lcd_video_bench.c/.h`：连续变化的全屏图像、生成/传输分离计时及整帧吞吐率报告。
-- `user_main.h`：提供唯一共享Zephyr入口需要的用户入口声明。
+- `src/demo_lcd.c`：独立用户入口、测试场景和统计。
+- `src/lcd_animation.c/.h`：小球绘制、背景恢复、帧时间调度和实际帧率报告；复用已有全屏缓冲，不额外分配第二张全屏图片。
+- `src/lcd_video_bench.c/.h`：连续变化的全屏图像、生成/传输分离计时及整帧吞吐率报告。
+- `src/user_main.h`：提供唯一共享Zephyr入口需要的用户入口声明。
 - `CMakeLists.txt`、`Kconfig`、`prj.conf`：只接入显示驱动和测速参数，保留轻量配置。
 - `boards/*.overlay`：复用同级`dzbj`中已验证的LCD接线，并关闭I2C22；硬件接线来源保持一致。
 - `build.sh`、`download.sh`：指定本例程源码和产物路径，复用同级工程的环境配置及烧录实现。共享入口新增可选`APP_SOURCE_DIR`，原手表工程的默认路径与行为不变。
@@ -268,3 +268,24 @@ NCS 3.4.0、`nrf54lm20dk/nrf54lm20b/cpuapp`默认120次写入/秒局部刷新版
 2026-10-20：画面调整为柔和的平滑渐变，主机检查空间相邻像素、相邻帧、相位循环及序号溢出边界的连续性；所测相邻像素和边界帧的 RGB565 各颜色通道变化最多一个量化等级。画面生成算法变化会影响 `render_avg/e2e_fps`，对比传输能力仍以 `tx_fps` 为准。
 
 同日增加屏幕实测 FPS 标签，测试验证标签随实际传输耗时更新、预热不计数且无额外写屏；目标编译通过，Flash 70448 字节、RAM 306776 字节。尚未烧录验证。
+
+## 源码目录（2026-10-21）
+
+例程所有 .c/.h 集中在 src，同功能声明与实现放在一起，根目录只保留构建配置和脚本：
+
+```text
+lcd/
+├── src/
+│   ├── demo_lcd.c          # 用户入口及基础测速
+│   ├── user_main.h
+│   ├── lcd_board.c/.h      # 设备选择和初始化配置
+│   ├── lcd_animation.c/.h  # 小球动画
+│   ├── lcd_video_bench.c/.h # 全屏图像和传输测试
+│   └── lcd_fps_overlay.h   # FPS 字体和绘制辅助
+├── boards/
+├── doc/demo_lcd.md
+├── CMakeLists.txt、Kconfig、prj.conf
+└── build.sh、download.sh
+```
+
+构建命令及产物目录不变，CMake 从 src 编译应用源码并提供该目录的头文件搜索路径。

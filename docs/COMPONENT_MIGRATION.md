@@ -1,6 +1,6 @@
 # 首轮组件归位与构建验证
 
-> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
+> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`；根目录 UI 电脑端测试已移除。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
 
 
 日期：2026-10-16。范围：OpenSDK中的demo_dzbj；外部对照备份未修改。
@@ -28,7 +28,7 @@
 ```bash
 make build   # 默认手表应用
 make sqspi   # 独立sQSPI测试
-make test    # 现有主机显示/UI回归
+make test    # Aliro 和显示 API 主机回归
 ```
 
 `component/Kconfig`的OPENSDK_*内部开关根据已有APP_*模式推导，项目Kconfig通过rsource接入。未增加第二套引脚配置，原overlay和工作频率保持不变。
@@ -87,10 +87,14 @@ CMake及脚本查找根目录的相对路径调整为上溯三级，Kconfig接�
 
 ## dzbj 单一例程整理（2026-10-20）
 
-当前目录以 [dzbj README](../examples/nrf54LM20B/demo/dzbj/README.rst) 为准。应用展开为 src/inc，LVGL 适配进入 src/lvgl_port，页面进入 src/ui，资源进入 assets；底层 sQSPI 测试独立到同级 sqspi。LCD 电脑端验证位于 component/driver/lcd/tests，UI 验证位于 tests/dzbj/trial_ui。旧的 SPI Flash 样例配置与无关板卡资料归档至 docs/history。
+当前目录以 [dzbj README](../examples/nrf54LM20B/demo/dzbj/docs/demo_dzbj.md) 为准。应用展开为 src/inc，LVGL 适配进入 src/lvgl_port，页面进入 src/ui，资源进入 assets；底层 sQSPI 测试独立到同级 sqspi。LCD 电脑端验证位于 component/driver/lcd/tests；UI 电脑端测试已移除。旧的 SPI Flash 样例配置与无关板卡资料归档至仓库 docs/history/dzbj。
 
 手表的默认构建和输出保持不变；`make sqspi` 使用独立源码及 gccout/demo_sqspi/v3.4.0/build 输出。历史输出不自动迁移。dzbj/download.sh --sqspi 兼容转发至独立例程。
 
 ## 公共时间接口归并（2026-10-20）
 
 watch_clock.c/.h 已迁至 component/kernel/lierda_api/liot_time，应用使用 watch_clock.h。删除空的 opensdk_api 目录，更新 CMake 和 UI 回归路径。保留 watch_clock_set/get 和原有走时行为，不增加包装层；CONFIG_OPENSDK_TIME 仍控制是否编译时间组件。
+
+## 文档归位（2026-10-21）
+
+OpenSDK 框架方案移至 [OPENSDK_FRAMEWORK.md](OPENSDK_FRAMEWORK.md)，早期 Cat.1 显示/触摸移植方案移至 [PORTING_DETAIL.md](PORTING_DETAIL.md)。原 SPI Flash 样例及无关板卡资料移至根 docs/history/dzbj，仅作历史查阅。dzbj/docs/demo_dzbj.md 汇总例程操作和接线，project_memory.md 汇总问题及解决方式。

@@ -1,9 +1,9 @@
 # sQSPI 独立硬件测试
 
 本例程从 dzbj 中拆出，独立使用 sQSPI 外设，不启动 LVGL、触摸或手表页面。
-源码为 `src/user_main.c`、`src/sqspi_test.c`，头文件位于 `inc/`。
+源码为 `src/user_main.c`、`src/sqspi_test.c`，头文件与对应源码一起位于 `src/`。
 
-在本目录运行：
+在例程根目录 `examples/nrf54LM20B/demo/sqspi/` 运行：
 
 ```bash
 ./build.sh
@@ -17,3 +17,18 @@
 本例程直接调用 Zephyr MSPI，不执行 GC9B72 初始化或 LCD 驱动中的 64MHz 硬件补偿；测试 LCD 64MHz 请使用同级 `lcd` 例程。
 
 接线见 `boards/` 的 DK overlay。烧录本程序会替换手表固件，恢复手表时重新烧录 dzbj 的产物。
+
+## 文件结构
+
+```text
+sqspi/
+├── src/
+│   ├── user_main.c/.h  # 用户入口
+│   └── sqspi_test.c/.h # sQSPI 事务测试
+├── doc/demo_sqspi.md
+├── boards/
+├── CMakeLists.txt、Kconfig、prj.conf
+└── build.sh、download.sh
+```
+
+所有例程源码和头文件集中在 src，不再单独设置 inc；构建和烧录脚本用法及输出路径保持不变。

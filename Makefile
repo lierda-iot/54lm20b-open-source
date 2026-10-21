@@ -27,7 +27,6 @@ sqspi:
 test:
 	python3 component/aliro/tests/run_host_test.py
 	python3 component/driver/lcd/tests/run_host_test.py
-	python3 tests/dzbj/trial_ui/run_host_test.py
 
 help:
 	@echo "Builds are incremental by default; append PRISTINE=always for a clean build"
@@ -36,4 +35,4 @@ help:
 	@echo "make lcd: GC9B72 demo selected by prj.conf (video benchmark or animation)"
 	@echo "make lcd-bench: GC9B72 refresh benchmark in a separate output directory"
 	@echo "make aliro: nRF54L15 DK Matter + Aliro (sysbuild)"
-	@echo "make test: host Aliro, display API and UI regression tests"
+	@echo "make test: host Aliro and display API regression tests"

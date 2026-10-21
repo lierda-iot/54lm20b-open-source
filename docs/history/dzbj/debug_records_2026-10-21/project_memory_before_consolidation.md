@@ -505,3 +505,16 @@ WSL 对应 `/mnt/d/WorkSpace/Lierda/SVN/branch/nRF54L/LM20B/doc/cat.1_prj/cat1.b
 - 按用户要求移除 dzbj/inc：user_main.h、lcd_board.h 移至 src，与对应 .c 同目录；sdk_lvgl.h 移至 src/lvgl_port。UI 模块原有 .c/.h 同目录方式保留。
 - CMake 将应用头文件搜索目录改为 src；LCD 公共验证及 UI 验证脚本移除旧 inc 搜索路径，使用现有 src 和 lvgl_port 路径。README、框架目录和 LCD 文档同步更新。此次仅整理文件位置，接口和运行行为不变。
 - 验证：头文件内容与迁移前完全一致；手表编译通过（Flash 1395380 B、RAM 366952 B），LCD 公共接口和自动/手动 UI 回归通过。未烧录、未提交 Git。
+
+## 三十五、移除仓库根目录 tests（2026-10-21）
+
+- 用户认为仓库根 tests 目录不合理。实际目录为 tests（无 testsz），仅保存迁出的 dzbj UI 电脑端验证；已删除该目录及其中 README、host_test.c、run_host_test.py。
+- 根 Makefile 的 make test 移除 UI 调用，保留 Aliro 和 LCD 公共接口的组件测试。同步清理当前文档中的 UI 测试路径；历史章节已完成的回归结果仍保留。
+- 本次未更改固件源码或构建配置；后续手表图片、动画和触摸交互通过开发板验证。
+
+## 三十六、SDK 文档与例程文档分开（2026-10-21）
+
+- 按用户要求，将例程 docs/OPENSDK_FRAMEWORK.md、PORTING_DETAIL.md 移至仓库根 docs，对应 OpenSDK 架构和 Cat.1 到 Zephyr 的移植历史方案。
+- 原例程 docs/history 整体移至根 docs/history/dzbj，保留 SPI Flash 样例清单和无关板卡配置，增加来源说明，不参与构建。
+- dzbj/docs 只保留 DISPLAY_DEBUG、TOUCH_DEBUG、UI_TRIAL、LCD_PINOUT 和调试图片。README、组件设计及框架内部相对链接同步更新；此前记录中的旧位置为历史路径。
+- 本轮仅整理文档，未修改固件或构建脚本，未提交 Git。

@@ -1,6 +1,12 @@
 # OpenSDK for nRF54L / Zephyr
 
-本目录是统一Git仓库根目录，主分支为`master`。组件和产品示例在同一仓库维护，不使用子仓库或submodule。
+本目录是统一Git仓库根目录，既有主分支为`master`，当前开发分支为`open_sdk`。组件和产品示例在同一仓库维护，不使用子仓库或submodule。
+
+## 工程规范与环境安装
+
+- [工程介绍与目录规范](rules/PROJECT_GUIDE.md)：各目录职责、配置位置和常用入口。
+- [Git 提交规范](rules/GIT_COMMIT_RULES.md)：分支、提交内容、信息格式和验证要求。
+- [编译环境与依赖安装](rules/BUILD_ENVIRONMENT.md)：需要安装的软件、固定版本、路径、构建及烧录依赖。
 
 ## 目录
 
@@ -8,8 +14,9 @@
 | --- | --- |
 | `component/` | 已接入的器件驱动、软件时钟、第三方LVGL及后续公共API/平台适配目录 |
 | `component/basePkg/ncs/` | 本机NCS west工作区位置，源码不直接纳入本仓库 |
-| `examples/nrf54LM20B/demo/dzbj/` | 产品app、独立demo、LVGL适配与资源；硬件驱动和LVGL核心已归入component |
-| `config/`、`rules/` | 公共配置及构建规则的预留位置 |
+| `examples/nrf54LM20B/demo/dzbj/` | 手表及图片菜单应用、LVGL适配与资源 |
+| `config/` | SDK 级公共配置预留 |
+| `rules/` | 工程/提交/环境规范及公共构建规则 |
 | `tools/` | 项目工具与本机工具链位置，工具链安装内容不纳入Git |
 | `docs/` | SDK 架构、组件接口、移植及历史资料 |
 | `gccout/` | 本机构建产物，不纳入Git |
@@ -35,7 +42,7 @@ CMake命令行的`-DCONFIG_...`覆盖会保留在构建目录中，恢复`prj.co
 
 ## Git历史与日常开发
 
-原`dzbj_demo`仓库的历史和提交号保持不变。历史提交中的文件位于当时的仓库根目录；本次目录迁移后位于`examples/nrf54LM20B/demo/dzbj/`，后续提交统一在本仓库进行。本轮目录及LVGL适配拆分已完成；统一SDK公共API和独立Zephyr HAL后续实施。
+原`dzbj_demo`仓库的历史和提交号保持不变。历史提交中的文件位于当时的仓库根目录；本次目录迁移后位于`examples/nrf54LM20B/demo/dzbj/`，后续提交统一在本仓库进行。公共接口与Zephyr平台适配位于`component/kernel/`，器件驱动位于`component/driver/`。
 
 查看跨迁移的单文件历史可以使用：
 
@@ -47,7 +54,7 @@ NCS由west管理，不将其庞大源码和内部Git数据重复提交到本仓�
 
 组件迁移后的实际位置、构建模式和验证记录见[组件迁移记录](docs/COMPONENT_MIGRATION.md)。`make sqspi`构建独立sQSPI模式，`make test`执行现有主机回归。
 
-`make lcd`构建独立GC9B72例程，当前选择小球动画并显示实测FPS。开启`CONFIG_LCD_VIDEO_BENCH`可选择全屏渐变测试，再开启`CONFIG_LCD_VIDEO_TX_ONLY`则运行纯传输测速。`make lcd-bench`构建原有全屏填色、全屏像素传输和局部刷新测速。使用方法见[LCD例程说明](examples/nrf54LM20B/demo/lcd/doc/demo_lcd.md)。统一设备选择、公共 API 及新增屏驱动方法见 [LCD 设备接口](docs/LCD_DEVICE_API.md)。
+`make lcd`构建独立GC9B72例程，模式由例程`prj.conf`选择。开启`CONFIG_LCD_VIDEO_BENCH`可选择全屏渐变测试，再开启`CONFIG_LCD_VIDEO_TX_ONLY`则运行纯传输测速。`make lcd-bench`构建原有全屏填色、全屏像素传输和局部刷新测速。使用方法见[LCD例程说明](examples/nrf54LM20B/demo/lcd/doc/demo_lcd.md)。统一设备选择、公共 API 及新增屏驱动方法见 [LCD 设备接口](docs/LCD_DEVICE_API.md)。
 
 ## Matter + Aliro 门禁示例
 

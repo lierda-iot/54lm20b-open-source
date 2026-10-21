@@ -1,4 +1,5 @@
 #include <zephyr/kernel.h>
+#include <errno.h>
 #include "user_main.h"
 #include "lcd_board.h"
 #include "bl6178.h"
@@ -46,12 +47,18 @@ int user_main(void)
     int64_t splash_started = k_uptime_get();
 #endif
 
+#if defined(CONFIG_APP_IMAGE_MENU_AUTOPLAY) && CONFIG_APP_IMAGE_MENU_AUTOPLAY
+    /* Run the display demo independently of the touch hardware under repair. */
+    ret = -ENODEV;
+    printk("Image menu autoplay: touch input disabled\n");
+#else
     ret = bl6178_init();
     if (ret < 0) {
         printk("BL6178 init failed: %d\n", ret);
     } else {
         bl6178_lvgl_register();
     }
+#endif
 
 #if defined(CONFIG_APP_LVGL_TRIAL) && CONFIG_APP_LVGL_TRIAL
     while (k_uptime_get() - splash_started < CONFIG_APP_BOOT_SPLASH_MS) {

@@ -71,3 +71,11 @@ CONFIG_APP_TOUCH_POLL_TEST=n
 请重烧固件后依次测试：Set time进入、逐个滚轮点选/拖动、Cancel返回、Touch/Light来回切换。如仍有停顿，提供 `Display refresh slow`、`LVGL handler slow` 和同期触摸/MSPI错误日志；不要只根据本机模拟器认定性能问题已解决。日志含义见 `DISPLAY_DEBUG.md`。
 
 用户同时确认卡顿期间有触摸命令写入 `-5`（EIO）。原实现立即取消按压，可能打断拖动；现增加最多两次、间隔10ms的延后重试，队列仍串行，重试时不阻塞UI或睡眠占住系统工作队列。恢复打印 `Touch I2C recovered`；持续EIO或其他错误仍取消按压，超时不在此重试。该措施不证明NACK的电气/协议原因已解决，需结合错误出现频率及耗时日志继续上板检查。
+
+## 2026-10-21：参考图片菜单
+
+主页新增 Menu 按钮；五张菜单图片由 src/ui/image_menu.c 管理，支持 Prev/Next、左右滑动和 Home 返回。一次滑动只切换一页，页面和图片控件重复使用。图片描述符从 assets/generated/images_opt 选择，原始资源保持不变；深色十字图属于体态检测执行页，保留资源但不列入菜单。当前接通显示与导航，具体外设和联网业务尚未移植。
+
+### 当前默认：自动推入播放
+
+CONFIG_APP_IMAGE_MENU_AUTOPLAY=y 时，开机图结束后直接循环播放五张菜单图片，不初始化触摸、不显示手动控件。每 3000ms 启动一次 500ms 推入动画，新图从右侧推动旧图向左离屏；间隔和时长分别由 APP_IMAGE_MENU_INTERVAL_MS 和 APP_IMAGE_MENU_TRANSITION_MS 配置。设 AUTOPLAY=n 恢复手表主页和触摸手动操作。

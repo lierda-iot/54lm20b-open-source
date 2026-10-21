@@ -14,7 +14,28 @@ config APP_LVGL_TRIAL
 	default n
 	help
 	  Replace the generated UI with watch home, manual time setup, touch
-	  diagnostic and brightness pages. Disable to restore GUI Guider.
+	  diagnostic, brightness and reference image menu pages.
+	  Disable to restore the legacy GUI Guider entry.
+
+config APP_IMAGE_MENU_AUTOPLAY
+    bool "Start the reference image slideshow without touch input"
+    depends on APP_LVGL_TRIAL
+    default y
+    help
+      After the splash, automatically push each reference image across the
+      screen. Skip touch initialization and hide manual menu controls.
+
+config APP_IMAGE_MENU_INTERVAL_MS
+    int "Image change interval in milliseconds"
+    depends on APP_LVGL_TRIAL
+    default 3000
+    range 1500 30000
+
+config APP_IMAGE_MENU_TRANSITION_MS
+    int "Image push animation duration in milliseconds"
+    depends on APP_LVGL_TRIAL
+    default 500
+    range 100 1000
 
 config APP_BOOT_SPLASH_MS
 	int "Minimum startup image duration in milliseconds"

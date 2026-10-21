@@ -11,7 +11,13 @@ target_include_directories(app PRIVATE inc src/ui "${APP_LVGL_PORT}"
 target_sources(app PRIVATE src/user_main.c src/lcd_board.c
     src/lvgl_port/sdk_lvgl_display.c src/lvgl_port/sdk_lvgl_touch.c)
 if(CONFIG_APP_LVGL_TRIAL)
-    target_sources(app PRIVATE src/ui/trial_ui.c assets/generated/images/_watch_360x360.c)
+    target_sources(app PRIVATE src/ui/trial_ui.c src/ui/image_menu.c
+        assets/generated/images/_watch_360x360.c
+        assets/generated/images_opt/_baji_360x360.c
+        assets/generated/images_opt/_attitude_360x360.c
+        assets/generated/images_opt/_salary_360x360.c
+        assets/generated/images_opt/_positioning_360x360.c
+        assets/generated/images_opt/_mp3_360x360.c)
 else()
     # Retain the optional legacy GUI without mixing its resources with drivers.
     file(GLOB LEGACY_UI_SOURCES CONFIGURE_DEPENDS

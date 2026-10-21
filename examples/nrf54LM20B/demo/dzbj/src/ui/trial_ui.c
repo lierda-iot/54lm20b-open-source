@@ -10,10 +10,11 @@
 #include "lcd_board.h"
 #include "bl6178.h"
 #include "watch_clock.h"
+#include "image_menu.h"
 
 LOG_MODULE_REGISTER(trial_ui, LOG_LEVEL_INF);
 
-enum trial_page { PAGE_HOME, PAGE_TOUCH, PAGE_SETTINGS, PAGE_TIME, PAGE_COUNT };
+enum trial_page { PAGE_HOME, PAGE_TOUCH, PAGE_SETTINGS, PAGE_TIME, PAGE_MENU, PAGE_COUNT };
 
 static lv_obj_t *pages[PAGE_COUNT];
 static enum trial_page active_page;
@@ -86,7 +87,13 @@ static void show_page(enum trial_page page)
     lv_obj_add_flag(marker, LV_OBJ_FLAG_HIDDEN);
     lv_scr_load(pages[page]);
     LOG_INF("Trial page: %s", page == PAGE_HOME ? "watch" :
-            page == PAGE_TOUCH ? "touch" : page == PAGE_TIME ? "time" : "settings");
+            page == PAGE_TOUCH ? "touch" : page == PAGE_TIME ? "time" :
+            page == PAGE_MENU ? "menu" : "settings");
+}
+
+static void menu_home(void)
+{
+    show_page(PAGE_HOME);
 }
 
 static void navigate(lv_event_t *event)
@@ -274,7 +281,8 @@ void trial_ui_init(bool touch_available)
     lv_obj_set_style_text_color(clock_seconds, lv_color_hex(0x48E1C2), 0);
     clock_date = label(home, "---- / -- / --", 175);
     clock_weekday = label(home, "TIME NOT SET", 204);
-    button(home, "Set time", 100, 232, 160, navigate, PAGE_TIME);
+    button(home, "Set time", 64, 232, 112, navigate, PAGE_TIME);
+    button(home, "Menu", 188, 232, 108, navigate, PAGE_MENU);
     button(home, "Touch", 76, 286, 96, navigate, PAGE_TOUCH);
     button(home, "Light", 188, 286, 96, navigate, PAGE_SETTINGS);
     if (!touch_ready) {
@@ -324,6 +332,8 @@ void trial_ui_init(bool touch_available)
     brightness_result = label(settings, "", 273);
     button(settings, "Back", 120, 296, 120, navigate, PAGE_HOME);
 
+    image_menu_create(pages[PAGE_MENU], menu_home);
+
     marker = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(marker);
     lv_obj_set_size(marker, 14, 14);
@@ -332,7 +342,7 @@ void trial_ui_init(bool touch_available)
     lv_obj_set_style_bg_opa(marker, LV_OPA_COVER, 0);
     lv_obj_clear_flag(marker, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(marker, LV_OBJ_FLAG_HIDDEN);
-    show_page(PAGE_HOME);
+    show_page(image_menu_autoplay_enabled() ? PAGE_MENU : PAGE_HOME);
     if (boot_screen) {
         lv_obj_del(boot_screen);
         boot_screen = NULL;

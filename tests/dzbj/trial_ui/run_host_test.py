@@ -25,7 +25,8 @@ static inline int64_t k_uptime_get(void) { return (int64_t)host_ticks; }
 #define LOG_ERR(...)
 """)
 command = ["cc", "-std=c99", "-O0", "-DLV_CONF_INCLUDE_SIMPLE",
-           "-DCONFIG_APP_LVGL_TRIAL=1", "-I" + str(out / "include"),
+           "-DCONFIG_APP_LVGL_TRIAL=1", "-DCONFIG_APP_IMAGE_MENU_INTERVAL_MS=3000",
+           "-DCONFIG_APP_IMAGE_MENU_TRANSITION_MS=500", "-I" + str(out / "include"),
            "-I" + str(port), "-I" + str(root / "src/ui"),
            "-I" + str(sdk / "component/kernel/lierda_api/liot_lcd"),
            "-I" + str(root / "inc"),
@@ -35,9 +36,13 @@ command = ["cc", "-std=c99", "-O0", "-DLV_CONF_INCLUDE_SIMPLE",
            "-I" + str(lvgl), "-I" + str(lvgl.parent),
            str(test_dir / "host_test.c"),
            str(sdk / "component/kernel/lierda_api/liot_time/watch_clock.c"),
-           str(root / "assets/generated/images/_watch_360x360.c")]
+           str(root / "assets/generated/images/_watch_360x360.c"),
+           str(root / "src/ui/image_menu.c")]
+command += [str(root / "assets/generated/images_opt" / f"_{name}_360x360.c")
+            for name in ("baji", "attitude", "salary", "positioning", "mp3")]
 command += [str(p) for p in sorted((lvgl / "src").rglob("*.c"))]
 command += ["-lm", "-o", str(out / "test")]
-subprocess.run(command, check=True)
-subprocess.run([str(out / "test"), str(out)], check=True, timeout=30)
+for autoplay in (0, 1):
+    subprocess.run(command + [f"-DCONFIG_APP_IMAGE_MENU_AUTOPLAY={autoplay}"], check=True)
+    subprocess.run([str(out / "test"), str(out)], check=True, timeout=30)
 print("Render snapshots:", out)

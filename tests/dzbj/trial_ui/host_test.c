@@ -1,11 +1,27 @@
 /* Exercise real LVGL objects/events with hardware input and PWM stubbed. */
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "trial_ui.c"
 
 uint64_t host_ticks;
 liot_lcd_handle_t board_lcd;
+
+static lv_indev_data_t pointer_sample;
+static void pointer_read(lv_indev_drv_t *driver, lv_indev_data_t *data)
+{
+    (void)driver;
+    *data = pointer_sample;
+}
+
+static void pointer_feed(lv_indev_drv_t *driver, int x, bool pressed)
+{
+    pointer_sample.point = (lv_point_t){x, 180};
+    pointer_sample.state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    host_ticks += 30;
+    lv_indev_read_timer_cb(driver->read_timer);
+}
 
 static uint8_t applied_duty = 95;
 static bool pwm_fail;
@@ -67,6 +83,22 @@ static void click_button(lv_obj_t *page, const char *text)
     assert(!"Button not found");
 }
 
+static const void *menu_current_source(void)
+{
+    for (unsigned i = 0; i < 2; ++i) {
+        lv_obj_t *obj = lv_obj_get_child(pages[PAGE_MENU], i);
+        if (!lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)) { return lv_img_get_src(obj); }
+    }
+    assert(!"No menu image visible");
+    return NULL;
+}
+
+static void finish_push(void)
+{
+    host_ticks += CONFIG_APP_IMAGE_MENU_TRANSITION_MS + 1;
+    lv_anim_refr_now();
+}
+
 static void test_calendar(void)
 {
     struct watch_datetime now, start = {
@@ -122,10 +154,85 @@ int main(int argc, char **argv)
     assert(lv_scr_act() == boot_screen);
     screenshot(argv[1], "splash");
     trial_ui_init(true);
-    assert(lv_scr_act() == pages[PAGE_HOME]);
+    assert(lv_scr_act() == pages[image_menu_autoplay_enabled() ? PAGE_MENU : PAGE_HOME]);
     assert(boot_screen == NULL);
+    if (image_menu_autoplay_enabled()) {
+        const void *first = menu_current_source();
+        lv_timer_t *auto_timer = NULL;
+        /* Only the menu's timer has this interval. */
+        for (lv_timer_t *timer = lv_timer_get_next(NULL); timer;
+             timer = lv_timer_get_next(timer)) {
+            if (timer->period == CONFIG_APP_IMAGE_MENU_INTERVAL_MS) { auto_timer = timer; }
+        }
+        assert(auto_timer);
+        for (unsigned i = 0; i < 5; ++i) {
+            lv_timer_ready(auto_timer);
+            lv_timer_handler();
+            host_ticks += CONFIG_APP_IMAGE_MENU_TRANSITION_MS / 2;
+            lv_anim_refr_now();
+            lv_obj_t *left = lv_obj_get_child(pages[PAGE_MENU], 0);
+            lv_obj_t *right = lv_obj_get_child(pages[PAGE_MENU], 1);
+            assert(!lv_obj_has_flag(left, LV_OBJ_FLAG_HIDDEN));
+            assert(!lv_obj_has_flag(right, LV_OBJ_FLAG_HIDDEN));
+            assert(lv_obj_get_x(left) != lv_obj_get_x(right));
+            assert(abs(lv_obj_get_x(left) - lv_obj_get_x(right)) == 360);
+            if (i == 0) { screenshot(argv[1], "menu_push_midpoint"); }
+            finish_push();
+        }
+        assert(menu_current_source() == first);
+        show_page(PAGE_HOME);
+        lv_timer_ready(auto_timer);
+        lv_timer_handler();
+        assert(menu_current_source() == first);
+    }
     assert(!strcmp(lv_label_get_text(clock_time), "--:--"));
     screenshot(argv[1], "home");
+
+    if (!image_menu_autoplay_enabled()) {
+        /* Use real menu buttons and render all five menu images. */
+        click_button(pages[PAGE_HOME], "Menu");
+        assert(lv_scr_act() == pages[PAGE_MENU]);
+        const void *first_image = menu_current_source();
+        unsigned menu_children = lv_obj_get_child_cnt(pages[PAGE_MENU]);
+        for (unsigned i = 0; i < 5; ++i) {
+            const lv_img_dsc_t *src = menu_current_source();
+            assert(src->header.w == 360 && src->header.h == 360);
+            char name[24];
+            snprintf(name, sizeof(name), "menu_%u", i + 1);
+            screenshot(argv[1], name);
+            click_button(pages[PAGE_MENU], "Next");
+            finish_push();
+        }
+        assert(menu_current_source() == first_image);
+        click_button(pages[PAGE_MENU], "Prev");
+        finish_push();
+        assert(menu_current_source() != first_image);
+        click_button(pages[PAGE_MENU], "Next");
+        finish_push();
+        assert(menu_current_source() == first_image);
+        /* Drive LVGL's actual gesture detector, including wait-for-release. */
+        lv_indev_drv_t pointer_driver;
+        lv_indev_drv_init(&pointer_driver);
+        pointer_driver.type = LV_INDEV_TYPE_POINTER;
+        pointer_driver.read_cb = pointer_read;
+        assert(lv_indev_drv_register(&pointer_driver));
+        pointer_feed(&pointer_driver, 280, true);
+        pointer_feed(&pointer_driver, 210, true);
+        finish_push();
+        const void *swiped_image = menu_current_source();
+        assert(swiped_image != first_image);
+        pointer_feed(&pointer_driver, 130, true);
+        assert(menu_current_source() == swiped_image);
+        pointer_feed(&pointer_driver, 130, false);
+        pointer_feed(&pointer_driver, 90, true);
+        pointer_feed(&pointer_driver, 160, true);
+        finish_push();
+        assert(menu_current_source() == first_image);
+        pointer_feed(&pointer_driver, 160, false);
+        assert(lv_obj_get_child_cnt(pages[PAGE_MENU]) == menu_children);
+        click_button(pages[PAGE_MENU], "Home");
+        assert(lv_scr_act() == pages[PAGE_HOME]);
+    }
 
     /* Home navigation is wired through the actual button callback. */
     click_button(pages[PAGE_HOME], "Touch");
@@ -205,6 +312,6 @@ int main(int argc, char **argv)
     refresh_status(NULL);
     assert(!strcmp(lv_label_get_text(touch_state), "Touch input unavailable"));
     test_calendar();
-    puts("PASS: splash, watch, time editor/calendar, navigation, touch, PWM rollback, page reuse");
+    puts("PASS: splash, watch, image menus/buttons/gestures, time editor/calendar, navigation, touch, PWM rollback, page reuse");
     return 0;
 }

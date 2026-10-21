@@ -99,7 +99,6 @@ for name, content in headers.items():
 command = ["cc", "-std=c11", "-O1", "-ffunction-sections", "-fdata-sections",
            "-DLV_CONF_INCLUDE_SIMPLE", "-I" + str(out / "include"),
            "-I" + str(sdk / "component/kernel/lierda_api/liot_lcd"),
-           "-I" + str(root / "inc"),
            "-I" + str(root / "src"),
            "-I" + str(sdk / "component/driver/lcd/inc"),
            "-I" + str(sdk / "component/driver/lcd/src"),

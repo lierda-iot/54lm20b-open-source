@@ -1,6 +1,6 @@
 # OpenSDK组件开发设计
 
-> 2026-10-20 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件在 `inc/`、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
+> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
 
 
 日期：2026-10-16。状态：分阶段实施中；已完成的目录、入口及LVGL拆分见[组件迁移记录](COMPONENT_MIGRATION.md)。
@@ -105,10 +105,10 @@
 | `component/driver/`及子目录的`CMakeLists.txt`、`Kconfig` | 器件选择与构建依赖；只链接所选器件 |
 | `component/precfg/inc/sdk_config.h`、`src/sdk_config.c` | 在确有公共默认值/跨字段校验需求时建立；不强制预建空实现 |
 | `component/thirdparty/lvgl/` | 现有外挂LVGL源码的目标位置，迁移时保留来源、版本和许可文件 |
-| `examples/nrf54LM20B/demo/dzbj/inc/sdk_lvgl.h` | 项目图形适配入口 |
+| `examples/nrf54LM20B/demo/dzbj/src/lvgl_port/sdk_lvgl.h` | 项目图形适配入口 |
 | `examples/nrf54LM20B/demo/dzbj/src/lvgl_port/sdk_lvgl.c` | 显示/输入注册、绘图缓冲区、flush/read回调和UI线程边界 |
 | 同目录`lv_conf.h`、`generated/`、`watch_earth_2015/` | 项目LVGL配置、生成资源及表盘实现 |
-| `examples/nrf54LM20B/demo/dzbj/src/user_main.c`、`inc/user_main.h` | 产品启动、固定开机图、主页与应用生命周期 |
+| `examples/nrf54LM20B/demo/dzbj/src/user_main.c`、`src/user_main.h` | 产品启动、固定开机图、主页与应用生命周期 |
 | `examples/nrf54LM20B/demo/dzbj/src/ui/` | 页面逻辑及事件处理，不操作原始总线 |
 | `examples/nrf54LM20B/demo/dzbj/demo/src/sqspi_test/` | 独立底层测试；独占显示外设，不同时启用图形业务链路 |
 

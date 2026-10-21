@@ -23,7 +23,7 @@ examples/nrf54LM20B/demo/
 │   ├── lcd_board.h                      # LCD 例程画布尺寸和句柄
 │   └── lcd_board.c                      # LCD 例程设备选择和初始化配置
 └── dzbj/
-    ├── inc/lcd_board.h                  # 手表应用画布尺寸和句柄
+    ├── src/lcd_board.h                  # 手表应用画布尺寸和句柄
     └── src/lcd_board.c                  # 手表应用设备选择和初始化配置
 ```
 

@@ -8,7 +8,7 @@ dzbj 手表例程
 
 * src/user_main.c：启动显示、触摸、开机图片和主界面，处理 LVGL 定时任务。
 * src/lcd_board.c：本应用选择屏幕型号，配置频率、复位和初始背光。
-* inc/：应用头文件。
+* 头文件与对应源码放在一起：src/user_main.h、src/lcd_board.h、src/lvgl_port/sdk_lvgl.h；UI 头文件保留在 src/ui/。
 * src/lvgl_port/：LVGL 显示、触摸适配和 lv_conf.h。
 * src/ui/trial_ui.c：当前手表主页、设置和触摸诊断页面。
 * src/ui/image_menu.c：参考工程图片菜单，负责图片选择、左右切换和返回主页。

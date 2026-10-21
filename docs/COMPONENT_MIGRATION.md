@@ -1,6 +1,6 @@
 # 首轮组件归位与构建验证
 
-> 2026-10-20 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件在 `inc/`、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
+> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
 
 
 日期：2026-10-16。范围：OpenSDK中的demo_dzbj；外部对照备份未修改。
@@ -12,7 +12,7 @@
 | `src/main.c` | 入口拆为`component/kernel/core/main.c`及项目`src/user_main.c`、`demo/src/user_main.c`，每个模式只选择一个用户入口 |
 | `src/display/gc9b72.c/.h` | `component/driver/lcd/src/liot_lcdDev_GC9B72.c`；公共头与 API 见 [LCD 接口](LCD_DEVICE_API.md) |
 | `src/touch/bl6178.c/.h` | `component/driver/tp/bl6178/` |
-| 驱动中的LVGL注册/回调 | `examples/nrf54LM20B/demo/dzbj/src/lvgl_port/sdk_lvgl_display.c`、`sdk_lvgl_touch.c`；声明在项目`inc/sdk_lvgl.h` |
+| 驱动中的LVGL注册/回调 | `examples/nrf54LM20B/demo/dzbj/src/lvgl_port/sdk_lvgl_display.c`、`sdk_lvgl_touch.c`；声明在项目`src/lvgl_port/sdk_lvgl.h` |
 | `src/ui/trial_ui.c/.h` | `examples/nrf54LM20B/demo/dzbj/src/ui/` |
 | `src/ui/watch_clock.c/.h` | `component/kernel/lierda_api/liot_time/watch_clock.c/.h` |
 | `src/sqspi_test.c/.h` | 项目`demo/src/sqspi_test/sqspi_test.c`、`demo/inc/sqspi_test.h` |

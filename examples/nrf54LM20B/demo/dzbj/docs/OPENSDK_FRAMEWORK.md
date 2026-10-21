@@ -1,6 +1,6 @@
 # nRF54L / Zephyr OpenSDK目录与分层方案
 
-> 2026-10-20 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件在 `inc/`、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
+> 2026-10-21 目录更新：dzbj 现为单一手表例程，入口在 `src/`、头文件与对应源码同目录、LVGL 适配在 `src/lvgl_port/`、页面在 `src/ui/`、资源在 `assets/`。sQSPI 已移至同级 `sqspi` 例程；LCD 公共测试位于仓库 `component/driver/lcd/tests/`，UI 测试位于 `tests/dzbj/trial_ui/`。以下旧目录和模式切换描述属于历史记录，当前用法以 dzbj 的 README.rst 为准。
 
 
 日期：2026-10-15。
@@ -22,10 +22,9 @@ examples/nrf54LM20B/demo/
 │   ├── CMakeLists.txt、Kconfig、prj.conf
 │   ├── build.sh、download.sh
 │   ├── src/
-│   │   ├── user_main.c、lcd_board.c
+│   │   ├── user_main.c/.h、lcd_board.c/.h
 │   │   ├── lvgl_port/       # 显示/输入回调和 lv_conf.h
 │   │   └── ui/              # 当前页面及保留的旧 GUI
-│   ├── inc/                 # 应用声明
 │   ├── assets/              # 图片和字体
 │   ├── boards/              # DK 设备树
 │   ├── docs/                # 调试文档和历史资料
@@ -143,7 +142,7 @@ open_sdk/
 | `docs/` | SDK级架构、API、NCS升级和移植说明；后续可建立`OPENSDK_FRAMEWORK.md`、`OPENSDK_API.md`、`OPENSDK_PORTING.md` |
 | `gccout/` | 构建产物根目录，按项目、NCS版本和构建模式隔离；不作为源码目录 |
 | `examples/nrf54LM20B/demo/dzbj/` | 当前产品工程所在位置；后续建立项目`CMakeLists.txt`、`Kconfig`、`prj.conf`和构建入口 |
-| `examples/nrf54LM20B/demo/dzbj/inc/`、`src/` | `user_main.h/.c`负责产品启动、开机图片及页面生命周期；`src/ui/`放`trial_ui.c/.h`等业务界面 |
+| `examples/nrf54LM20B/demo/dzbj/src/` | `user_main.h/.c`负责产品启动、开机图片及页面生命周期；`src/ui/`放`trial_ui.c/.h`等业务界面 |
 | `examples/nrf54LM20B/demo/dzbj/demo/inc/`、`demo/src/` | 独立演示入口及模块；`sqspi_test/`存放现有sQSPI硬件测试，按模式显式选择 |
 | `examples/nrf54LM20B/demo/dzbj/driver/inc/` | 项目级适配声明，例如`sdk_lvgl.h`；不重复存放SDK公共API或硬件接线定义 |
 | `examples/nrf54LM20B/demo/dzbj/src/lvgl_port/` | `sdk_lvgl.c`负责flush、输入read、缓冲区和LVGL注册；`lv_conf.h`集中管理项目图形配置 |

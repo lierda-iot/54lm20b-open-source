@@ -6,7 +6,7 @@ project(demo_dzbj)
 
 set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/src/lvgl_port")
 add_subdirectory("${OPENSDK_ROOT}/component" "${CMAKE_CURRENT_BINARY_DIR}/opensdk")
-target_include_directories(app PRIVATE inc src/ui "${APP_LVGL_PORT}"
+target_include_directories(app PRIVATE src src/ui "${APP_LVGL_PORT}"
     src/ui/generated src/ui/watch_earth_2015)
 target_sources(app PRIVATE src/user_main.c src/lcd_board.c
     src/lvgl_port/sdk_lvgl_display.c src/lvgl_port/sdk_lvgl_touch.c)

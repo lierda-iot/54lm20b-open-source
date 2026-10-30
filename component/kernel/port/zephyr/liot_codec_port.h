@@ -1,0 +1,103 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef LIOT_CODEC_PORT_H
+#define LIOT_CODEC_PORT_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <zephyr/devicetree.h>
+
+#include "liot_codec.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Internal Zephyr transport contract, declarations only.
+ * Board wiring is defined by the codec demo overlay. Keep this header out
+ * of application-facing includes. Do not duplicate GPIO pin numbers here.
+ *
+ * Control: I2C21 (TWIM21), shared with the board's accelerometer.
+ * PCM:     DT_NODELABEL(tdm), the LM20B I2S-capable TDM peripheral.
+ * Power:   codec-power fixed regulator, driven by PM_CODEC_EN.
+ *
+ * TDM has no numbered instance label in this SDK; do not invent i2s0/tdm0
+ * hardware numbering. i2s-node0 is an application alias for this controller.
+ */
+#define LIOT_CODEC_PORT_I2C_INSTANCE 21U
+#define LIOT_CODEC_PORT_I2C_NODE     DT_NODELABEL(i2c21)
+#define LIOT_CODEC_PORT_AUDIO_NODE   DT_NODELABEL(tdm)
+#define LIOT_CODEC_PORT_DEVICE_NODE  DT_ALIAS(audio_codec)
+#define LIOT_CODEC_PORT_POWER_NODE   DT_ALIAS(codec_power)
+
+/* The Codec lacks a YAML binding in the current SDK. Read reg through DT,
+ * obtain the I2C controller from I2C_NODE, and do not DEVICE_DT_GET the Codec
+ * node until a matching Codec driver is provided. The transport implementation
+ * must verify DT_PARENT(DEVICE_NODE) matches I2C_NODE and that all required
+ * nodes are enabled. Address is 7-bit; do not shift it before Zephyr I2C APIs.
+ */
+#define LIOT_CODEC_PORT_ADDRESS_7BIT DT_REG_ADDR(LIOT_CODEC_PORT_DEVICE_NODE)
+#define LIOT_CODEC_PORT_MCLK_HZ     DT_PROP(LIOT_CODEC_PORT_AUDIO_NODE, mck_frequency)
+
+/* 0 on success, negative errno on failure. Thread context only.
+ * Single transport instance. Lock/unlock serialize compound Codec register
+ * sequences and lifecycle operations; caller acquires the lock before such
+ * operations. Other port calls do not acquire this Codec lock recursively.
+ * The I2C driver's own bus lock still protects sharing with other devices.
+ * All init/error paths must unwind resources acquired by that call.
+ */
+int liot_codec_port_init(void);
+int liot_codec_port_deinit(void);
+int liot_codec_port_lock(int32_t timeout_ms);
+void liot_codec_port_unlock(void);
+
+/* Enable/disable by acquiring/releasing this transport's regulator reference.
+ * Repeated requests for the current state are idempotent, not additional
+ * reference acquisitions. Respect regulator startup/off-on delays from DT.
+ * Disabling requires the audio stream to be stopped. No separate PA GPIO
+ * exists in the documented wiring. Do not toggle the regulator's GPIO via
+ * a second GPIO owner, and do not force a shared supply off.
+ */
+int liot_codec_port_set_power(bool enable);
+
+/* I2C21: one 8-bit register address and one 8-bit value, Codec address from
+ * DT. Power must be enabled. On read failure *value remains unchanged.
+ * Return errors from the bus; do not mask a failed write with a later read.
+ */
+int liot_codec_port_write_reg(uint8_t reg, uint8_t value);
+int liot_codec_port_read_reg(uint8_t reg, uint8_t *value);
+
+/* TDM used in standard I2S format, MCU supplies BCLK/LRCK/MCLK, Codec is
+ * clock target. Reject configs incompatible with DT MCLK or hardware.
+ * Configure only while stopped; leave stream stopped on success.
+ * Data directions follow config->mode. Do not change MCLK silently.
+ */
+int liot_codec_port_audio_configure(const liot_codec_config_t *config);
+
+/* Start clocks and the configured directions without transferring user PCM.
+ * The later implementation must select a supported TDM priming/clock-start
+ * sequence so chip startup and shutdown register writes can occur while
+ * clocks are valid. Stop aborts/discards pending PCM and ends DMA access.
+ * Codec layer handles chip mute/start/suspend before stopping these clocks.
+ */
+int liot_codec_port_audio_start(void);
+int liot_codec_port_audio_stop(void);
+
+/* Copy-based synchronous boundary; DMA must not retain caller buffers.
+ * Timeout, frame alignment and partial-count contracts match liot_codec.h.
+ * TX/RX may run concurrently; each direction has at most one caller.
+ * Do not hold the Codec register/lifecycle lock across blocking PCM I/O.
+ */
+int liot_codec_port_audio_write(const void *pcm, size_t size,
+                               size_t *bytes_written, int32_t timeout_ms);
+int liot_codec_port_audio_read(void *pcm, size_t size,
+                              size_t *bytes_read, int32_t timeout_ms);
+
+/* Milliseconds, thread context; for chip-specific startup/settling timing. */
+void liot_codec_port_delay_ms(uint32_t delay_ms);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* LIOT_CODEC_PORT_H */

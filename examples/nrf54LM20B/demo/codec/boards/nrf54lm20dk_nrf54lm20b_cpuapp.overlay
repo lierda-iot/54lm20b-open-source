@@ -1,0 +1,142 @@
+/*
+ * Codec wiring from examples/LSD_SIP/board_doc/LM20B_PERIPHERAL_PINOUT.md,
+ * sections 3 and 8 (L-BT05M2A0-N-BADGE-1 schematic).
+ *
+ * The documented board fits ES8375, not ES8311. Both the compatible and
+ * the 7-bit I2C address below describe that board, not the ESP32 reference.
+ *
+ * Signal        LM20B pin       Direction at the MCU
+ * CODEC_SDA     P1.02           bidirectional
+ * CODEC_SCL     P1.07           output
+ * CODEC_MCLK    P1.03           output
+ * CODEC_BCLK    P1.04           output
+ * CODEC_LRCK    P1.00           output
+ * CODEC_DIN     P1.06           output to Codec DSDIN
+ * CODEC_DOUT    P1.05           input from Codec ASDOUT
+ * PM_CODEC_EN   P1.19           active-high 3.1 V LDO enable
+ *
+ * No separate PA-enable or reset GPIO is documented. The microphone and
+ * speaker connect to the Codec, not directly to MCU GPIOs.
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/i2c/i2c.h>
+#include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
+
+/ {
+	aliases {
+		audio-codec = &codec;
+		codec-power = &codec_avdd;
+		i2s-node0 = &tdm;
+	};
+
+	codec_avdd: regulator-codec-avdd {
+		compatible = "regulator-fixed";
+		regulator-name = "VDD_CODEC_3V1";
+		regulator-min-microvolt = <3100000>;
+		regulator-max-microvolt = <3100000>;
+		enable-gpios = <&gpio1 19 GPIO_ACTIVE_HIGH>;
+		regulator-boot-on;
+	};
+};
+
+&pinctrl {
+	codec_i2c_default: codec_i2c_default {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SDA, 1, 2)>,
+				<NRF_PSEL(TWIM_SCL, 1, 7)>;
+		};
+	};
+
+	codec_i2c_sleep: codec_i2c_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SDA, 1, 2)>,
+				<NRF_PSEL(TWIM_SCL, 1, 7)>;
+			low-power-enable;
+		};
+	};
+
+	/* LM20B exposes its I2S-capable audio peripheral as "tdm". */
+	codec_i2s_default: codec_i2s_default {
+		group1 {
+			psels = <NRF_PSEL(TDM_MCK, 1, 3)>,
+				<NRF_PSEL(TDM_SCK_M, 1, 4)>,
+				<NRF_PSEL(TDM_FSYNC_M, 1, 0)>,
+				<NRF_PSEL(TDM_SDOUT, 1, 6)>,
+				<NRF_PSEL(TDM_SDIN, 1, 5)>;
+		};
+	};
+
+	codec_i2s_sleep: codec_i2s_sleep {
+		group1 {
+			psels = <NRF_PSEL(TDM_MCK, 1, 3)>,
+				<NRF_PSEL(TDM_SCK_M, 1, 4)>,
+				<NRF_PSEL(TDM_FSYNC_M, 1, 0)>,
+				<NRF_PSEL(TDM_SDOUT, 1, 6)>,
+				<NRF_PSEL(TDM_SDIN, 1, 5)>;
+			low-power-enable;
+		};
+	};
+
+	/* Retain the DK console TX/RX, without its CTS on PM_CODEC_EN. */
+	codec_console_default: codec_console_default {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 1, 16)>;
+		};
+		group2 {
+			psels = <NRF_PSEL(UART_RX, 1, 17)>;
+			bias-pull-up;
+		};
+	};
+
+	codec_console_sleep: codec_console_sleep {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 1, 16)>,
+				<NRF_PSEL(UART_RX, 1, 17)>;
+			low-power-enable;
+		};
+	};
+};
+
+/* I2C20 shares an instance with the enabled DK UART20; use I2C21. */
+&i2c21 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+	pinctrl-0 = <&codec_i2c_default>;
+	pinctrl-1 = <&codec_i2c_sleep>;
+	pinctrl-names = "default", "sleep";
+
+	/*
+	 * ES8375 has no binding/driver in the current SDK. This node records
+	 * hardware identity and wiring for the later driver/binding work.
+	 * Do not substitute an ES8311 compatible to select another driver.
+	 * DA228EC (0x27) shares this bus; add it here when it is needed.
+	 */
+	codec: codec@18 {
+		compatible = "everest,es8375";
+		reg = <0x18>;
+		vin-supply = <&codec_avdd>;
+		status = "okay";
+	};
+};
+
+&tdm {
+	status = "okay";
+	pinctrl-0 = <&codec_i2s_default>;
+	pinctrl-1 = <&codec_i2s_sleep>;
+	pinctrl-names = "default", "sleep";
+	mck-clock-source = "PCLK";
+	sck-clock-source = "PCLK";
+	/* Initial clock plan: 16 kHz with 256 x fs MCLK (4.096 MHz).
+	 * The later I2S and Codec configuration must agree with this value.
+	 * Frame format, sample width and sample rate are configured at runtime.
+	 */
+	mck-frequency = <4096000>;
+};
+
+&uart20 {
+	/delete-property/ hw-flow-control;
+	pinctrl-0 = <&codec_console_default>;
+	pinctrl-1 = <&codec_console_sleep>;
+	pinctrl-names = "default", "sleep";
+};

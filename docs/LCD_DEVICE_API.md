@@ -14,9 +14,10 @@ component/
 └── kernel/
     ├── lierda_api/liot_lcd/
     │   ├── liot_lcd.h                   # 公共 API、配置、设备操作表
-    │   ├── liot_lcd.c                   # 句柄、校验、分发、串行调用
-    │   └── liot_lcd_internal.h          # 公共层和平台后端内部接口
-    └── port/zephyr/liot_lcd_port.c      # MSPI/GPIO/PWM/PM/64MHz
+    │   └── liot_lcd.c                   # 句柄、校验、分发、串行调用
+    └── port/zephyr/
+        ├── liot_lcd_port.h              # 公共层实现和平台后端的私有接口
+        └── liot_lcd_port.c              # MSPI/GPIO/PWM/PM/64MHz
 
 examples/nrf54LM20B/demo/
 ├── lcd/

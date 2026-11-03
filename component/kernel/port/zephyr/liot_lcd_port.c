@@ -1,5 +1,5 @@
 /* Zephyr/nRF sQSPI transport. Panel commands belong to the device driver. */
-#include "liot_lcd_internal.h"
+#include "liot_lcd_port.h"
 #include "liot_lcdDev.h"
 #include <errno.h>
 #include <string.h>

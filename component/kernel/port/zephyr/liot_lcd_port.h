@@ -1,5 +1,6 @@
-#ifndef LIOT_LCD_INTERNAL_H
-#define LIOT_LCD_INTERNAL_H
+#ifndef LIOT_LCD_PORT_H
+#define LIOT_LCD_PORT_H
+/* Private contract shared by the LCD API implementation and Zephyr backend. */
 #include "liot_lcd.h"
 
 struct liot_lcd_context {

@@ -1,4 +1,4 @@
-#include "liot_lcd_internal.h"
+#include "liot_lcd_port.h"
 #include <errno.h>
 #include <limits.h>
 #include <string.h>

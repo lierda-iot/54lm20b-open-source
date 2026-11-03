@@ -3,7 +3,8 @@ target_sources(app PRIVATE src/liot_lcdDev_GC9B72.c
     "${OPENSDK_LCD_ROOT}/component/kernel/lierda_api/liot_lcd/liot_lcd.c"
     "${OPENSDK_LCD_ROOT}/component/kernel/port/zephyr/liot_lcd_port.c")
 target_include_directories(app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/inc"
-    "${OPENSDK_LCD_ROOT}/component/kernel/lierda_api/liot_lcd")
+    "${OPENSDK_LCD_ROOT}/component/kernel/lierda_api/liot_lcd"
+    "${OPENSDK_LCD_ROOT}/component/kernel/port/zephyr")
 
 if(CONFIG_OPENSDK_LCD_FREQ_HZ GREATER 32000000)
     if(NOT CONFIG_SOC_SERIES_NRF54L OR CONFIG_TRUSTED_EXECUTION_NONSECURE

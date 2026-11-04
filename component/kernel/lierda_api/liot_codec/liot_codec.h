@@ -11,16 +11,16 @@ extern "C" {
 #endif
 
 /* OpenSDK source API; not ABI-compatible with Cat.1 audio libraries.
- * Declarations only: no Codec implementation is provided by this header.
+ * Implemented by liot_codec.c and the selected platform backend.
  *
  * All int results: 0 on success, negative errno on failure. Expected errors
- * include -EINVAL, -ENODEV, -ENOTSUP, -EBUSY, -EAGAIN, -ETIMEDOUT and -EIO.
+ * include -EINVAL, -ENODEV, -ENOTSUP, -EBUSY, -EAGAIN, -ETIMEDOUT, -EOVERFLOW and -EIO.
  * Functions are thread-context APIs, not ISR APIs. The implementation must
  * serialize state/register operations. Concurrent TX and RX are permitted;
  * only one caller per direction. Stop/close/reconfigure require outstanding
  * I/O calls to finish first. Configuration is copied during initialization.
  *
- * Current board: ES8375 at 7-bit address 0x18, MCU provides audio clocks.
+ * The playback demo selects ES8311 at 7-bit address 0x18; MCU supplies clocks.
  * Hardware pins, bus instances and MCLK frequency come from devicetree.
  */
 typedef struct liot_codec_context *liot_codec_handle_t;
@@ -108,7 +108,7 @@ typedef struct {
 /* Single physical Codec instance. On failure, *handle must be NULL and
  * resources acquired by this call must be released. A second init returns
  * -EBUSY. Success leaves the stream stopped and output muted; start enables
- * the configured direction(s). No PCM transfer occurs during init.
+ * the configured direction(s). No user PCM is transferred during init; private zeros prime the clocks.
  */
 int liot_codec_init(const liot_codec_config_t *config,
                     liot_codec_handle_t *handle);

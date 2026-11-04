@@ -1,0 +1,21 @@
+menu "OpenSDK Codec"
+config OPENSDK_CODEC
+    bool "Codec service and Zephyr TDM transport"
+    depends on I2C && I2S && REGULATOR && I2S_NRF_TDM
+    help
+      Single-instance copy-based PCM with shared I2C control and regulated
+      supply. Requires board audio-codec, codec-power and i2s-node0 aliases.
+      TDM must use PCLK and queue depths of at least four blocks.
+
+config OPENSDK_CODEC_ES8311
+    bool "ES8311 register driver"
+    depends on OPENSDK_CODEC
+    help
+      Device operation table used by the Codec service.
+config OPENSDK_CODEC_ES8374
+    bool "Experimental ES8374 register driver"
+    depends on OPENSDK_CODEC
+    help
+      Ports the reference fixed PLL/256fs profile. Requires board clock
+      qualification before hardware use. Does not support ES8375.
+endmenu

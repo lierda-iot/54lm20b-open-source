@@ -4,3 +4,7 @@ endif()
 if(CONFIG_OPENSDK_TOUCH)
     add_subdirectory(tp/bl6178)
 endif()
+
+if(CONFIG_OPENSDK_CODEC_ES8311 OR CONFIG_OPENSDK_CODEC_ES8374)
+    add_subdirectory(codec)
+endif()

@@ -13,12 +13,12 @@
 extern "C" {
 #endif
 
-/* Internal Zephyr transport contract, declarations only.
+/* Internal Zephyr transport contract.
  * Board wiring is defined by the codec demo overlay. Keep this header out
  * of application-facing includes. Do not duplicate GPIO pin numbers here.
  *
  * Control: I2C21 (TWIM21), shared with the board's accelerometer.
- * PCM:     DT_NODELABEL(tdm), the LM20B I2S-capable TDM peripheral.
+ * PCM:     DT_ALIAS(i2s_node0), the LM20B I2S-capable TDM peripheral.
  * Power:   codec-power fixed regulator, driven by PM_CODEC_EN.
  *
  * TDM has no numbered instance label in this SDK; do not invent i2s0/tdm0
@@ -26,7 +26,7 @@ extern "C" {
  */
 #define LIOT_CODEC_PORT_I2C_INSTANCE 21U
 #define LIOT_CODEC_PORT_I2C_NODE     DT_NODELABEL(i2c21)
-#define LIOT_CODEC_PORT_AUDIO_NODE   DT_NODELABEL(tdm)
+#define LIOT_CODEC_PORT_AUDIO_NODE   DT_ALIAS(i2s_node0)
 #define LIOT_CODEC_PORT_DEVICE_NODE  DT_ALIAS(audio_codec)
 #define LIOT_CODEC_PORT_POWER_NODE   DT_ALIAS(codec_power)
 
@@ -75,15 +75,15 @@ int liot_codec_port_read_reg(uint8_t reg, uint8_t *value);
 int liot_codec_port_audio_configure(const liot_codec_config_t *config);
 
 /* Start clocks and the configured directions without transferring user PCM.
- * The later implementation must select a supported TDM priming/clock-start
- * sequence so chip startup and shutdown register writes can occur while
- * clocks are valid. Stop aborts/discards pending PCM and ends DMA access.
+ * The transport primes TDM with private silent blocks and pumps
+ * them continuously so chip register sequences run with valid clocks. Stop aborts/discards pending PCM and ends DMA access.
  * Codec layer handles chip mute/start/suspend before stopping these clocks.
  */
 int liot_codec_port_audio_start(void);
 int liot_codec_port_audio_stop(void);
 
-/* Copy-based synchronous boundary; DMA must not retain caller buffers.
+/* Copy-based synchronous boundary; RX overflow returns -EOVERFLOW.
+ * Stream errors remain latched until stop/start; DMA must not retain caller buffers.
  * Timeout, frame alignment and partial-count contracts match liot_codec.h.
  * TX/RX may run concurrently; each direction has at most one caller.
  * Do not hold the Codec register/lifecycle lock across blocking PCM I/O.
@@ -95,6 +95,8 @@ int liot_codec_port_audio_read(void *pcm, size_t size,
 
 /* Milliseconds, thread context; for chip-specific startup/settling timing. */
 void liot_codec_port_delay_ms(uint32_t delay_ms);
+/* Monotonic milliseconds for a single end-to-end I/O timeout budget. */
+int64_t liot_codec_port_uptime_ms(void);
 
 #ifdef __cplusplus
 }

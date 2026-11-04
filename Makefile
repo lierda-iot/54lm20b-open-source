@@ -4,7 +4,7 @@ export NCS_VERSION
 PRISTINE ?= never
 export PRISTINE
 
-.PHONY: all build app sqspi lcd demo_lcd lcd-bench aliro test help
+.PHONY: all build app sqspi lcd demo_lcd lcd-bench codec demo_codec aliro test help
 all: build
 
 build:
@@ -24,6 +24,9 @@ lcd-bench:
 sqspi:
 	./examples/nrf54LM20B/demo/sqspi/build.sh
 
+codec demo_codec:
+	bash ./examples/nrf54LM20B/demo/codec/build.sh
+
 test:
 	python3 component/thirdparty/aliro/opensdk/tests/check_source_layout.py
 	python3 component/thirdparty/aliro/opensdk/tests/run_host_test.py
@@ -36,4 +39,5 @@ help:
 	@echo "make lcd: GC9B72 demo selected by prj.conf (video benchmark or animation)"
 	@echo "make lcd-bench: GC9B72 refresh benchmark in a separate output directory"
 	@echo "make aliro: nRF54L15 DK Matter + Aliro (sysbuild)"
+	@echo "make codec: ES8311 1 kHz playback test"
 	@echo "make test: host Aliro and display API regression tests"

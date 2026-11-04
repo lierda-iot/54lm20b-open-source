@@ -2,8 +2,9 @@
  * Codec wiring from examples/LSD_SIP/board_doc/LM20B_PERIPHERAL_PINOUT.md,
  * sections 3 and 8 (L-BT05M2A0-N-BADGE-1 schematic).
  *
- * The documented board fits ES8375, not ES8311. Both the compatible and
- * the 7-bit I2C address below describe that board, not the ESP32 reference.
+ * The playback test uses ES8311, as confirmed by the user. The pin wiring
+ * is retained from the board reference; the actual Codec identity is ES8311.
+ * The Zephyr I2C address is 7-bit 0x18 (reference library uses 8-bit 0x30).
  *
  * Signal        LM20B pin       Direction at the MCU
  * CODEC_SDA     P1.02           bidirectional
@@ -106,14 +107,11 @@
 	pinctrl-1 = <&codec_i2c_sleep>;
 	pinctrl-names = "default", "sleep";
 
-	/*
-	 * ES8375 has no binding/driver in the current SDK. This node records
-	 * hardware identity and wiring for the later driver/binding work.
-	 * Do not substitute an ES8311 compatible to select another driver.
-	 * DA228EC (0x27) shares this bus; add it here when it is needed.
+	/* OpenSDK uses its own device operation table, not DEVICE_DT_GET(codec).
+	 * DA228EC at 0x27 can share this I2C controller.
 	 */
 	codec: codec@18 {
-		compatible = "everest,es8375";
+		compatible = "everest,es8311";
 		reg = <0x18>;
 		vin-supply = <&codec_avdd>;
 		status = "okay";
@@ -128,7 +126,7 @@
 	mck-clock-source = "PCLK";
 	sck-clock-source = "PCLK";
 	/* Initial clock plan: 16 kHz with 256 x fs MCLK (4.096 MHz).
-	 * The later I2S and Codec configuration must agree with this value.
+	 * The I2S and Codec playback configuration must agree with this value.
 	 * Frame format, sample width and sample rate are configured at runtime.
 	 */
 	mck-frequency = <4096000>;

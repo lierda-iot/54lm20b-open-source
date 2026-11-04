@@ -1,0 +1,21 @@
+mainmenu "Codec playback demo"
+source "Kconfig.zephyr"
+rsource "../../../../component/driver/codec/Kconfig"
+menu "Playback test"
+choice CODEC_DEMO_DEVICE
+    prompt "Actual codec fitted to the test board"
+    default CODEC_DEMO_ES8311
+config CODEC_DEMO_ES8311
+    bool "ES8311"
+    select OPENSDK_CODEC_ES8311
+config CODEC_DEMO_ES8374
+    bool "ES8374 (PLL requires hardware qualification)"
+    select OPENSDK_CODEC_ES8374
+endchoice
+config CODEC_DEMO_VOLUME
+    int "Playback volume (percent)"
+    range 0 100
+    default 90
+    help
+      Device volume uses a dB curve. The test sine itself peaks at -18 dBFS.
+endmenu

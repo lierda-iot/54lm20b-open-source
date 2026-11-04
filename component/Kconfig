@@ -24,4 +24,6 @@ config OPENSDK_TIME
 
 rsource "driver/lcd/Kconfig"
 
+rsource "driver/codec/Kconfig"
+
 endmenu

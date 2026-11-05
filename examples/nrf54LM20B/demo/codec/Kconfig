@@ -1,7 +1,7 @@
-mainmenu "Codec playback demo"
+mainmenu "Codec recording and playback demo"
 source "Kconfig.zephyr"
 rsource "../../../../component/driver/codec/Kconfig"
-menu "Playback test"
+menu "Recording and playback test"
 choice CODEC_DEMO_DEVICE
     prompt "Actual codec fitted to the test board"
     default CODEC_DEMO_ES8311
@@ -17,5 +17,19 @@ config CODEC_DEMO_VOLUME
     range 0 100
     default 95
     help
-      Device volume uses a dB curve. The 500 Hz test sine peaks at -12 dBFS.
+      Device volume uses a dB curve. This does not change microphone gain.
+config CODEC_DEMO_RECORD_SECONDS
+    int "Recording duration (seconds)"
+    range 1 5
+    default 3
+    help
+      Both 16-bit I2S slots are stored in RAM, using 64000 bytes per second.
+config CODEC_DEMO_MIC_GAIN_DB
+    int "Microphone gain (dB, multiples of 6)"
+    range 0 42
+    default 0
+config CODEC_DEMO_PLAYBACK_SLOT
+    int "RX slot to replay (-1 = select by AC energy, 0 = left, 1 = right)"
+    range -1 1
+    default -1
 endmenu

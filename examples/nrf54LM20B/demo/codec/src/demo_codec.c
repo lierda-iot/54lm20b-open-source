@@ -11,12 +11,15 @@ LOG_MODULE_REGISTER(demo_codec, LOG_LEVEL_INF);
 
 #define FRAMES_PER_BLOCK 256U
 #define SAMPLE_RATE 16000U
-/* 1 kHz sine at 16 kHz, peak 4096 (-18 dBFS); both I2S slots identical.
+/* 500 Hz sine at 16 kHz, peak 8192 (-12 dBFS); both I2S slots identical.
  * One second tone, one second silence. No files, decoder or libm required. */
 static const int16_t sine[] = {
-    0, 1567, 2896, 3784, 4096, 3784, 2896, 1567,
-    0, -1567, -2896, -3784, -4096, -3784, -2896, -1567
+    0, 1598, 3135, 4551, 5793, 6811, 7568, 8035,
+    8192, 8035, 7568, 6811, 5793, 4551, 3135, 1598,
+    0, -1598, -3135, -4551, -5793, -6811, -7568, -8035,
+    -8192, -8035, -7568, -6811, -5793, -4551, -3135, -1598
 };
+BUILD_ASSERT(SAMPLE_RATE % ARRAY_SIZE(sine) == 0, "Test tone needs an integer period");
 static uint8_t pcm[FRAMES_PER_BLOCK * 4U];
 
 static void fill_pcm(uint32_t *frame)
@@ -39,8 +42,8 @@ int user_main(void)
     if (ret) return ret;
     LOG_INF("Codec playback: %s, 16000 Hz, signed LE16, two slots",
             config.codecDev->info.name);
-    LOG_INF("Test sound: 1 kHz, 1 s tone / 1 s silence, volume %u%%",
-            CONFIG_CODEC_DEMO_VOLUME);
+    LOG_INF("Test sound: %u Hz, peak 8192 (-12 dBFS), 1 s tone / 1 s silence, volume %u%%",
+            (unsigned)(SAMPLE_RATE / ARRAY_SIZE(sine)), CONFIG_CODEC_DEMO_VOLUME);
     ret = liot_codec_init(&config, &handle);
     if (ret) {
         LOG_ERR("Codec init failed: %d; check chip, address, supply and clocks", ret);

@@ -15,7 +15,7 @@ endchoice
 config CODEC_DEMO_VOLUME
     int "Playback volume (percent)"
     range 0 100
-    default 90
+    default 95
     help
-      Device volume uses a dB curve. The test sine itself peaks at -18 dBFS.
+      Device volume uses a dB curve. The 500 Hz test sine peaks at -12 dBFS.
 endmenu

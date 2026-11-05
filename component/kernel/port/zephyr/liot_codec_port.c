@@ -1,13 +1,18 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include <errno.h>
 #include <string.h>
+#include <hal/nrf_gpio.h>
+#include <hal/nrf_twim.h>
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/i2c.h>
 #include <zephyr/drivers/i2s.h>
 #include <zephyr/drivers/regulator.h>
+#include <zephyr/logging/log.h>
 #include <zephyr/sys/util.h>
 #include "liot_codec_port.h"
+
+LOG_MODULE_REGISTER(liot_codec_port, LOG_LEVEL_INF);
 
 BUILD_ASSERT(DT_NODE_HAS_STATUS(LIOT_CODEC_PORT_I2C_NODE, okay), "Codec I2C disabled");
 BUILD_ASSERT(DT_NODE_HAS_STATUS(LIOT_CODEC_PORT_AUDIO_NODE, okay), "Codec audio disabled");
@@ -52,6 +57,38 @@ static size_t rx_offset;
 static struct pcm_block tx_pending;
 static size_t tx_offset;
 
+static void log_i2c_pin(const char *signal, uint32_t pin)
+{
+    if (!nrf_gpio_pin_present_check(pin)) {
+        LOG_ERR("I2C %s PSEL=0x%08x: disconnected or invalid", signal, pin);
+        return;
+    }
+    uint32_t index = pin;
+    NRF_GPIO_Type *gpio = nrf_gpio_pin_port_decode(&index);
+    uint32_t level = nrf_gpio_pin_read(pin);
+    uint32_t cnf = gpio->PIN_CNF[index];
+    LOG_INF("I2C %s: P%u.%02u level=%u PIN_CNF=0x%08x",
+            signal, (unsigned)(pin >> 5), (unsigned)index, level, cnf);
+}
+
+static void log_i2c_state(const char *stage)
+{
+    /* Read only; do not override the TWIM driver's pinctrl or recover the bus.
+     * After a timeout, the SDK has already attempted bus recovery, so that
+     * snapshot cannot reconstruct the events of the original transfer. */
+    const NRF_TWIM_Type *twim =
+        (const NRF_TWIM_Type *)DT_REG_ADDR(LIOT_CODEC_PORT_I2C_NODE);
+    uint32_t scl = nrf_twim_scl_pin_get(twim);
+    uint32_t sda = nrf_twim_sda_pin_get(twim);
+    LOG_INF("I2C state (%s): ENABLE=0x%08x PSEL.SCL=0x%08x PSEL.SDA=0x%08x",
+            stage, twim->ENABLE, scl, sda);
+#if defined(NFCT_PADCONFIG_ENABLE_Msk)
+    LOG_INF("NFCT.PADCONFIG=0x%08x (bit 0: 0=GPIO, 1=NFC)", NRF_NFCT->PADCONFIG);
+#endif
+    log_i2c_pin("SCL", scl);
+    log_i2c_pin("SDA", sda);
+}
+
 static k_timeout_t timeout_value(int32_t ms)
 { return ms == -1 ? K_FOREVER : K_MSEC(ms); }
 int liot_codec_port_lock(int32_t ms)
@@ -67,8 +104,13 @@ int64_t liot_codec_port_uptime_ms(void) { return k_uptime_get(); }
 int liot_codec_port_init(void)
 {
     if (initialized) return -EBUSY;
-    if (!device_is_ready(bus) || !device_is_ready(audio) || !device_is_ready(power))
+    if (!device_is_ready(bus) || !device_is_ready(audio) || !device_is_ready(power)) {
+        LOG_ERR("Codec devices not ready: I2C=%d, audio=%d, power=%d",
+                device_is_ready(bus), device_is_ready(audio), device_is_ready(power));
         return -ENODEV;
+    }
+    LOG_INF("Codec transport: I2C=%s, address=0x%02x, audio=%s, supply=%s",
+            bus->name, (unsigned)LIOT_CODEC_PORT_ADDRESS_7BIT, audio->name, power->name);
     initialized = true;
     return 0;
 }
@@ -78,20 +120,36 @@ int liot_codec_port_set_power(bool enable)
     if (enable == powered) return 0;
     if (!enable && (running || stopping)) return -EBUSY;
     int ret = enable ? regulator_enable(power) : regulator_disable(power);
+    if (ret) LOG_ERR("Codec supply %s failed: %d", enable ? "enable" : "disable", ret);
     if (!ret) powered = enable;
     return ret;
 }
 int liot_codec_port_write_reg(uint8_t reg, uint8_t value)
 {
     if (!initialized || !powered) return -ENODEV;
-    return i2c_reg_write_byte(bus, LIOT_CODEC_PORT_ADDRESS_7BIT, reg, value);
+    int64_t begin = k_uptime_get();
+    int ret = i2c_reg_write_byte(bus, LIOT_CODEC_PORT_ADDRESS_7BIT, reg, value);
+    if (ret) {
+        LOG_ERR("I2C write failed: bus=%s addr=0x%02x reg=0x%02x value=0x%02x "
+                "err=%d elapsed=%u ms", bus->name, (unsigned)LIOT_CODEC_PORT_ADDRESS_7BIT,
+                reg, value, ret, (unsigned)(k_uptime_get() - begin));
+        log_i2c_state("after failed write / SDK recovery");
+    }
+    return ret;
 }
 int liot_codec_port_read_reg(uint8_t reg, uint8_t *value)
 {
     if (!value) return -EINVAL;
     if (!initialized || !powered) return -ENODEV;
     uint8_t tmp;
+    int64_t begin = k_uptime_get();
     int ret = i2c_reg_read_byte(bus, LIOT_CODEC_PORT_ADDRESS_7BIT, reg, &tmp);
+    if (ret) {
+        LOG_ERR("I2C read failed: bus=%s addr=0x%02x reg=0x%02x err=%d elapsed=%u ms",
+                bus->name, (unsigned)LIOT_CODEC_PORT_ADDRESS_7BIT,
+                reg, ret, (unsigned)(k_uptime_get() - begin));
+        log_i2c_state("after failed read / SDK recovery");
+    }
     if (!ret) *value = tmp;
     return ret;
 }
@@ -122,6 +180,7 @@ int liot_codec_port_audio_configure(const liot_codec_config_t *c)
         ret = i2s_configure(audio, I2S_DIR_RX, &i);
     }
     if (ret) {
+        LOG_ERR("Codec audio configure failed: %d", ret);
         i.frame_clk_freq = 0;
         (void)i2s_configure(audio, I2S_DIR_BOTH, &i);
         configured = false;
@@ -225,11 +284,13 @@ int liot_codec_port_audio_start(void)
     if (!ret) ret = i2s_trigger(audio, direction, I2S_TRIGGER_START);
     if (!ret) { running = true; k_sem_give(&pump_wake); }
     else {
+        LOG_ERR("Codec audio start failed: %d", ret);
         (void)i2s_trigger(audio, direction, I2S_TRIGGER_DROP);
         stopping = true; /* Stop must verify all DMA blocks have returned. */
     }
 out:
     k_mutex_unlock(&pump_lock);
+    if (!ret) log_i2c_state("audio started, before codec registers");
     return ret;
 }
 
@@ -255,7 +316,13 @@ int liot_codec_port_audio_stop(void)
             size_t n;
             if (!i2s_read(audio, &p, &n)) k_mem_slab_free(&rx_dma, p);
         }
-        if (k_uptime_get() >= end) { ret = -ETIMEDOUT; break; }
+        if (k_uptime_get() >= end) {
+            LOG_ERR("Codec audio stop timed out: TX free=%u/%u, RX free=%u/%u",
+                    (unsigned)k_mem_slab_num_free_get(&tx_dma), BLOCKS,
+                    (unsigned)k_mem_slab_num_free_get(&rx_dma), BLOCKS);
+            ret = -ETIMEDOUT;
+            break;
+        }
         k_msleep(1);
     }
     if (!ret) { stopping = false; stream_error = 0; }

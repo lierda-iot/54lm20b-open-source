@@ -99,6 +99,15 @@
 	};
 };
 
+/* P1.02 is NFC2 after reset. Release the NFC pads for I2C SDA. */
+&nfct {
+	status = "disabled";
+};
+
+&uicr {
+	nfct-pins-as-gpios;
+};
+
 /* I2C20 shares an instance with the enabled DK UART20; use I2C21. */
 &i2c21 {
 	status = "okay";

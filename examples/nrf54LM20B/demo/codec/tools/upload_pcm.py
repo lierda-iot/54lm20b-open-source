@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload raw 16 kHz signed LE16 mono PCM to the codec demo's external Flash."""
+"""Upload 16 kHz mono PCM or MP3 to the codec demo's external Flash."""
 import argparse
 import secrets
 import struct
@@ -10,7 +10,14 @@ from pathlib import Path
 
 MAGIC = b"LPCM"
 HELLO, BEGIN, DATA, END, ABORT = range(1, 6)
+CAPS, BEGIN_AUDIO = 6, 7
 CHUNK = 512
+
+
+class DeviceError(RuntimeError):
+    def __init__(self, command, status, offset):
+        self.status = status
+        super().__init__(f"Device rejected command {command}: errno={status}, offset={offset}")
 
 
 def encode(command, seq, payload=b""):
@@ -69,7 +76,7 @@ class Link:
                     if status == -74:  # Zephyr EBADMSG: retry a corrupt request frame.
                         break
                     if status:
-                        raise RuntimeError(f"Device rejected command {command}: errno={status}, offset={arg}")
+                        raise DeviceError(command, status, arg)
                     return arg, extra
             except TimeoutError:
                 pass
@@ -77,14 +84,64 @@ class Link:
         raise TimeoutError(f"Command {command} failed after 3 attempts; rerun upload from the beginning")
 
 
-def inspect_file(path):
+def mp3_parameters(source, size):
+    """Check two adjacent MPEG Layer III headers before any Flash erase.
+
+    This is a format check, not a full decode; the device checks every frame.
+    Skip ID3 without loading a potentially large embedded cover image.
+    """
+    offset = 0
+    for _ in range(8):
+        source.seek(offset)
+        h = source.read(10)
+        if not h.startswith(b"ID3"):
+            break
+        if len(h) != 10 or h[3] not in (2, 3, 4) or any(x & 0x80 for x in h[6:10]):
+            raise ValueError("Invalid ID3v2 header")
+        offset += 10 + (h[6] << 21 | h[7] << 14 | h[8] << 7 | h[9])
+        if h[3] == 4 and h[5] & 0x10:
+            offset += 10
+        if offset >= size:
+            raise ValueError("ID3 tag exceeds MP3 file size")
+    source.seek(offset)
+    data = source.read(8192)
+
+    def header(pos):
+        if pos + 4 > len(data):
+            return None
+        h = int.from_bytes(data[pos:pos + 4], "big")
+        version, layer = (h >> 19) & 3, (h >> 17) & 3
+        bitrate, rate = (h >> 12) & 15, (h >> 10) & 3
+        if h >> 21 != 0x7FF or version == 1 or layer != 1 or bitrate in (0, 15) or rate == 3:
+            return None
+        hz = (44100, 48000, 32000)[rate] // {3: 1, 2: 2, 0: 4}[version]
+        kbps = ((0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
+                if version == 3 else (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160))[bitrate]
+        channels = 1 if ((h >> 6) & 3) == 3 else 2
+        frame_bytes = (144000 if version == 3 else 72000) * kbps // hz + ((h >> 9) & 1)
+        return hz, channels, frame_bytes
+
+    for pos in range(min(4096, len(data))):
+        first = header(pos)
+        if first:
+            second = header(pos + first[2])
+            if second and second[:2] == first[:2]:
+                if first[:2] != (16000, 1):
+                    raise ValueError(f"MP3 is {first[0]} Hz/{first[1]} channels; convert to 16000 Hz mono first")
+                return
+    raise ValueError("No supported MP3 frame pair found; expected 16000 Hz mono Layer III")
+
+
+def inspect_file(path, audio_format="pcm"):
     size = path.stat().st_size
-    if not size or size % 2:
+    if not size or (audio_format == "pcm" and size % 2):
         raise ValueError("PCM must be nonempty and contain complete 16-bit samples (even byte count)")
     crc = 0
     with path.open("rb") as source:
         prefix = source.read(12)
-        if prefix.startswith((b"RIFF", b"RF64", b"ID3")) or prefix[4:8] == b"ftyp":
+        if audio_format == "mp3":
+            mp3_parameters(source, size)
+        elif prefix.startswith((b"RIFF", b"RF64", b"ID3")) or prefix[4:8] == b"ftyp" or path.suffix.lower() == ".mp3":
             raise ValueError("Expected raw PCM, not WAV/MP3/MP4; convert with the documented FFmpeg command")
         source.seek(0)
         while chunk := source.read(65536):
@@ -92,16 +149,29 @@ def inspect_file(path):
     return size, crc
 
 
-def upload(link, path):
-    size, crc = inspect_file(path)
+def upload(link, path, audio_format="pcm"):
+    size, crc = inspect_file(path, audio_format)
     capacity, saved = link.request(HELLO)
-    print(f"Flash PCM capacity: {capacity} bytes; stored song: {saved} bytes")
+    print(f"Flash audio capacity: {capacity} bytes; stored song: {saved} bytes")
     if size > capacity:
-        raise ValueError(f"File is {size} bytes, exceeds {capacity}-byte PCM partition")
-    print(f"Upload {path}: {size} bytes, {size / 32000:.2f} s, CRC32=0x{crc:08x}")
+        raise ValueError(f"File is {size} bytes, exceeds {capacity}-byte audio partition")
+    if audio_format == "mp3":
+        try:
+            formats, version = link.request(CAPS)
+        except DeviceError as exc:
+            if exc.status in (-134, -95):
+                raise ValueError("Firmware has no MP3 support; flash the new upload firmware first") from exc
+            raise
+        if not formats & 2 or version < 2:
+            raise ValueError("Firmware does not support MP3 metadata; previous song preserved")
+    duration = f", {size / 32000:.2f} s" if audio_format == "pcm" else ", MP3 compressed bytes"
+    print(f"Upload {path}: {size} bytes{duration}, CRC32=0x{crc:08x}")
     print("Replacing previous song; keep the board powered during transfer")
     # length, CRC, sample rate, channels, bits
-    link.request(BEGIN, struct.pack("<IIIHH", size, crc, 16000, 1, 16))
+    if audio_format == "mp3":
+        link.request(BEGIN_AUDIO, struct.pack("<IIIIHH", size, crc, 1, 16000, 1, 16))
+    else:
+        link.request(BEGIN, struct.pack("<IIIHH", size, crc, 16000, 1, 16))
     started = time.monotonic()
     offset = 0
     next_progress = 0
@@ -131,7 +201,8 @@ def upload(link, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", required=True, help="COM5 on Windows; /dev/ttyACM0 or /dev/ttyUSB0 on Linux")
-    parser.add_argument("--file", type=Path, help="Raw 16000 Hz signed LE16 mono PCM")
+    parser.add_argument("--file", type=Path, help="16000 Hz mono raw LE16 PCM or MP3")
+    parser.add_argument("--format", choices=("pcm", "mp3"), default="pcm", help="File encoding (default: pcm)")
     parser.add_argument("--baud", type=int, default=115200, help="UART baud rate (default: 115200)")
     parser.add_argument("--timeout", type=float, default=10.0, help="Reply timeout in seconds (increase for large files/slow Flash)")
     parser.add_argument("--info", action="store_true", help="Only query capacity and committed song length")
@@ -150,9 +221,9 @@ def main():
             link = Link(port, args.timeout)
             if args.info:
                 capacity, saved = link.request(HELLO)
-                print(f"PCM capacity: {capacity} bytes; committed song: {saved} bytes ({saved / 32000:.2f} s)")
+                print(f"Audio capacity: {capacity} bytes; committed song: {saved} bytes")
             else:
-                upload(link, args.file)
+                upload(link, args.file, args.format)
     except (OSError, ValueError, RuntimeError, TimeoutError, serial.SerialException) as exc:
         print(f"\nUPLOAD FAILED: {exc}", file=sys.stderr)
         return 1

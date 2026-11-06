@@ -19,7 +19,7 @@ LOG_MODULE_REGISTER(pcm_upload, LOG_LEVEL_INF);
  * payload | CRC32(version..payload). All multibyte values are little-endian.
  */
 #define PAYLOAD_MAX 1024U
-enum { HELLO = 1, BEGIN = 2, DATA = 3, END = 4, ABORT = 5 };
+enum { HELLO = 1, BEGIN = 2, DATA = 3, END = 4, ABORT = 5, CAPS = 6, BEGIN_AUDIO = 7 };
 static const struct device *const uart = DEVICE_DT_GET(DT_NODELABEL(uart20));
 RING_BUF_DECLARE(rx_ring, 4096);
 K_SEM_DEFINE(rx_ready, 0, 1);
@@ -113,6 +113,11 @@ static int process(uint8_t command, uint16_t length, uint32_t *arg, uint32_t *ex
     *arg = pcm_store_offset();
     *extra = 0;
     switch (command) {
+    case CAPS:
+        if (length) return -EINVAL;
+        *arg = BIT(AUDIO_PCM) | BIT(AUDIO_MP3);
+        *extra = 2;
+        return 0;
     case HELLO: {
         if (length) return -EINVAL;
         struct pcm_info saved;
@@ -127,6 +132,18 @@ static int process(uint8_t command, uint16_t length, uint32_t *arg, uint32_t *ex
             sys_get_le16(payload + 12) != 1 || sys_get_le16(payload + 14) != 16) return -EINVAL;
         struct pcm_info info = {
             .length = sys_get_le32(payload), .crc32 = sys_get_le32(payload + 4),
+        };
+        ret = pcm_store_begin(&info);
+        break;
+    }
+    case BEGIN_AUDIO: {
+        if (length != 20 || sys_get_le32(payload + 8) != AUDIO_MP3 ||
+            sys_get_le32(payload + 12) != 16000 ||
+            sys_get_le16(payload + 16) != 1 || sys_get_le16(payload + 18) != 16)
+            return -EINVAL;
+        struct pcm_info info = {
+            .length = sys_get_le32(payload), .crc32 = sys_get_le32(payload + 4),
+            .format = AUDIO_MP3,
         };
         ret = pcm_store_begin(&info);
         break;
@@ -160,9 +177,9 @@ int pcm_upload_run(void)
     int ret = pcm_store_init();
     if (ret) { LOG_ERR("PCM Flash init failed: %d", ret); return ret; }
     if (!device_is_ready(uart)) return -ENODEV;
-    LOG_INF("PCM upload: UART20 TX=P1.16 RX=P1.17, %u 8N1, no flow control",
+    LOG_INF("PCM/MP3 upload: UART20 TX=P1.16 RX=P1.17, %u 8N1, no flow control",
             (unsigned int)DT_PROP(DT_NODELABEL(uart20), current_speed));
-    LOG_INF("Format: raw signed LE16, mono, 16000 Hz; capacity %u bytes", pcm_store_capacity());
+    LOG_INF("Format: 16000 Hz mono PCM LE16 or MP3; capacity %u bytes", pcm_store_capacity());
     LOG_INF("Close the serial monitor and run tools/upload_pcm.py; BEGIN replaces the old song");
     LOG_INF("UART logs are disabled below; uploader receives binary acknowledgements");
     log_flush();

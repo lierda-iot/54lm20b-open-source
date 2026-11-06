@@ -1,5 +1,8 @@
 # PCM 转换与串口写入 Flash
 
+本文保留 PCM 用法。现已扩展 MP3 上传，同一上传模式使用 `--format mp3`，
+转换参数、协议增量和播放步骤见 [MP3 上传播放](mp3_playback.md)。
+
 上传模式接收电脑端发送的原始 PCM，并保存到板载 8 MiB sQSPI Flash。
 上传模式不会自动播放；上传后切换 [Flash 播放模式](flash_playback.md) 读取并播放。
 当前工程默认选择 Flash 播放模式，执行本文上传步骤前先切换到上传模式并重新编译烧录。
@@ -33,7 +36,7 @@ FFmpeg 的 `-c:a copy` 不能代替 PCM 转换，它通常保留原来的压缩�
 
 - Board Configurator：开启 **External memory** 并点击 **Write config**，接通板载 Flash。
 - Flash 供电按实际焊桥；本板 SB23 断开、SB24 短接，由 VDD:nRF 供电。
-- 使用此前查看日志的 UART20：TX=P1.16，RX=P1.17，**115200、8N1、无流控**。
+- 使用此前查看日志的 UART20：TX=P1.16，RX=P1.17，**921600、8N1、无流控**。
   可沿用板载调试器的 VCOM 或现有串口连接；不需要增加第二路串口。
 - 上传模式不启用 LCD；同一组 P2 引脚不同时用于外接 LCD。
 - 将 `prj.conf` 的 `CONFIG_CODEC_DEMO_FLASH_PLAYBACK=y` 替换为
@@ -45,7 +48,7 @@ cd examples/nrf54LM20B/demo/codec
 ./download.sh
 ```
 
-启动日志包含 `PCM upload: UART20 ...`。程序随后关闭 UART 日志后端，
+启动日志包含 `PCM/MP3 upload: UART20 ...`。程序随后关闭 UART 日志后端，
 让串口专门传输协议帧，等待 Python 工具连接。此时控制台安静是正常现象。
 关闭串口助手/串口监视器，确保只有 Python 工具打开该端口。
 
@@ -70,12 +73,12 @@ python -m pip install pyserial
 
 ```powershell
 # Windows
-python tools/upload_pcm.py --port COM5 --file "test10s.pcm"
+python tools/upload_pcm.py --port COM5 --baud 921600 --file "test10s.pcm"
 ```
 
 ```bash
 # Linux
-python3 tools/upload_pcm.py --port /dev/ttyACM0 --file "test10s.pcm"
+python3 tools/upload_pcm.py --port /dev/ttyACM0 --baud 921600 --file "test10s.pcm"
 ```
 
 使用 USB 转串口时 Linux 端口也可能是 `/dev/ttyUSB0`。如果没有权限，
@@ -92,15 +95,15 @@ Song metadata committed; data persists across reset. Music playback is a separat
 新传输 BEGIN 成功后旧歌曲立即失效；传输失败/中断时从头重传，不支持断点续传。
 每包确认丢失会自动重发最多 3 次，固件会返回缓存应答，避免重复擦写同一包。
 单次应答超时默认 10 秒，慢设备/大文件可加 `--timeout 60`。
-115200 波特率理论有效数据上限约 11.52 KB/s，320000 字节至少约 28 秒，
+此前使用 115200 波特率时，理论有效数据上限约 11.52 KB/s，320000 字节至少约 28 秒，
 实际还包括协议、擦写和校验时间。电脑端按已到达字节读取应答，避免为每包不足
 256 字节的应答额外等待串口读取超时。此前 71.9 秒实测来自旧版应答读取实现，
-当前优化后的实际耗时需重新验证。上传工具默认值与固件均为 115200。
+当前优化后的实际耗时需重新验证。上传工具默认值仍为 115200，当前固件为 921600，需显式指定 `--baud 921600`。
 
 查看容量和已提交文件长度（不写 Flash）：
 
 ```bash
-python tools/upload_pcm.py --port COM5 --info
+python tools/upload_pcm.py --port COM5 --baud 921600 --info
 ```
 
 断电重启上传固件后，执行 `--info` 应仍显示相同的已提交长度。此命令只检查元数据

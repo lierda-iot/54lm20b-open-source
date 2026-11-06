@@ -1,14 +1,16 @@
 mainmenu "Codec recording and playback demo"
 source "Kconfig.zephyr"
 rsource "../../../../component/driver/codec/Kconfig"
+rsource "../../../../component/thirdparty/mp3/Kconfig"
 menu "Codec and external Flash tests"
 choice CODEC_DEMO_MODE
     prompt "Application mode"
     default CODEC_DEMO_FLASH_PLAYBACK
 config CODEC_DEMO_FLASH_PLAYBACK
-    bool "Read committed PCM from external Flash and play once"
+    bool "Read committed PCM/MP3 from external Flash and play once"
+    select OPENSDK_LIBMAD
 config CODEC_DEMO_PCM_UPLOAD
-    bool "Receive PCM over UART20 and store in external Flash"
+    bool "Receive PCM/MP3 over UART20 and store in external Flash"
 config CODEC_DEMO_FLASH_TEST_ONLY
     bool "Run external sQSPI Flash erase/write/read test instead of audio"
     help

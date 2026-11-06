@@ -1,7 +1,8 @@
-# 从外部 Flash 播放 PCM 歌曲
+# 从外部 Flash 播放 PCM / MP3 歌曲
 
 当前默认 `CONFIG_CODEC_DEMO_FLASH_PLAYBACK=y`。上电检查已提交的歌曲元数据，
-完整扫描 PCM 并校验 CRC，然后通过 ES8311 播放一次，结束后停止。复位可重新播放。
+完整扫描文件并校验 CRC，然后通过 ES8311 播放一次，结束后停止。复位可重新播放。
+PCM 沿用以下路径，MP3 自动分流到 libmad，详见 [MP3 上传播放](mp3_playback.md)。
 播放模式只读取外部 Flash，不擦除或写入歌曲、元数据和末尾自检区。
 
 ## 使用已有歌曲
@@ -17,12 +18,12 @@ P105 的 2—3 短接，然后在 codec 目录执行：
 
 普通 `download.sh` 更新内部固件；当前 HEX 只包含内部固件地址，没有外部歌曲数据，
 默认烧录命令不请求擦除外部 Flash。不要额外执行外部 Flash 擦除操作。
-切换播放固件后，无需重新上传现有歌曲。串口日志使用 UART20、115200 8N1。
+切换播放固件后，无需重新上传现有歌曲。串口日志使用 UART20、921600 8N1。
 
 正常日志示例：
 
 ```text
-[FLASH] Song: 320000 bytes, 10.000 s, CRC32=0xfccc9434
+[FLASH] Song: PCM, 320000 bytes, CRC32=0xfccc9434
 [FLASH] Verifying complete song before playback
 [FLASH] Song CRC verification: PASS
 [PLAY] Starting in 1 second: ES8311, 16000 Hz LE16 mono -> two I2S slots
@@ -38,7 +39,7 @@ Codec 初始化、传输或停机失败也会打印错误，失败路径不会�
 
 ## 数据格式和缓存
 
-只接受上传工具保存的 16000 Hz、signed LE16、单声道原始 PCM。
+本节描述上传工具保存的 16000 Hz、signed LE16、单声道原始 PCM 路径。
 ES8311 为单声道 Codec；每个 2 字节样本复制成两个相同的 I2S 时隙，共 4 字节：
 
 ```text
@@ -81,7 +82,7 @@ PCM 位模式保持不变，不做额外的软件增益、归一化、降噪或�
 用户当前 WSL 的系统 Python 已有 pyserial；上传示例：
 
 ```bash
-/usr/bin/python3 tools/upload_pcm.py --port /dev/ttyACM1 \
+/usr/bin/python3 tools/upload_pcm.py --port /dev/ttyACM1 --baud 921600 \
   --file /home/rogen/zephyrproject/Music/test10s.pcm
 ```
 
@@ -91,6 +92,7 @@ PCM 位模式保持不变，不做额外的软件增益、归一化、降噪或�
 - `src/pcm_store.c`：元数据检查、受分区边界约束的读取、整首歌曲 CRC 校验。
 - `src/demo_codec.c`：按互斥模式选项进入对应例程。
 
+以下为引入 MP3 前的历史验证记录，不代表 MP3 实机结果。历史版本
 2026-11-06 本机 NCS v3.4.0 / Zephyr 4.4.0、nRF54LM20B 构建链接通过，
 Flash 91552 B、RAM 66000 B（应用 SRAM 区域 496 KiB）。原上传端到端模拟回归也通过。
 主机模拟使用实际 C 播放和存储代码，验证了 11 种文件长度（2～320000 字节，

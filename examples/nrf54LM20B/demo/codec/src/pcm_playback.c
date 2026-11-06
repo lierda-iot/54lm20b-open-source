@@ -9,6 +9,7 @@
 #include "codec_board.h"
 #include "pcm_store.h"
 #include "pcm_playback.h"
+#include "mp3_playback.h"
 
 LOG_MODULE_REGISTER(pcm_playback, LOG_LEVEL_INF);
 
@@ -69,16 +70,17 @@ int pcm_playback_run(void)
     if (ret) { LOG_ERR("PCM Flash init failed: %d", ret); return ret; }
     ret = pcm_store_info(&info);
     if (ret) {
-        LOG_ERR("No readable committed PCM song: %d; upload a song using PCM upload mode", ret);
+        LOG_ERR("No readable committed song: %d; upload PCM/MP3 in upload mode", ret);
         return ret;
     }
-    uint32_t duration_ms = info.length / MONO_BYTES_PER_MS;
-    LOG_INF("[FLASH] Song: %u bytes, %u.%03u s, CRC32=0x%08x",
-            info.length, duration_ms / 1000U, duration_ms % 1000U, info.crc32);
+    LOG_INF("[FLASH] Song: %s, %u bytes, CRC32=0x%08x",
+            info.format == AUDIO_MP3 ? "MP3" : "PCM", info.length, info.crc32);
     LOG_INF("[FLASH] Verifying complete song before playback");
     ret = pcm_store_verify(&info);
     if (ret) { LOG_ERR("Song CRC/read verification failed: %d; playback cancelled", ret); return ret; }
     LOG_INF("[FLASH] Song CRC verification: PASS");
+    if (info.format == AUDIO_MP3) return mp3_playback_run(&info);
+    uint32_t duration_ms = info.length / MONO_BYTES_PER_MS;
 
     uint32_t read_offset = 0;
     ret = refill(&chunks[0], &read_offset, info.length);

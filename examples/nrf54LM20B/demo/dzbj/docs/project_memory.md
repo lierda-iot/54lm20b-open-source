@@ -366,3 +366,30 @@ ES8311 为单声道 ADC，两个 RX 时隙不是两个独立麦克风；当前�
 ### 17.15 配置拼写错误 CONFIG_CRC=ys
 
 2026-11-06 整理使用说明时，发现工作区 `prj.conf` 为 `CONFIG_CRC=ys`，不符合 Kconfig 布尔值语法，已修正为 `CONFIG_CRC=y`，保留用户调整的音量 80 和播放模式。修正后构建通过，生成配置确认为 CRC=y、Flash 播放模式、音量 80；未烧录。该问题是本次静态检查发现，用户未提供相应编译报错；不能记录为已在实机发生的 CRC 数据错误。修改配置时检查多余字符，模式或音量修改后需重新编译烧录。
+
+### 17.16 MP3 源码移植与 codec 集成（实机结果待补）
+
+**用户要求**：采用 CAT.1 参考工程的软件解码方案；不编写独立测试程序，不进行单独解码验证，移植后直接在 codec 例程调用并上板测试。
+
+**来源与边界**：`D:\WorkSpace\Lierda\SVN\branch\CAT1\cat.1_prj\cat1.bis_opencpu_internal` 中 `components/thirdparty/mp3/libmad-0.15.1b/` 有完整低层 C 解码源码。`libliot_audio2.a` 包含 CAT.1 的流式播放封装，未找到其实现源码，不能直接链接到 Zephyr。已复制低层源码到 `component/thirdparty/mp3/libmad-0.15.1b/src/`，保留 GPL v2 或后续版本许可，重新实现 Zephyr 构建、内存适配和 codec 内的流式调用。
+
+**当前实现**：仅支持 Layer III、16 kHz、单声道，建议先用 FFmpeg 转为 64 kbit/s CBR；原始 44.1 kHz 双声道文件不能直接按当前时钟播放。Flash 保存压缩原始字节，新增 AUD2/version 2/64 字节元数据，允许奇数字节；保留 PCM1 的读写兼容。上传工具新增 `--format mp3`，在擦除前检查相邻帧头参数和 CAPS 能力；新增命令 CAPS=6、BEGIN_AUDIO=7，其余分包、重传和 CRC 流程沿用。
+
+**实现时处理的注意点**（不是实机故障结论）：
+
+- MP3 帧不对应 Flash 块。4 KiB 输入缓存保留未消费数据，持续保留 bit reservoir、overlap 和合成状态。ID3 标签按边界跳过，EOF 的 8 个保护字节只补在 RAM。
+- 16 kHz MPEG-2 帧通常为 576 样本，而 DMA 块为 256 样本。若逐帧补齐会插入静音；现实现跨帧拼接，歌曲结束才补齐最后一个块。
+- 解码线程临时设为优先级 4，低于音频 pump 的优先级 3，避免计算期间阻塞供给；结束恢复原优先级。播放前预解码两帧，结束沿用静音尾部处理。
+- libmad 的 main_data 用 malloc，overlap 用 calloc，释放统一走 free；三者均映射到专用 16 KiB Zephyr heap，避免跨分配器释放。链接符号已检查，内部没有遗留 libc malloc/calloc/free 引用。统计为请求字节峰值，不含分配器开销。
+- 当前调用同步低层接口，不引入 POSIX decoder、旧 ARM V4 汇编或 CAT.1 RTOS。使用 FPM_64BIT 通用 C 定点和 OPT_SPEED；第三方固定点代码单独启用 `-fwrapv`。
+- CMake 应显式链接库到 app；直接在应用层调用 zephyr_library_named 曾产生未纳入链接的告警，已改为普通静态库并链接 zephyr_interface 和 app。GCC 对 fastsdct 的输出形参 `[18]` 产生大小告警；核对其只访问偶数下标 0～16 后改声明为 `[17]`，计算与写入范围未改变。
+
+**验证记录**：仅完成 codec 例程上传/播放两种配置的 NCS v3.4.0 / Zephyr 4.4.0 构建链接、Python 工具语法/帮助检查及代码检查，没有新增独立测试或主机模拟。播放镜像 Flash 156848 B、RAM 129464 B；上传镜像 Flash 83856 B、RAM 72120 B，应用 RAM 总区 496 KiB。默认仍是播放模式、音量 80。上传配置镜像位于 `gccout/demo_codec_mp3_upload/v3.4.0/build`，默认播放镜像位于 `gccout/demo_codec/v3.4.0/build`。
+
+**待实机确认**：先在 codec 上传 10 秒 MP3，检查完整 CRC，再烧录播放模式听音，确认连续性、双耳和结尾；之后整曲、断电保持和旧 PCM/录音/自检回归。日志提供实际参数、样本数、错误数、解码/读盘耗时及剩余栈空间。尚未烧录、没有实机成功证据；不能把 VBR、整曲无断音、音质或实时余量写为已验证。未实现 gapless 延时裁剪，播放时长可能略长。使用步骤见 [MP3 上传播放](../../codec/doc/mp3_playback.md)。
+
+**目录调整**：libmad 现位于 `component/thirdparty/mp3/libmad-0.15.1b/`，源码/头文件/数据表统一在 `src/`；codec 从 `mp3/CMakeLists.txt` 和 `mp3/Kconfig` 接入，再由其引入 libmad。此 Zephyr 工程使用 CMake/Ninja，不复用参考工程的 Makefile。
+
+**目录调整后的检查**：组件最终路径为 `component/thirdparty/mp3/libmad-0.15.1b/src/`；`mp3/CMakeLists.txt` 使用 `add_subdirectory(libmad-0.15.1b)`，`mp3/Kconfig` 使用 `rsource "libmad-0.15.1b/Kconfig"`。codec 播放配置在最终目录名下重新编译链接通过；上传配置在 mp3 层接入后也已构建通过。没有烧录或新增独立功能验证，实机结果仍待补充。
+
+**当前串口配置**：用户已将 codec overlay 的 `uart20.current-speed` 设置为 921600；上传工具默认值仍为 115200，上传或 `--info` 查询均需显式传入 `--baud 921600`，日志终端也需匹配。已同步使用说明中的当前参数，保留旧版 115200 传输耗时作为历史记录；不能将历史耗时当作当前配置实测。

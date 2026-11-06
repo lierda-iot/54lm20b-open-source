@@ -1,0 +1,6 @@
+config OPENSDK_LIBMAD
+    bool "libmad fixed-point MPEG audio decoder"
+    depends on CPU_CORTEX_M33
+    help
+      Synchronous C decoder from libmad 0.15.1b (GPL-2.0-or-later).
+      Uses a dedicated 16 KiB Zephyr heap; no POSIX or CAT.1 dependencies.

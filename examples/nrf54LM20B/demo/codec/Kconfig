@@ -1,7 +1,23 @@
 mainmenu "Codec recording and playback demo"
 source "Kconfig.zephyr"
 rsource "../../../../component/driver/codec/Kconfig"
-menu "Recording and playback test"
+menu "Codec and external Flash tests"
+choice CODEC_DEMO_MODE
+    prompt "Application mode"
+    default CODEC_DEMO_FLASH_PLAYBACK
+config CODEC_DEMO_FLASH_PLAYBACK
+    bool "Read committed PCM from external Flash and play once"
+config CODEC_DEMO_PCM_UPLOAD
+    bool "Receive PCM over UART20 and store in external Flash"
+config CODEC_DEMO_FLASH_TEST_ONLY
+    bool "Run external sQSPI Flash erase/write/read test instead of audio"
+    help
+      Each boot checks the last test pattern, then erases and rewrites only
+      the 4 KiB codec-flash-test partition at external Flash offset 0x7ff000.
+      Choose the recording/playback mode to run the original audio test.
+config CODEC_DEMO_RECORD_PLAYBACK
+    bool "Record microphone to RAM, then replay"
+endchoice
 choice CODEC_DEMO_DEVICE
     prompt "Actual codec fitted to the test board"
     default CODEC_DEMO_ES8311

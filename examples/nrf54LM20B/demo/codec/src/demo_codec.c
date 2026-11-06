@@ -9,6 +9,15 @@
 #include <zephyr/sys/util.h>
 #include "codec_board.h"
 #include "user_main.h"
+#ifdef CONFIG_CODEC_DEMO_FLASH_PLAYBACK
+#include "pcm_playback.h"
+#endif
+#ifdef CONFIG_CODEC_DEMO_PCM_UPLOAD
+#include "pcm_upload.h"
+#endif
+#ifdef CONFIG_CODEC_DEMO_FLASH_TEST_ONLY
+#include "codec_flash_test.h"
+#endif
 
 LOG_MODULE_REGISTER(demo_codec, LOG_LEVEL_INF);
 
@@ -133,6 +142,15 @@ static int release_codec(liot_codec_handle_t *handle)
 
 int user_main(void)
 {
+#ifdef CONFIG_CODEC_DEMO_FLASH_PLAYBACK
+    return pcm_playback_run();
+#endif
+#ifdef CONFIG_CODEC_DEMO_PCM_UPLOAD
+    return pcm_upload_run();
+#endif
+#ifdef CONFIG_CODEC_DEMO_FLASH_TEST_ONLY
+    return codec_flash_test_run();
+#endif
     liot_codec_config_t config;
     liot_codec_handle_t handle = NULL;
     int ret = codec_board_config(&config);

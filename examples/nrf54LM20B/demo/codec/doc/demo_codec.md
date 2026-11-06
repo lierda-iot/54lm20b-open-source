@@ -1,5 +1,11 @@
 # ES8311 录音与回放测试
 
+**当前默认运行外部 Flash 歌曲播放模式**，上电校验已上传歌曲并播放一次，详见
+[Flash 播放说明](flash_playback.md)。上传歌曲见 [PCM 上传说明](pcm_upload.md)，
+独立 Flash 自检见 [Flash 测试说明](flash_test.md)。
+四个模式互斥；将 `prj.conf` 的 `CONFIG_CODEC_DEMO_FLASH_PLAYBACK=y` 替换为
+`CONFIG_CODEC_DEMO_RECORD_PLAYBACK=y` 后重新编译，可运行本文的录音与回放流程。
+
 本例程验证板载麦克风录音和耳机回放：MIC101 → ES8311 ADC → I2S →
 nRF54LM20B RAM，再通过 I2S → ES8311 DAC → J102 回放。
 用户已确认本次实际芯片为 **ES8311**。沿用既有接线，I2C 7 位地址为 `0x18`。
@@ -10,7 +16,7 @@ nRF54LM20B RAM，再通过 I2S → ES8311 DAC → J102 回放。
 不同时录音和播放，不生成文件，不进行编码压缩。
 
 采样率 16 kHz、16 位有符号小端 PCM、两个 I2S 时隙，MCLK 为 4.096 MHz，
-LRCK 为 16 kHz，BCLK 为 512 kHz。例程配置麦克风增益 42 dB、播放音量 95%。
+LRCK 为 16 kHz，BCLK 为 512 kHz。例程配置麦克风增益 42 dB、播放音量 80%。
 首次使用 0 dB 贴近说话时，实测峰值只有 65、RMS 为 7，回放听不到；
 因此将测试增益调为 30 dB，用于对比采样幅度和声音响应，实际效果待上板验证。
 此调整不能证明麦克风偏置、输入连接或数字接收已经正常。
@@ -31,7 +37,7 @@ LRCK 为 16 kHz，BCLK 为 512 kHz。例程配置麦克风增益 42 dB、播放�
 RX slot 0: ...
 RX slot 1: ...
 Playback uses RX slot ...
-[PLAY] Playback starts: 3 s, volume 95%
+[PLAY] Playback starts: 3 s, volume 80%
 [PLAY] Playback finished
 Test finished; reset the board to record again
 ```
@@ -110,7 +116,7 @@ bash examples/nrf54LM20B/demo/codec/download.sh
 - `CONFIG_CODEC_DEMO_RECORD_SECONDS=3`：录音时长，1～5 秒，每秒占 64000 字节。
 - `CONFIG_CODEC_DEMO_MIC_GAIN_DB=42`：麦克风增益，0～42 dB，必须为 6 的倍数。
 - `CONFIG_CODEC_DEMO_PLAYBACK_SLOT=-1`：自动选择；0/1 可强制指定 RX 时隙。
-- `CONFIG_CODEC_DEMO_VOLUME=95`：回放音量，不改变录音增益。
+- `CONFIG_CODEC_DEMO_VOLUME=80`：回放音量，不改变录音增益。
 
 ## 上板检查
 

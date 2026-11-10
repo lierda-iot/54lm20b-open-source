@@ -1,6 +1,6 @@
 # dzbj 问题与解决记录
 
-更新日期：2026-11-06。本文件记录故障、证据、处理方式和待验证事项；手表例程功能、配置、接线、编译和烧录统一见 [demo_dzbj.md](demo_dzbj.md)，Codec 使用入口见 [README](../../codec/README.md)。第 2～16 节保留此前 LCD/触摸调试记录，第 17 节记录 Codec、Flash 与歌曲传输问题。
+更新日期：2026-11-10。本文件记录故障、证据、处理方式和待验证事项；手表例程功能、配置、接线、编译和烧录统一见 [demo_dzbj.md](demo_dzbj.md)，Codec 使用入口见 [README](../../codec/README.md)。第 2～16 节保留此前 LCD/触摸调试记录，第 17 节记录 Codec、Flash 与歌曲传输问题。
 
 ## 1. 当前状态与下次调试入口
 
@@ -193,7 +193,7 @@
 
 本轮仅整理文档，未修改固件或重新烧录。已检查本地文档链接及补丁格式；尚未提交本轮整理。
 
-历史完整日志、旧版工作总结和分散调试文档保存于 [原始记录归档](../../../../../docs/history/dzbj/debug_records_2026-10-21/README.md)。SDK 架构和 Cat.1 移植方案已归入仓库根 `docs`，不再放在例程中。
+历史完整日志、旧版工作总结和分散调试文档此前归档于 `docs/history/dzbj/`；该旧归档已于 2026-11-10 清理，当前排查以本文件汇总记录为准。SDK 架构和 Cat.1 移植方案已归入仓库根 `docs`，不再放在例程中。
 
 现有调试图片：[图一](../../lcd/doc/GC9B72屏幕原理图.png)、[图二](../../lcd/doc/GC9B72转接板引脚图.png)。
 
@@ -201,7 +201,7 @@
 
 环境：nRF54LM20B、NCS `v3.4.0-99553055607b`、Zephyr `v4.4.0-bf801e4e3d19`。
 应用为 `examples/nrf54LM20B/demo/codec/`，实际器件由用户确认是 ES8311。
-原理图依据为 [LSDWNTT 外设板原理图](../../codec/docs/LSDWNTT-ADP-A4-01_V02.pdf) 第 3 页。
+原理图依据为 [LSDWNTT 外设板原理图](../../../../../docs/ES8311/LSDWNTT-ADP-A4-01_V02.pdf) 第 3 页。
 
 ### 17.1 build.sh 报 Permission denied
 
@@ -393,3 +393,7 @@ ES8311 为单声道 ADC，两个 RX 时隙不是两个独立麦克风；当前�
 **目录调整后的检查**：组件最终路径为 `component/thirdparty/mp3/libmad-0.15.1b/src/`；`mp3/CMakeLists.txt` 使用 `add_subdirectory(libmad-0.15.1b)`，`mp3/Kconfig` 使用 `rsource "libmad-0.15.1b/Kconfig"`。codec 播放配置在最终目录名下重新编译链接通过；上传配置在 mp3 层接入后也已构建通过。没有烧录或新增独立功能验证，实机结果仍待补充。
 
 **当前串口配置**：用户已将 codec overlay 的 `uart20.current-speed` 设置为 921600；上传工具默认值仍为 115200，上传或 `--info` 查询均需显式传入 `--baud 921600`，日志终端也需匹配。已同步使用说明中的当前参数，保留旧版 115200 传输耗时作为历史记录；不能将历史耗时当作当前配置实测。
+
+### 17.17 硬件资料集中归档（2026-11-10）
+
+ES8311 芯片资料与外设板原理图移至根目录 `docs/ES8311/`；nPM1300 PS v1.3 与中文接口/充电控制提取文档位于 `docs/nPM1300/`；新增 `docs/nrf93M1/` 硬件资料和 nRF54LM20B SIP 思维导图。旧 `docs/history/dzbj/` 归档及占位文件被清理，已同步修正 Codec 原理图链接和目录说明。本次为文档整理，没有修改固件代码或执行烧录。

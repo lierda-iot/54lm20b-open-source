@@ -87,7 +87,7 @@ CMake及脚本查找根目录的相对路径调整为上溯三级，Kconfig接�
 
 ## dzbj 单一例程整理（2026-10-20）
 
-当前目录以 [dzbj README](../examples/nrf54LM20B/demo/dzbj/docs/demo_dzbj.md) 为准。应用展开为 src/inc，LVGL 适配进入 src/lvgl_port，页面进入 src/ui，资源进入 assets；底层 sQSPI 测试独立到同级 sqspi。LCD 电脑端验证位于 component/driver/lcd/tests；UI 电脑端测试已移除。旧的 SPI Flash 样例配置与无关板卡资料归档至仓库 docs/history/dzbj。
+当前目录以 [dzbj README](../examples/nrf54LM20B/demo/dzbj/docs/demo_dzbj.md) 为准。应用展开为 src/inc，LVGL 适配进入 src/lvgl_port，页面进入 src/ui，资源进入 assets；底层 sQSPI 测试独立到同级 sqspi。LCD 电脑端验证位于 component/driver/lcd/tests；UI 电脑端测试已移除。旧的 SPI Flash 样例配置与无关板卡资料当时归档至仓库 docs/history/dzbj；该历史目录已于 2026-11-10 清理。
 
 手表的默认构建和输出保持不变；`make sqspi` 使用独立源码及 gccout/demo_sqspi/v3.4.0/build 输出。历史输出不自动迁移。dzbj/download.sh --sqspi 兼容转发至独立例程。
 
@@ -97,4 +97,4 @@ watch_clock.c/.h 已迁至 component/kernel/lierda_api/liot_time，应用使用 
 
 ## 文档归位（2026-10-21）
 
-OpenSDK 框架方案移至 [OPENSDK_FRAMEWORK.md](OPENSDK_FRAMEWORK.md)，早期 Cat.1 显示/触摸移植方案移至 [PORTING_DETAIL.md](PORTING_DETAIL.md)。原 SPI Flash 样例及无关板卡资料移至根 docs/history/dzbj，仅作历史查阅。dzbj/docs/demo_dzbj.md 汇总例程操作和接线，project_memory.md 汇总问题及解决方式。
+OpenSDK 框架方案移至 [OPENSDK_FRAMEWORK.md](OPENSDK_FRAMEWORK.md)，早期 Cat.1 显示/触摸移植方案移至 [PORTING_DETAIL.md](PORTING_DETAIL.md)。原 SPI Flash 样例及无关板卡资料当时移至根 docs/history/dzbj，仅作历史查阅；该归档后于 2026-11-10 清理。dzbj/docs/demo_dzbj.md 汇总例程操作和接线，project_memory.md 汇总问题及解决方式。

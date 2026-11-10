@@ -38,7 +38,9 @@ examples/nrf54LM20B/demo/
 docs/
 ├── OPENSDK_FRAMEWORK.md     # SDK 架构方案
 ├── PORTING_DETAIL.md        # Cat.1 显示/触摸移植历史方案
-└── history/dzbj/            # 原 SPI Flash 样例与无关板卡资料
+├── ES8311/                  # Codec 芯片资料与外设板原理图
+├── nPM1300/                 # PMIC 手册与中文接口/充电说明
+└── nrf93M1/                 # 蜂窝模块硬件资料
 component/driver/lcd/tests/  # LCD 公共接口/传输验证
 ```
 

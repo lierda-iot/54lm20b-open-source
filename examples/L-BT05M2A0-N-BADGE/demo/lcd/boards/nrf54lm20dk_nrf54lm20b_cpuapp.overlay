@@ -153,7 +153,6 @@
 &spi30 { status = "disabled"; };
 &uart20 { status = "disabled"; };
 &uart30 { status = "disabled"; };
-&i2c22 { status = "disabled"; };
 &pwm20 { status = "disabled"; };
 &button0 { status = "disabled"; };
 &button1 { status = "disabled"; };
@@ -165,3 +164,6 @@
 &led3 { status = "disabled"; };
 &pwm_led1 { status = "disabled"; };
 &lfxo { status = "disabled"; };
+
+/* Board touch wiring is also used by the default nine-point/watch build. */
+#include "badge_touch.overlay"

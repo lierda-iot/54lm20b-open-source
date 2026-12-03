@@ -14,6 +14,9 @@ struct bl6178_input_status {
     uint32_t presses, releases;
 };
 int bl6178_init(void);
+/* Atomic count of invalid-frame/unrecoverable-read cancellations. A diagnostic
+ * must not treat these synthetic releases as successful physical taps. */
+uint32_t bl6178_get_fault_count(void);
 /* UI thread only, one consumer; retains deferred-release behavior. */
 void bl6178_read_input(struct bl6178_sample *sample);
 void bl6178_get_input_status(struct bl6178_input_status *status);

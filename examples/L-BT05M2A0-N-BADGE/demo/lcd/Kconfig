@@ -1,4 +1,53 @@
-mainmenu "BADGE GC9B72 LCD example"
+mainmenu "BADGE nine-point touch and watch example"
+
+menu "BADGE touch test"
+
+config BADGE_LCD_TOUCH_TEST
+    bool "Run nine-point touch verification before the LVGL watch"
+    default y
+    help
+      Verify nine targets, then enter the existing clock/settings interface.
+      No coordinate calibration or touch firmware updates are performed.
+
+config BADGE_TOUCH_TOLERANCE_PX
+    int "Maximum distance from each target (pixels)"
+    depends on BADGE_LCD_TOUCH_TEST
+    default 25
+    range 1 45
+
+config BADGE_TOUCH_JITTER_PX
+    int "Maximum X/Y span during each press (pixels)"
+    depends on BADGE_LCD_TOUCH_TEST
+    default 20
+    range 1 45
+
+config BADGE_TOUCH_HOLD_MS
+    int "Minimum duration for each press (milliseconds)"
+    depends on BADGE_LCD_TOUCH_TEST
+    default 60
+    range 20 2000
+
+config APP_LVGL_TRIAL
+    bool
+    default y if BADGE_LCD_TOUCH_TEST
+
+config APP_IMAGE_MENU_TRANSITION_MS
+    int
+    default 500
+
+config APP_IMAGE_MENU_INTERVAL_MS
+    int
+    default 3000
+
+config APP_TOUCH_POLL_TEST
+    bool "Read touch frames periodically and report IRQ/I2C diagnostics"
+    depends on BADGE_LCD_TOUCH_TEST
+    default y
+    help
+      Adds 50ms polling beside IRQ reads and a diagnostic report every 2s.
+      Disable to test physical interrupt delivery without periodic polling.
+
+endmenu
 
 menu "LCD benchmark"
 
@@ -74,5 +123,19 @@ config LCD_BENCH_REPEAT
 rsource "../../../../component/driver/lcd/Kconfig"
 
 endmenu
+
+# The framebuffer benchmark and LVGL watch are separate link configurations.
+# Do not reserve the benchmark's full frame together with the LVGL heap.
+config HEAP_MEM_POOL_SIZE
+    default 286720 if BADGE_LCD_TOUCH_TEST
+    default 4096
+
+config SYSTEM_WORKQUEUE_STACK_SIZE
+    default 4096 if BADGE_LCD_TOUCH_TEST
+    default 2048
+
+config MAIN_STACK_SIZE
+    default 8192 if BADGE_LCD_TOUCH_TEST
+    default 4096
 
 source "Kconfig.zephyr"

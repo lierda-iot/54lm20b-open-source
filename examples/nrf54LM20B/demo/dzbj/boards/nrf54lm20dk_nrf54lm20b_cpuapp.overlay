@@ -102,6 +102,12 @@
         };
     };
 
+    /* Shared touch driver takes the wiring/polarity from this board. */
+    zephyr,user {
+        touch-reset-gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
+        touch-int-gpios = <&gpio1 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+    };
+
     /* Touch GPIO pins */
     tp_gpios {
         compatible = "gpio-leds";

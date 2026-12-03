@@ -17,12 +17,10 @@ static const struct device *i2c_dev = DEVICE_DT_GET(DT_NODELABEL(i2c22));
 
 /* --- GPIO pins --- */
 static const struct gpio_dt_spec tp_rst =
-    GPIO_DT_SPEC_GET(DT_ALIAS(tp_rst), gpios);
+    GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), touch_reset_gpios);
 
-#define TP_INT_PORT DT_NODELABEL(gpio1)
-#define TP_INT_PIN  10
-
-static const struct device *tp_int_port = DEVICE_DT_GET(TP_INT_PORT);
+static const struct gpio_dt_spec tp_int =
+    GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), touch_int_gpios);
 static struct gpio_callback tp_int_cb_data;
 
 /* --- Touch data message queue --- */
@@ -35,10 +33,16 @@ struct tp_data {
 K_MSGQ_DEFINE(touch_msgq, sizeof(struct tp_data), 8, 4);
 
 static atomic_t release_pending;
+static atomic_t fault_count;
 static struct k_work tp_work;
 static struct k_work_delayable tp_retry_work;
 static uint8_t tp_retry_attempt;
 static struct bl6178_input_status input_status;
+
+uint32_t bl6178_get_fault_count(void)
+{
+    return (uint32_t)atomic_get(&fault_count);
+}
 
 void bl6178_get_input_status(struct bl6178_input_status *status)
 {
@@ -130,6 +134,7 @@ static void tp_cancel_touch(void)
 {
     struct tp_data stale;
 
+    atomic_inc(&fault_count);
     while (k_msgq_get(&touch_msgq, &stale, K_NO_WAIT) == 0) {}
     atomic_set(&release_pending, 1);
 }
@@ -284,7 +289,7 @@ static void tp_poll_handler(struct k_work *work)
 
     if (now >= next_report_ms) {
         LOG_INF("Touch diag: INT=%d irq=%ld reads=%u errors=%u invalid=%u valid=%u releases=%u ret=%d",
-                gpio_pin_get(tp_int_port, TP_INT_PIN),
+                gpio_pin_get_raw(tp_int.port, tp_int.pin),
                 (long)atomic_get(&tp_irq_count), tp_diag.reads,
                 tp_diag.errors, tp_diag.invalid, tp_diag.valid,
                 tp_diag.releases, tp_diag.last_ret);
@@ -392,13 +397,14 @@ int bl6178_init(void)
         LOG_ERR("I2C22 device not ready");
         return -ENODEV;
     }
-    if (!gpio_is_ready_dt(&tp_rst) || !device_is_ready(tp_int_port)) {
+    if (!gpio_is_ready_dt(&tp_rst) || !gpio_is_ready_dt(&tp_int)) {
         LOG_ERR("Touch GPIO device not ready");
         return -ENODEV;
     }
 
-    LOG_INF("BL6178 init: addr=0x%02X, I2C=%u Hz, SDA=P1.14 SCL=P1.15",
-            BL6178_I2C_ADDR, DT_PROP(DT_NODELABEL(i2c22), clock_frequency));
+    LOG_INF("BL6178 init: addr=0x%02X, I2C=%u Hz, INT=%s.%u RST=%s.%u",
+            BL6178_I2C_ADDR, DT_PROP(DT_NODELABEL(i2c22), clock_frequency),
+            tp_int.port->name, tp_int.pin, tp_rst.port->name, tp_rst.pin);
 
     /* Hardware reset: active-low GPIO, physically high -> low -> high. */
     int ret = gpio_pin_configure_dt(&tp_rst, GPIO_OUTPUT_INACTIVE);
@@ -446,29 +452,38 @@ int bl6178_init(void)
         LOG_WRN("Unexpected chip ID after reference command sequence (expected 0x23)");
     }
 
+#if defined(CONFIG_APP_TOUCH_POLL_TEST) && CONFIG_APP_TOUCH_POLL_TEST
+    uint8_t version[3];
+    int version_ret = i2c_burst_read(i2c_dev, BL6178_I2C_ADDR, 0xb6,
+                                    version, sizeof(version));
+    if (version_ret == 0) {
+        LOG_INF("BL6178 runtime version: F%u A%u P%u", version[0], version[1], version[2]);
+    } else {
+        LOG_WRN("BL6178 runtime version unavailable: %d", version_ret);
+    }
+#endif
+
     /* Init work item for deferred I2C reads */
     k_work_init(&tp_work, tp_read_work_handler);
     k_work_init_delayable(&tp_retry_work, tp_retry_handler);
 
-    /* Configure interrupt pin: P1.10, falling edge, pull-up */
-    ret = gpio_pin_configure(tp_int_port, TP_INT_PIN,
-                             GPIO_INPUT | GPIO_PULL_UP);
+    /* Pin, polarity and any pull resistor are board properties. */
+    ret = gpio_pin_configure_dt(&tp_int, GPIO_INPUT);
     if (ret < 0) {
         LOG_ERR("Touch INT configuration failed: %d", ret);
         return ret;
     }
     gpio_init_callback(&tp_int_cb_data, tp_int_handler,
-                       BIT(TP_INT_PIN));
-    ret = gpio_add_callback(tp_int_port, &tp_int_cb_data);
+                       BIT(tp_int.pin));
+    ret = gpio_add_callback(tp_int.port, &tp_int_cb_data);
     if (ret < 0) {
         LOG_ERR("Touch INT callback registration failed: %d", ret);
         return ret;
     }
-    /* Raw GPIO has no active-low DT flag: request a physical falling edge. */
-    ret = gpio_pin_interrupt_configure(tp_int_port, TP_INT_PIN,
-                                       GPIO_INT_EDGE_FALLING);
+    /* Active-low DT input maps this logical edge to a physical falling edge. */
+    ret = gpio_pin_interrupt_configure_dt(&tp_int, GPIO_INT_EDGE_TO_ACTIVE);
     if (ret < 0) {
-        (void)gpio_remove_callback(tp_int_port, &tp_int_cb_data);
+        (void)gpio_remove_callback(tp_int.port, &tp_int_cb_data);
         LOG_ERR("Touch INT enable failed: %d", ret);
         return ret;
     }

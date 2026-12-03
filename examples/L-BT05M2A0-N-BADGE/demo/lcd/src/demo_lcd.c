@@ -1,4 +1,4 @@
-/* Synchronous GC9B72 write benchmark. No LVGL or touch processing. */
+/* Synchronous LCD animation/benchmarks; built when the watch is disabled. */
 #include <errno.h>
 #include <stdint.h>
 #include <zephyr/kernel.h>

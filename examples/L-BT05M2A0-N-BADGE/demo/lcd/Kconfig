@@ -1,0 +1,78 @@
+mainmenu "BADGE GC9B72 LCD example"
+
+menu "LCD benchmark"
+
+config BADGE_LCD_BRIGHTNESS
+    int "BADGE backlight brightness (percent)"
+    default 30
+    range 0 100
+
+config BADGE_LCD_STARTUP_COLORS
+    bool "Show red/green/blue/white/black before the selected demo"
+    default y
+    help
+      Hold each color for 250 ms to check the basic display path.
+
+
+config LCD_VIDEO_BENCH
+    bool "Benchmark continuously changing full-screen RGB565 frames"
+    default n
+    help
+      Takes priority over LCD_DEMO_ANIMATION. Generate a new detailed frame
+      and transfer all pixels on every iteration, with no FPS cap or partial
+      updates. Report transfer-only and generation-plus-transfer throughput.
+      This simulates uncompressed video display traffic, not video decoding.
+      Uses LCD_BENCH_FRAMES, LCD_BENCH_WARMUP_FRAMES and LCD_BENCH_REPEAT.
+
+config LCD_VIDEO_TX_ONLY
+    bool "Measure maximum full-screen transfer rate using a prepared image"
+    depends on LCD_VIDEO_BENCH
+    default n
+    help
+      Prepare a full RGB565 image before timing, then repeatedly transmit it
+      without rendering, FPS pacing or per-frame text updates. Update the
+      on-screen FPS between rounds only. Measures the current synchronous
+      driver path including packing and commands, not raw bus or panel Hz.
+
+config LCD_DEMO_ANIMATION
+    bool "Play the bouncing ball animation instead of running benchmarks"
+    default y
+
+config LCD_ANIMATION_FPS
+    int "Animation target frames per second"
+    default 60
+    range 1 120
+    help
+      Controls animation frame deadlines and late-frame skipping. Set this in
+      prj.conf or override it at build time. Actual FPS depends on rendering
+      and display transfer time; changing this requires rebuilding the image.
+
+config LCD_ANIMATION_PARTIAL
+    bool "Update only the old/new ball bounding rectangle after startup"
+    default y
+    help
+      Draw the complete scene once, then send only the rectangle covering the
+      previous and current ball. Disable for full-screen transfer comparisons.
+
+config LCD_BENCH_FRAMES
+    int "Measured frames per case"
+    default 120
+    range 1 10000
+
+config LCD_BENCH_WARMUP_FRAMES
+    int "Unmeasured warmup frames per case"
+    default 3
+    range 0 100
+
+config LCD_BENCH_REPEAT
+    bool "Repeat all cases after a two-second pause"
+    default y
+    help
+      Static benchmarks pause between rounds. The video benchmark repeats
+      immediately to keep the changing-image stream continuous.
+
+rsource "../../../../component/driver/lcd/Kconfig"
+
+endmenu
+
+source "Kconfig.zephyr"

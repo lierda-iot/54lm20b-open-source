@@ -1,0 +1,167 @@
+/* L-BT05M2A0-N-BADGE-1_V01.pdf, pages 3/5/6. */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+/ {
+    model = "Lierda L-BT05M2A0-N-BADGE LCD demo";
+    chosen {
+        /delete-property/ zephyr,console;
+        /delete-property/ zephyr,shell-uart;
+        /delete-property/ zephyr,uart-mcumgr;
+        /delete-property/ zephyr,bt-mon-uart;
+        /delete-property/ zephyr,bt-c2h-uart;
+    };
+    zephyr,user {
+        modem-power-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
+        codec-power-gpios = <&gpio1 19 GPIO_ACTIVE_HIGH>;
+        touch-reset-gpios = <&gpio1 31 GPIO_ACTIVE_LOW>;
+    };
+    lcd_gpios {
+        compatible = "gpio-leds";
+        lcd_rst: lcd_rst {
+            gpios = <&gpio1 1 GPIO_ACTIVE_LOW>;
+            label = "BADGE LCD reset";
+        };
+    };
+    aliases { lcd-rst = &lcd_rst; };
+    reserved-memory {
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+        softperipheral_ram: memory@2007c000 {
+            reg = <0x2007c000 0x4000>;
+            ranges = <0 0x2007c000 0x4000>;
+            #address-cells = <1>;
+            #size-cells = <1>;
+            sqspi: sqspi@3b40 {
+                compatible = "nordic,nrf-sqspi";
+                reg = <0x3b40 0x200>;
+                #address-cells = <1>;
+                #size-cells = <0>;
+                status = "okay";
+                zephyr,pm-device-runtime-auto;
+                panel0: display@0 {
+                    compatible = "zephyr,sqspi-display";
+                    reg = <0>;
+                    status = "okay";
+                    reset-gpios = <&gpio1 1 GPIO_ACTIVE_LOW>;
+                    mspi-max-frequency = <DT_FREQ_M(32)>;
+                    mspi-io-mode = "MSPI_IO_MODE_QUAD_1_1_4";
+                    mspi-data-rate = "MSPI_DATA_RATE_SINGLE";
+                    mspi-hardware-ce-num = <0>;
+                    mspi-cpp-mode = "MSPI_CPP_MODE_0";
+                    mspi-endian = "MSPI_BIG_ENDIAN";
+                    mspi-ce-polarity = "MSPI_CE_ACTIVE_LOW";
+                    write-command = <0x02>;
+                    command-length = "INSTR_1_BYTE";
+                    address-length = "ADDR_DISABLED";
+                    pixel-write-command = <0x32>;
+                };
+            };
+        };
+    };
+};
+
+&pinctrl {
+    badge_sqspi_default: badge_sqspi_default {
+        group1 {
+            psels = <NRF_PSEL(SDP_MSPI_SCK, 2, 1)>,
+                    <NRF_PSEL(SDP_MSPI_CS0, 2, 5)>,
+                    <NRF_PSEL(SDP_MSPI_DQ0, 2, 2)>,
+                    <NRF_PSEL(SDP_MSPI_DQ1, 2, 4)>,
+                    <NRF_PSEL(SDP_MSPI_DQ2, 2, 3)>,
+                    <NRF_PSEL(SDP_MSPI_DQ3, 2, 0)>;
+            nordic,drive-mode = <NRF_DRIVE_E0E1>;
+        };
+    };
+    badge_pwm_default: badge_pwm_default {
+        group1 {
+            psels = <NRF_PSEL(PWM_OUT0, 1, 24)>;
+        };
+    };
+    badge_pmic_default: badge_pmic_default {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SCL, 0, 6)>, <NRF_PSEL(TWIM_SDA, 0, 7)>;
+        };
+    };
+    badge_sqspi_sleep: badge_sqspi_sleep {
+        group1 {
+            psels = <NRF_PSEL(SDP_MSPI_SCK, 2, 1)>,
+                    <NRF_PSEL(SDP_MSPI_CS0, 2, 5)>,
+                    <NRF_PSEL(SDP_MSPI_DQ0, 2, 2)>,
+                    <NRF_PSEL(SDP_MSPI_DQ1, 2, 4)>,
+                    <NRF_PSEL(SDP_MSPI_DQ2, 2, 3)>,
+                    <NRF_PSEL(SDP_MSPI_DQ3, 2, 0)>;
+            low-power-enable;
+        };
+    };
+    badge_pwm_sleep: badge_pwm_sleep {
+        group1 {
+            psels = <NRF_PSEL(PWM_OUT0, 1, 24)>;
+            low-power-enable;
+        };
+    };
+    badge_pmic_sleep: badge_pmic_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SCL, 0, 6)>, <NRF_PSEL(TWIM_SDA, 0, 7)>;
+            low-power-enable;
+        };
+    };
+};
+
+&cpuflpr_vpr {
+    pinctrl-0 = <&badge_sqspi_default>;
+    pinctrl-1 = <&badge_sqspi_sleep>;
+    pinctrl-names = "default", "sleep";
+    status = "okay";
+    interrupts = <76 NRF_DEFAULT_IRQ_PRIORITY>;
+};
+
+&pwm21 {
+    pinctrl-0 = <&badge_pwm_default>;
+    pinctrl-1 = <&badge_pwm_sleep>;
+    pinctrl-names = "default", "sleep";
+    status = "okay";
+};
+
+&i2c30 {
+    pinctrl-0 = <&badge_pmic_default>;
+    pinctrl-1 = <&badge_pmic_sleep>;
+    pinctrl-names = "default", "sleep";
+    status = "okay";
+    clock-frequency = <I2C_BITRATE_STANDARD>;
+    badge_pmic: pmic@6b {
+        compatible = "nordic,npm1300";
+        reg = <0x6b>;
+        ship-to-active-time-ms = <96>;
+        long-press-reset = "one-button";
+        regulators {
+            compatible = "nordic,npm1300-regulator";
+            badge_lcd_supply: BUCK2 {
+                regulator-min-microvolt = <2900000>;
+                regulator-max-microvolt = <2900000>;
+                startup-delay-us = <20000>;
+            };
+        };
+    };
+};
+
+/* Disable DK peripherals whose pins have different BADGE functions. */
+/delete-node/ &mx25r64;
+&spi00 { status = "disabled"; };
+&spi30 { status = "disabled"; };
+&uart20 { status = "disabled"; };
+&uart30 { status = "disabled"; };
+&i2c22 { status = "disabled"; };
+&pwm20 { status = "disabled"; };
+&button0 { status = "disabled"; };
+&button1 { status = "disabled"; };
+&button2 { status = "disabled"; };
+&button3 { status = "disabled"; };
+&led0 { status = "disabled"; };
+&led1 { status = "disabled"; };
+&led2 { status = "disabled"; };
+&led3 { status = "disabled"; };
+&pwm_led1 { status = "disabled"; };
+&lfxo { status = "disabled"; };

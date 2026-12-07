@@ -4,8 +4,12 @@ include("${OPENSDK_ROOT}/rules/ncs_kconfig_cache.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(demo_badge_lcd)
 
-target_sources(app PRIVATE src/lcd_board.c src/board_power.c
-    "${OPENSDK_ROOT}/component/kernel/core/main.c")
+target_sources(app PRIVATE src/lcd_board.c src/board_power.c)
+add_subdirectory("${OPENSDK_ROOT}/component/kernel" "${CMAKE_CURRENT_BINARY_DIR}/kernel")
+if(CONFIG_OPENSDK_CDC_ACM)
+    add_subdirectory("${OPENSDK_ROOT}/component/driver/cdc_acm"
+        "${CMAKE_CURRENT_BINARY_DIR}/cdc_acm")
+endif()
 target_include_directories(app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/lcd" "${CMAKE_CURRENT_BINARY_DIR}/lcd")
 

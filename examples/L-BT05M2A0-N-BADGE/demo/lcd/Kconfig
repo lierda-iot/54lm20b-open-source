@@ -138,4 +138,7 @@ config MAIN_STACK_SIZE
     default 8192 if BADGE_LCD_TOUCH_TEST
     default 4096
 
+rsource "../../../../component/driver/cdc_acm/Kconfig"
+rsource "../../../../component/kernel/lierda_api/liot_log/Kconfig"
+
 source "Kconfig.zephyr"

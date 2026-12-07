@@ -11,6 +11,7 @@
         /delete-property/ zephyr,uart-mcumgr;
         /delete-property/ zephyr,bt-mon-uart;
         /delete-property/ zephyr,bt-c2h-uart;
+        /delete-property/ zephyr,usb-bc12;
     };
     zephyr,user {
         modem-power-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
@@ -24,7 +25,10 @@
             label = "BADGE LCD reset";
         };
     };
-    aliases { lcd-rst = &lcd_rst; };
+    aliases {
+        lcd-rst = &lcd_rst;
+        liot-cdc-acm-uart = &badge_cdc_acm;
+    };
     reserved-memory {
         #address-cells = <1>;
         #size-cells = <1>;
@@ -167,3 +171,16 @@
 
 /* Board touch wiring is also used by the default nine-point/watch build. */
 #include "badge_touch.overlay"
+
+/* CON1 D+/D- connect to the MCU native USB. VBUS comes from nPM1300.
+ * Type-C detection belongs to the PMIC on BADGE, not the DK BC1.2 circuit. */
+&usbhs_bc12 { status = "disabled"; };
+&zephyr_udc0 {
+    status = "okay";
+    badge_cdc_acm: cdc_acm_uart0 {
+        compatible = "zephyr,cdc-acm-uart";
+        label = "BADGE LCD log";
+        tx-fifo-size = <1024>;
+        rx-fifo-size = <256>;
+    };
+};

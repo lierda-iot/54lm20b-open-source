@@ -218,6 +218,12 @@ flowchart TB
 
 操作表及其器件描述类型需要供功能层和器件实现共同使用。若初始化 API 允许应用显式选择器件，可公开稳定的器件描述类型或提供独立声明头；器件寄存器、平台细节及功能层私有状态不因此成为公共接口。
 
+### 8.2.1 新增和修改代码的格式与命名
+
+控制语句和函数的大括号单独占行；`if` / `else` 的语句体必须换行并使用大括号，即使只有一条语句也不写在条件后同一行。文件、公共函数及文件内辅助函数和状态使用一致的模块前缀，例如 `liot_cdc_acm.c` 对应 `liot_cdc_acm_*`，`liot_cdc_acm_port.c` 对应 `liot_cdc_acm_port_*`。结构体字段、局部变量及 SDK 指定的回调成员名按其语义命名。现有第三方源码不整体重新排版。
+
+CDC ACM 与 LOG 共用传输：`lierda_api/liot_log` 处理等级与格式，`driver/cdc_acm` 提供通用收发及 TX 队列，`port/zephyr/liot_cdc_acm_port` 封装 USB 和平台资源。Zephyr 日志 backend 属于 `liot_log` 功能层；不再为 LOG 增设一套 driver 或 port。详见 [CDC ACM 接入说明](../component/driver/cdc_acm/README.md)。
+
 ### 8.3 工程如何连接各层
 
 **固定规则：器件驱动的声明和选择沿用现有 LCD 机制，不得另建头文件切换方式。** 对采用设备操作表的组件，公共 `liot_<模块>.h` 定义 `Device_func_t`、`Device_info_t`、包含 `.func/.info` 的设备类型，以及展开为 `extern const` 的 `LIOT_ADD_*` 声明宏；器件 `.c` 定义全局常量设备对象，具体函数可保持 `static`；板级源码使用声明宏并将对象地址写入初始化配置。切换器件只调整板级选择及必要的构建源码、硬件配置，不修改公共头文件，不增设芯片专用选择头文件。`driver/<类别>/inc/liot_<模块>Dev.h` 只提供器件实现需要的传输与参数访问契约，不另设一套驱动创建／注册方式。

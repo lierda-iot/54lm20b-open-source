@@ -1,0 +1,61 @@
+menuconfig OPENSDK_CDC_ACM
+    bool "OpenSDK USB CDC ACM transport"
+    depends on DT_HAS_ZEPHYR_CDC_ACM_UART_ENABLED
+    depends on !USB_DEVICE_STACK
+    select USB_DEVICE_STACK_NEXT
+    select SERIAL
+    select UART_INTERRUPT_DRIVEN
+    select UART_LINE_CTRL
+    select HWINFO
+    select USBD_MSG_DEFERRED_MODE
+    default n
+
+if OPENSDK_CDC_ACM
+config OPENSDK_CDC_ACM_TX_BLOCK_SIZE
+    int "Maximum bytes per queued transmission"
+    range 128 1024
+    default 256
+
+config OPENSDK_CDC_ACM_TX_QUEUE_DEPTH
+    int "Number of retained blocks (reject newest on overflow)"
+    range 4 128
+    default 32
+
+config OPENSDK_CDC_ACM_TX_TIMEOUT_MS
+    int "Maximum transport wait per block (ms)"
+    range 1 1000
+    default 50
+
+config OPENSDK_CDC_ACM_WORKER_STACK_SIZE
+    int "CDC ACM transmit worker stack size"
+    range 1024 8192
+    default 2048
+
+config OPENSDK_CDC_ACM_RX_BUFFER_SIZE
+    int "Received byte buffer size"
+    range 64 4096
+    default 1024
+
+config OPENSDK_CDC_ACM_USB_VID
+    hex "USB development vendor ID"
+    range 0x0001 0xfffe
+    default 0x1209
+    help
+      Reuses the repository USB test identifier. Use assigned identifiers
+      for a product; these defaults are for local development.
+
+config OPENSDK_CDC_ACM_USB_PID
+    hex "USB development product ID"
+    range 0x0001 0xffff
+    default 0x0001
+
+config OPENSDK_CDC_ACM_USB_PRODUCT
+    string "USB product string"
+    default "Lierda CDC ACM"
+
+# Native CDC logs each FIFO write at INFO. Routing those logs to the same
+# transport creates an endless feedback loop.
+choice USBD_CDC_ACM_LOG_LEVEL_CHOICE
+    default USBD_CDC_ACM_LOG_LEVEL_OFF
+endchoice
+endif

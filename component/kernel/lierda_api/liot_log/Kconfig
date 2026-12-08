@@ -1,0 +1,21 @@
+menuconfig OPENSDK_LOG
+    bool "OpenSDK logger over CDC ACM"
+    depends on DT_HAS_ZEPHYR_CDC_ACM_UART_ENABLED
+    depends on !USB_DEVICE_STACK
+    select OPENSDK_CDC_ACM
+    default n
+
+if OPENSDK_LOG
+config OPENSDK_LOG_RECORD_SIZE
+    int "Maximum bytes in one formatted log record"
+    range 128 OPENSDK_CDC_ACM_TX_BLOCK_SIZE
+    default 256 if OPENSDK_CDC_ACM_TX_BLOCK_SIZE >= 256
+    default 128
+
+config OPENSDK_LOG_ZEPHYR_BACKEND
+    bool "Route Zephyr LOG and LOG_PRINTK to OpenSDK logger"
+    depends on LOG && LOG_MODE_DEFERRED
+    select LOG_OUTPUT
+    select LOG_BACKEND_SUPPORTS_FORMAT_TIMESTAMP
+    default y
+endif

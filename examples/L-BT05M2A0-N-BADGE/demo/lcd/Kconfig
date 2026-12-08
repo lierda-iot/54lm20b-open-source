@@ -1,0 +1,144 @@
+mainmenu "BADGE nine-point touch and watch example"
+
+menu "BADGE touch test"
+
+config BADGE_LCD_TOUCH_TEST
+    bool "Run nine-point touch verification before the LVGL watch"
+    default y
+    help
+      Verify nine targets, then enter the existing clock/settings interface.
+      No coordinate calibration or touch firmware updates are performed.
+
+config BADGE_TOUCH_TOLERANCE_PX
+    int "Maximum distance from each target (pixels)"
+    depends on BADGE_LCD_TOUCH_TEST
+    default 25
+    range 1 45
+
+config BADGE_TOUCH_JITTER_PX
+    int "Maximum X/Y span during each press (pixels)"
+    depends on BADGE_LCD_TOUCH_TEST
+    default 20
+    range 1 45
+
+config BADGE_TOUCH_HOLD_MS
+    int "Minimum duration for each press (milliseconds)"
+    depends on BADGE_LCD_TOUCH_TEST
+    default 60
+    range 20 2000
+
+config APP_LVGL_TRIAL
+    bool
+    default y if BADGE_LCD_TOUCH_TEST
+
+config APP_IMAGE_MENU_TRANSITION_MS
+    int
+    default 500
+
+config APP_IMAGE_MENU_INTERVAL_MS
+    int
+    default 3000
+
+config APP_TOUCH_POLL_TEST
+    bool "Read touch frames periodically and report IRQ/I2C diagnostics"
+    depends on BADGE_LCD_TOUCH_TEST
+    default y
+    help
+      Adds 50ms polling beside IRQ reads and a diagnostic report every 2s.
+      Disable to test physical interrupt delivery without periodic polling.
+
+endmenu
+
+menu "LCD benchmark"
+
+config BADGE_LCD_BRIGHTNESS
+    int "BADGE backlight brightness (percent)"
+    default 30
+    range 0 100
+
+config BADGE_LCD_STARTUP_COLORS
+    bool "Show red/green/blue/white/black before the selected demo"
+    default y
+    help
+      Hold each color for 250 ms to check the basic display path.
+
+
+config LCD_VIDEO_BENCH
+    bool "Benchmark continuously changing full-screen RGB565 frames"
+    default n
+    help
+      Takes priority over LCD_DEMO_ANIMATION. Generate a new detailed frame
+      and transfer all pixels on every iteration, with no FPS cap or partial
+      updates. Report transfer-only and generation-plus-transfer throughput.
+      This simulates uncompressed video display traffic, not video decoding.
+      Uses LCD_BENCH_FRAMES, LCD_BENCH_WARMUP_FRAMES and LCD_BENCH_REPEAT.
+
+config LCD_VIDEO_TX_ONLY
+    bool "Measure maximum full-screen transfer rate using a prepared image"
+    depends on LCD_VIDEO_BENCH
+    default n
+    help
+      Prepare a full RGB565 image before timing, then repeatedly transmit it
+      without rendering, FPS pacing or per-frame text updates. Update the
+      on-screen FPS between rounds only. Measures the current synchronous
+      driver path including packing and commands, not raw bus or panel Hz.
+
+config LCD_DEMO_ANIMATION
+    bool "Play the bouncing ball animation instead of running benchmarks"
+    default y
+
+config LCD_ANIMATION_FPS
+    int "Animation target frames per second"
+    default 60
+    range 1 120
+    help
+      Controls animation frame deadlines and late-frame skipping. Set this in
+      prj.conf or override it at build time. Actual FPS depends on rendering
+      and display transfer time; changing this requires rebuilding the image.
+
+config LCD_ANIMATION_PARTIAL
+    bool "Update only the old/new ball bounding rectangle after startup"
+    default y
+    help
+      Draw the complete scene once, then send only the rectangle covering the
+      previous and current ball. Disable for full-screen transfer comparisons.
+
+config LCD_BENCH_FRAMES
+    int "Measured frames per case"
+    default 120
+    range 1 10000
+
+config LCD_BENCH_WARMUP_FRAMES
+    int "Unmeasured warmup frames per case"
+    default 3
+    range 0 100
+
+config LCD_BENCH_REPEAT
+    bool "Repeat all cases after a two-second pause"
+    default y
+    help
+      Static benchmarks pause between rounds. The video benchmark repeats
+      immediately to keep the changing-image stream continuous.
+
+rsource "../../../../component/driver/lcd/Kconfig"
+
+endmenu
+
+# The framebuffer benchmark and LVGL watch are separate link configurations.
+# Do not reserve the benchmark's full frame together with the LVGL heap.
+config HEAP_MEM_POOL_SIZE
+    default 286720 if BADGE_LCD_TOUCH_TEST
+    default 4096
+
+config SYSTEM_WORKQUEUE_STACK_SIZE
+    default 4096 if BADGE_LCD_TOUCH_TEST
+    default 2048
+
+config MAIN_STACK_SIZE
+    default 8192 if BADGE_LCD_TOUCH_TEST
+    default 4096
+
+rsource "../../../../component/driver/cdc_acm/Kconfig"
+rsource "../../../../component/kernel/lierda_api/liot_log/Kconfig"
+
+source "Kconfig.zephyr"

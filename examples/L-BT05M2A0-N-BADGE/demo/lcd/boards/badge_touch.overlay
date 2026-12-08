@@ -1,0 +1,31 @@
+/* Shared BADGE touch wiring; LCD-only builds keep TP held in reset. */
+/ {
+    zephyr,user {
+        /* External interface is 1.8 V. Do not add an MCU internal pull-up. */
+        touch-int-gpios = <&gpio1 22 GPIO_ACTIVE_LOW>;
+    };
+};
+&pinctrl {
+    badge_touch_default: badge_touch_default {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 11)>, <NRF_PSEL(TWIM_SCL, 1, 13)>;
+        };
+    };
+    badge_touch_sleep: badge_touch_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 11)>, <NRF_PSEL(TWIM_SCL, 1, 13)>;
+            low-power-enable;
+        };
+    };
+};
+&spi22 { status = "disabled"; };
+&i2c22 {
+    status = "okay";
+    pinctrl-0 = <&badge_touch_default>;
+    pinctrl-1 = <&badge_touch_sleep>;
+    pinctrl-names = "default", "sleep";
+    clock-frequency = <I2C_BITRATE_STANDARD>;
+};
+/* LCD RST P1.01 is also an NFC pin on the DK SoC configuration. */
+&nfct { status = "disabled"; };
+&uicr { nfct-pins-as-gpios; };

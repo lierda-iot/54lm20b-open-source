@@ -1,0 +1,32 @@
+menu "OpenSDK components"
+
+# Derived from the selected app/demo. LCD uses the common liot_lcd device API;
+# other feature selection remains derived from the existing applications.
+config OPENSDK
+    bool
+    default y
+
+config OPENSDK_DISPLAY
+    bool
+    default y
+
+config OPENSDK_TOUCH
+    bool
+    default y if OPENSDK_DISPLAY
+
+config OPENSDK_LVGL
+    bool
+    default y if OPENSDK_DISPLAY
+
+config OPENSDK_TIME
+    bool
+    default y if APP_LVGL_TRIAL
+
+rsource "driver/lcd/Kconfig"
+
+rsource "driver/codec/Kconfig"
+
+rsource "driver/cdc_acm/Kconfig"
+rsource "kernel/lierda_api/liot_log/Kconfig"
+
+endmenu

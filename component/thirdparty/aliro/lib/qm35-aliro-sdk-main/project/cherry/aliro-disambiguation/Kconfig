@@ -1,9 +1,0 @@
-# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
-#
-# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
-#
-menuconfig Q_ALIRO_DISAMBIGUATION
-  bool "Aliro disambiguation"
-  default n
-  help
-    Enable the Aliro disambiguation component.

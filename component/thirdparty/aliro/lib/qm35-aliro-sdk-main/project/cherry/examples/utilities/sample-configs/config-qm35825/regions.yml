@@ -1,7 +1,0 @@
-# SPDX-FileCopyrightText: Copyright (c) 2025 Qorvo, Inc.
-# SPDX-License-Identifier: LicenseRef-Qorvo-SDK-3
-
-version: 1
-regions:
-  region1: [ country1, US ]
-  region2: [ RU, country4 ]

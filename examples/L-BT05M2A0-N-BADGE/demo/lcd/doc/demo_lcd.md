@@ -2,14 +2,46 @@
 
 路径：`examples/L-BT05M2A0-N-BADGE/demo/lcd/`。
 
-默认启动流程已改为 **九点触摸位置测试 → 全部通过 → 时钟主页**。显示、供电和接线使用 BADGE 板配置；时钟、时间设置、亮度及图片菜单复用 `examples/nrf54LM20B/demo/dzbj` 中现有 LVGL 页面和资源。面板仍暂按 GC9B72、360×360、RGB565 驱动。
+默认启动流程为 **九点触摸位置测试 → 全部通过 → 时钟主页**。显示、供电和接线使用 BADGE 板配置；时钟、时间设置、亮度及图片菜单的原始依赖位于 `examples/nrf54LM20B/demo/dzbj`。该目录已移除，所需适配、页面和资源仍待迁移，详见下文构建限制。面板仍暂按 GC9B72、360×360、RGB565 驱动。
 
-本板接线依据 [V01 原理图](../../../board_doc/L-BT05M2A0-N-BADGE-1_V01.pdf)和 [pinout](../../../board_doc/LM20B_PERIPHERAL_PINOUT.md)。
+本板接线依据 BADGE V01 原理图，当前源码包保留的引脚资料见 [pinout](../../../board_doc/LM20B_PERIPHERAL_PINOUT.md)。
+
+## 例程目录
+
+```text
+examples/L-BT05M2A0-N-BADGE/demo/lcd/
+├── boards/                         # BADGE overlay 与引脚配置
+├── src/                            # 板级供电、显示、九点测试及应用源码
+├── doc/demo_lcd.md                  # 例程说明和历史验证记录
+├── tests/                          # 当前仍保留的九点状态机主机测试
+├── CMakeLists.txt
+├── Kconfig
+├── prj.conf
+├── touch.conf
+├── build.sh
+├── download.sh
+├── build_touch.sh
+└── download_touch.sh
+```
+
+## 当前构建限制
+
+当前工作区正在移除历史目录，构建依赖尚未全部迁移：
+
+| 位置 | 当前情况 | 需要完成的整理 |
+| --- | --- | --- |
+| BADGE `build.sh`、`download.sh` | 调用已删除的 `examples/nrf54LM20B/demo/dzbj/` 脚本 | 将公共构建和烧录逻辑迁入 `tools/`，更新入口 |
+| BADGE `CMakeLists.txt` | 默认九点/时钟模式引用上述目录内的 LVGL 适配、UI 和图片资源 | 将所需源码及资源迁入保留目录，更新源码和头文件路径 |
+| 根目录 `Makefile` | 构建、测试目标仍引用已删除的 DK、Aliro 或组件测试文件 | 更新为当前例程对应的快捷入口 |
+
+**当前不能将 `./build.sh`、`./download.sh` 或根目录 `make build` 视为可直接使用的完整流程。** 仅移动公共脚本还不足以恢复默认界面的构建；界面源码和资源依赖也必须同时处理。已有 `gccout/` 缓存或旧镜像不能证明整理后的源码可以重新构建。
 
 ## 编译与烧录
 
+先按 [SDK 环境与依赖](../../../../../README_ZH.md#61-环境与依赖)设置 `OPENSDK_ROOT`、NCS 和工具链路径。下列命令需在 [当前构建限制](#当前构建限制) 中的依赖迁移完成后使用。
+
 ```bash
-cd /home/rogen/zephyrproject/open_sdk/examples/L-BT05M2A0-N-BADGE/demo/lcd
+cd "$OPENSDK_ROOT/examples/L-BT05M2A0-N-BADGE/demo/lcd"
 ./build.sh
 ./download.sh --dry-run
 ./download.sh
@@ -17,11 +49,27 @@ cd /home/rogen/zephyrproject/open_sdk/examples/L-BT05M2A0-N-BADGE/demo/lcd
 
 默认镜像：`gccout/demo_badge_lcd/v3.4.0/build/zephyr/zephyr.hex`。
 
-此前的 `./build_touch.sh` / `./download_touch.sh` 入口也可用，输出同一启动流程到独立的 `gccout/demo_badge_lcd/v3.4.0/touch/` 目录。两个入口不再包含旧版仅显示坐标十字的循环。
+`./build_touch.sh` / `./download_touch.sh` 是兼容入口，同样依赖上述公共脚本；恢复后输出同一启动流程到独立的 `gccout/demo_badge_lcd/v3.4.0/touch/` 目录。两个入口不再包含旧版仅显示坐标十字的循环。
 
 使用 NCS v3.4.0、`nrf54lm20dk/nrf54lm20b/cpuapp` 构建目标和 BADGE overlay。下载默认 runner 为 nrfutil；也可 `RUNNER=jlink ./download.sh`，多个设备时向 runner 传入 `-- --dev-id <序列号>`。本程序不擦写触摸芯片固件。
 
 J-Link 接 GND、TP7/SWCLK、TP8/SWDIO、1.8V VTref，可另接 TP5/nRESET。目标板使用自身 USB/电池供电。应用关键日志通过板载 CON1 的原生 USB CDC ACM 虚拟串口输出；保留 J-Link RTT 通道 0 查看 Zephyr/printk 的早期启动与故障诊断。
+
+## 构建输出
+
+现有 BADGE 脚本约定的默认输出目录为 `gccout/demo_badge_lcd/v3.4.0/build/`。构建恢复后，普通单镜像工程主要生成：
+
+```text
+gccout/demo_badge_lcd/v3.4.0/build/
+├── CMakeCache.txt
+└── zephyr/
+    ├── zephyr.hex                 # 烧录镜像
+    ├── zephyr.elf                 # 调试及链接分析
+    ├── .config                    # 最终 Kconfig 配置
+    └── zephyr.dts                 # 最终设备树
+```
+
+其他输出由实际构建配置决定。源码、构建缓存与发布镜像分别管理；`gccout/` 不纳入源码版本控制。当前 `ota/`、`secboot/` 尚无公共实现，不将普通应用镜像称为已具备升级能力的 OTA 包。
 
 ## USB 日志查看
 
@@ -44,6 +92,24 @@ J-Link 接 GND、TP7/SWCLK、TP8/SWDIO、1.8V VTref，可另接 TP5/nRESET。目
 新增关键点使用 `LIOT_LOG_*` / `liot_log_printf()`，经公共 LOG → CDC ACM driver → CDC ACM port 输出；已有 `printk` 和 Zephyr `LOG_*` 通过 deferred backend 同时转到 USB，RTT backend 仍保留。USB 初始化失败会通过 `printk` 报错到 RTT，LCD 继续尝试启动；此时直接通过 LOG API 写入的日志不能保证从 USB 送出。
 
 不新增逐帧刷屏日志；复用已有首次刷新/异常日志、动画及测速汇总。供电“读回”指寄存器设置值，首帧“提交”指驱动成功返回，都需要结合实板电压与画面确认。USB 枚举、DTR、拔插及 PMIC 供电路径仍待实板验证。
+
+## 运行模式与验证范围
+
+本例程通过配置选择以下运行模式，默认界面构建仍受上文依赖缺失影响。
+
+| 模式 | 介绍与主要验证点 |
+| --- | --- |
+| 九点触摸与时钟 | 依次按下并松开 9 个目标点，检查位置、抖动和按压时长，通过后进入时钟及设置页面 |
+| LCD 动画 | 显示与背光初始化、动画绘制、局部/全屏更新 |
+| LCD 刷新测速 | 全屏填色、像素传输及局部刷新；视频模式可区分生成和传输耗时 |
+| USB 日志 | USB 枚举、DTR、日志等级、关键流程及异常输出 |
+| 板级供电 | 外设供电准备与上电时序，具体电源和参数见例程说明 |
+
+九点测试使用 0..359 坐标，属于位置验收，不写入触摸校准参数或升级屏幕固件。时钟使用软件走时，重启后需要重新设置，不提供自动校时或掉电保存。
+
+CDC ACM 和 LCD 组件原有的 `tests/` 已移除，当前不提供这些主机测试入口；BADGE 例程仍保留九点状态机测试文件。历史验证记录不能代表整理后的代码已经重新验证。屏幕点位精度、供电波形、接口电平及外设时序仍需实板确认。
+
+nPM1300 独立验证、充电管理、供电切换和按键开关机流程不在当前例程的完整验证范围内。
 
 ## 九点测试操作
 
@@ -77,14 +143,20 @@ USB 日志每次尝试输出目标、均值、X/Y 偏差、抖动跨度、样本
 
 九点全通过后显示 `9 / 9 PASS`，保持约 1 秒，确认手指已松开，再自动进入时钟主页。九点结果保留在 RAM，并集中输出 `[9PT RESULT]` 日志；重启重新测试，不写入 MCU Flash。
 
-可调整：
+例程主要配置如下，默认值由 `Kconfig` 与 `prj.conf` 共同决定：
 
-| 配置 | 默认值 | 含义 |
+| 配置 | 当前默认值 | 用途 |
 | --- | --- | --- |
-| `BADGE_TOUCH_TOLERANCE_PX` | 25 | 平均坐标到目标的最大距离 |
-| `BADGE_TOUCH_JITTER_PX` | 20 | 按压期间 X/Y 各自最大跨度 |
-| `BADGE_TOUCH_HOLD_MS` | 60 | 单次最小按压时间 |
-| `APP_TOUCH_POLL_TEST` | y | IRQ + 50ms 轮询及每 2 秒原始帧诊断 |
+| `BADGE_LCD_TOUCH_TEST` | y | 九点触摸测试，通过后进入时钟界面 |
+| `BADGE_TOUCH_TOLERANCE_PX` | 25 | 平均触点与目标的最大距离，单位为像素 |
+| `BADGE_TOUCH_JITTER_PX` | 20 | 单次按压期间 X/Y 各自允许的最大跨度 |
+| `BADGE_TOUCH_HOLD_MS` | 60 | 单次按压的最短时间，单位为毫秒 |
+| `APP_TOUCH_POLL_TEST` | y | 触摸中断之外增加周期轮询及诊断日志 |
+| `BADGE_LCD_BRIGHTNESS` | 30 | 初始背光亮度，单位为百分比 |
+| `LCD_DEMO_ANIMATION` | y | 关闭触摸/时钟模式后使用的显示动画 |
+| `LCD_VIDEO_BENCH` | n | 关闭触摸/时钟模式后启用全屏图像测速 |
+
+CMake 命令行覆盖的 `CONFIG_...` 可能保留在构建缓存中。恢复例程默认值时应清理重新配置，或显式覆盖对应选项。
 
 默认开启轮询以便排查；测试通过本身不能证明 INT 已正常工作。观察 `Touch diag` 的 `irq` 是否随操作增加。单独验证中断路径：
 
@@ -127,7 +199,27 @@ USB 日志每次尝试输出目标、均值、X/Y 偏差、抖动跨度、样本
 
 时钟由 `watch_clock` 软件走时，首次未设置时显示 `--:--` / `TIME NOT SET`。没有自动校时、RTC 掉电保持或日期持久化；重启需要重新设置。初始背光为 30%。
 
-## 引脚与供电
+## 当前 BADGE 板级配置
+
+| 用途 | 当前使用资源 | 当前速率 / 配置 |
+| --- | --- | --- |
+| LCD 显示 | VPR / sQSPI | 默认 **32 MHz**，由 `CONFIG_OPENSDK_LCD_FREQ_HZ` 配置 |
+| 触摸输入 | I2C22、RST、INT | **100 kHz**，7 位地址 `0x2C` |
+| nPM1300 供电控制 | I2C30 | **100 kHz**，7 位地址 `0x6B`；LCD/TP 使用 BUCK2=2.9 V |
+| 背光 | PWM21 通道 0 | 周期 **1 ms / 1 kHz**，初始占空比 30% |
+| USB 日志 | 原生 USB CDC ACM | 配置为 **Full-Speed 12 Mbps**；有效日志吞吐小于物理层速率 |
+| 早期日志 / 调试 | RTT / SWD | 不占用硬件 UART；当前 UART console 关闭 |
+| 软件时钟 | `liot_time` 与 Zephyr 时基 | 软件走时，不提供掉电保持或自动校时 |
+
+上述速率来自当前例程 overlay、`prj.conf` 和平台实现，不代表所有片上外设均已启用。引脚分配和器件接口电平还应结合实际板卡确认。
+
+显示路径使用 VPR/sQSPI 软件外设。当前 [LCD 组件配置](../../../../../component/driver/lcd/Kconfig)支持请求 8 / 16 / 32 / 64 MHz，默认 32 MHz；64 MHz 需要额外的高速引脚/采样适配及实板验证。此处是本例程及组件的可配置范围，不代表所有板卡或面板都能在这些频率下工作。
+
+构建目标 `nrf54lm20dk/nrf54lm20b/cpuapp` 用于选择 NCS 的 SoC/板级基线，不表示实际硬件就是 DK。BADGE 接线由专用 overlay 描述，不能直接套用 DK 默认引脚。
+
+## BADGE 显示与触摸主要引脚
+
+以下对应 BADGE V01 板级配置。
 
 | 信号 | MCU / 供电 | 连接 |
 | --- | --- | --- |
@@ -142,6 +234,8 @@ USB 日志每次尝试输出目标、均值、X/Y 偏差、抖动跨度、样本
 | TP VDD / LCD VCC | BUCK2=2.9V | CON4-18 / 19 |
 | LCD IOVCC | 1.8V | CON4-20 |
 | PMIC SCL / SDA | P0.06 / P0.07，I2C30 | nPM1300，地址 0x6B |
+| USB | CON1，MCU 原生 USB | CDC ACM 日志 |
+| SWCLK / SWDIO | TP7 / TP8 | SWD 调试接口，连接 1.8V VTref 与 GND |
 
 TP 地址为 7 位 0x2C，SDA/SCL 的 R49/R50 上拉到 1.8V。1.8V 指接口电平，TP 主电源仍为 2.9V。旧触摸固件若不能接受 1.8V 接口，需要先解决固件/电平问题，软件位置测试不能改变输入门限。
 
@@ -149,7 +243,7 @@ TP 地址为 7 位 0x2C，SDA/SCL 的 R49/R50 上拉到 1.8V。1.8V 指接口电
 
 禁用 DK 默认 UART、LED、按键、外接 Flash，避免引脚冲突；禁用 NFC 并将 P1.01 配为 GPIO。MCU 无外部 32.768kHz 晶体，使用内部 RC/GRTC LFLPRC。充电参数、USB 输入限流与 LDO1/LDO2 不由本例程配置。
 
-共享 BL6178 驱动从设备树取 RST/INT，DK 仍保留其 P1.11 RST、P1.10 INT 及内部上拉。
+BL6178 驱动从设备树获取 RST/INT；移植至其他板卡时，按实际连接配置引脚和上拉，不沿用本板引脚。
 
 ## 原 LCD 动画及测速
 

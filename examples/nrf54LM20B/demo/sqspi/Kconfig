@@ -1,9 +1,0 @@
-mainmenu "Standalone sQSPI hardware test"
-config APP_SQSPI_TEST_FREQ
-    int "sQSPI test frequency in Hz"
-    default 8000000
-    range 1000000 64000000
-    help
-      Raw sQSPI diagnostic clock. This test does not initialize the LCD driver
-      or apply its 64 MHz hardware workaround. Start at 8 MHz for probing.
-source "Kconfig.zephyr"

@@ -127,9 +127,9 @@ open_sdk/
 │           └── <example>/             # Application, configuration, and guide
 ├── config/                            # SDK-wide configuration placeholder
 ├── docs/
-│   ├── COMMIT_CONVENTION.md           # Commit convention placeholder
-│   ├── CHANGELOG.md                   # Release changelog placeholder
-│   └── commit_history.txt             # Commit history placeholder
+│   ├── COMMIT_CONVENTION.md           # Commit message conventions
+│   ├── CHANGELOG.md                   # SDK release changelog
+│   └── commit_history.txt             # Exported commit history
 ├── rules/
 │   ├── PROJECT_GUIDE.md               # Project rules; some historical content pending updates
 │   ├── GIT_COMMIT_RULES.md             # Existing Git commit rules
@@ -347,13 +347,13 @@ Detailed rules are linked below.
 | [CDC ACM integration](component/driver/cdc_acm/README.md) | General communication, logging layers, queues, and connection behavior |
 | [Codec component](component/driver/codec/README.md) | Audio APIs, platform restrictions, provenance, and historical verification environments |
 
-## 7.3 Release Record Placeholders
+## 7.3 Commit and Release Records
 
-The following files in `docs/` are currently empty placeholders and do not constitute completed conventions or release records:
+The following files in `docs/` maintain commit conventions, user-facing SDK changes, and exported Git history. Unreleased changes in the changelog do not constitute a published SDK release:
 
-| File | Intended Contents |
+| File | Contents |
 | --- | --- |
-| [COMMIT_CONVENTION.md](docs/COMMIT_CONVENTION.md) | SDK commit conventions; use the existing Git rules until this is completed |
+| [COMMIT_CONVENTION.md](docs/COMMIT_CONVENTION.md) | Commit message format, change types, and examples |
 | [CHANGELOG.md](docs/CHANGELOG.md) | Features, fixes, and compatibility changes for each release |
 | [commit_history.txt](docs/commit_history.txt) | Commit history exported as needed for releases |
 

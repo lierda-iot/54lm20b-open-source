@@ -127,9 +127,9 @@ open_sdk/
 │           └── <example>/             # 应用、配置及例程说明
 ├── config/                            # SDK 公共配置预留
 ├── docs/
-│   ├── COMMIT_CONVENTION.md           # 提交规范占位，待补充
-│   ├── CHANGELOG.md                   # 版本变更记录占位，待补充
-│   └── commit_history.txt             # 提交历史占位，待补充
+│   ├── COMMIT_CONVENTION.md           # 提交信息规范
+│   ├── CHANGELOG.md                   # SDK 版本变更记录
+│   └── commit_history.txt             # 导出的提交历史
 ├── rules/
 │   ├── PROJECT_GUIDE.md               # 工程规范，部分历史内容待同步
 │   ├── GIT_COMMIT_RULES.md             # 现有 Git 提交规范
@@ -347,13 +347,13 @@ WSL 内访问 USB 探针需要配置 USB 透传和相应权限，操作见 [Micr
 | [CDC ACM 接入说明](component/driver/cdc_acm/README.md) | 通用收发、日志分层、队列和连接行为 |
 | [Codec 组件说明](component/driver/codec/README.md) | 音频接口、平台限制、来源及历史验证环境 |
 
-## 7.3 发布记录预留
+## 7.3 提交与发布记录
 
-`docs/` 当前有以下占位文件，均尚未填写，不作为已完成的规范或发布记录：
+`docs/` 中以下文件分别维护提交约定、用户关心的 SDK 版本变化和导出的 Git 历史。CHANGELOG 中的未发布变更不代表已经正式发布：
 
-| 文件 | 预期内容 |
+| 文件 | 内容 |
 | --- | --- |
-| [COMMIT_CONVENTION.md](docs/COMMIT_CONVENTION.md) | 面向 SDK 的提交约定，补充前沿用现有 Git 规范 |
+| [COMMIT_CONVENTION.md](docs/COMMIT_CONVENTION.md) | 提交信息格式、变更类型及示例 |
 | [CHANGELOG.md](docs/CHANGELOG.md) | 各发布版本的功能、修复及兼容性变化 |
 | [commit_history.txt](docs/commit_history.txt) | 按发布需要导出的提交历史 |
 

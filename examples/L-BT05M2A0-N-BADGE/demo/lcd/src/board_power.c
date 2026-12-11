@@ -15,7 +15,10 @@ static const struct device *const backlight = DEVICE_DT_GET(DT_NODELABEL(pwm21))
 static const struct gpio_dt_spec lcd_reset = GPIO_DT_SPEC_GET(DT_ALIAS(lcd_rst), gpios);
 static const struct gpio_dt_spec inactive_outputs[] = {
     GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), modem_power_gpios),
+#if !DT_NODE_EXISTS(DT_ALIAS(codec_power))
+    /* Audio applications give the fixed-regulator driver sole GPIO ownership. */
     GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), codec_power_gpios),
+#endif
 };
 static const struct gpio_dt_spec touch_reset =
     GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), touch_reset_gpios);

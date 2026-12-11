@@ -156,8 +156,9 @@ int liot_codec_read(liot_codec_handle_t handle, void *pcm, size_t size,
 int liot_codec_set_volume(liot_codec_handle_t handle, uint8_t percent);
 int liot_codec_set_mute(liot_codec_handle_t handle, bool mute);
 
-/* Microphone gain in dB; unsupported values return -ENOTSUP. ES8375 gain
- * limits/steps must be confirmed from its own driver/manual, not ES8311.
+/* Input gain in dB; unsupported values return -ENOTSUP. The selected driver
+ * defines the gain stage: ES8311 microphone gain uses 6 dB steps; ES8375
+ * controls ADC OSR digital gain (-31..32 dB, 1 dB steps), not its analog PGA.
  */
 int liot_codec_set_mic_gain(liot_codec_handle_t handle, float gain_db);
 

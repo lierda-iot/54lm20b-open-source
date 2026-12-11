@@ -45,6 +45,8 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 
 ### Added
 
+- **BADGE audio recorder**: Add the standalone [15-second recorder](../examples/L-BT05M2A0-N-BADGE/demo/audio_recorder/README.md), with RAM capture, Flash history, playback, scrolling, and confirmed deletion. Include the ES8375 driver with source/license notes and microphone LDO2 power configuration.
+
 - **Target platform**: Add the nRF54LM20B SDK framework based on NCS `v3.4.0` and Zephyr, with an external NCS workspace and matching Nordic toolchain.
 - **Common APIs and platform ports**: Add display, audio Codec, logging, and software clock services, a shared `user_main()` application entry point, and Zephyr platform ports for LCD, Codec, and CDC ACM.
 - **Display driver**: Add the GC9B72 360 × 360 RGB565 driver, display initialization, pixel transfers, and backlight control through the common LCD API and sQSPI platform port.
@@ -59,6 +61,8 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 - **Optional display/touch devices**: Integrate the [CO5300 466 × 466 display profile](../component/driver/lcd/README.md) and [CST820 input driver](../component/driver/tp/cst820/README.md) as common components; preserve GC9B72 as the default display driver.
 
 ### Changed
+
+- Make the audio recorder independent of the removed DK example: keep its LVGL display port locally and reuse `tools/build/environment.sh` plus the shared NCS cache helper.
 
 - Reorganize the standalone test project into common components under `component/`, board applications under `examples/`, project rules under `rules/`, and helper tools under `tools/`.
 - Separate public functionality, device-specific protocols, and Zephyr platform operations. CDC ACM provides the common transport for logging without a separate LOG driver or LOG port.
@@ -83,12 +87,12 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 
 ### Known Issues
 
-- **Example build dependencies**: BADGE `build.sh` and `download.sh` still invoke scripts under the removed `examples/nrf54LM20B/demo/dzbj/` directory. The default UI also references LVGL adaptation code, pages, and images from that directory. These dependencies must be migrated before the example can be rebuilt through its documented entry points.
+- **LCD example build dependencies**: BADGE LCD `build.sh` and `download.sh` still invoke scripts under the removed `examples/nrf54LM20B/demo/dzbj/` directory. The default UI also references LVGL adaptation code, pages, and images from that directory. These dependencies must be migrated before the example can be rebuilt through its documented entry points.
 - **Root shortcuts**: The root Makefile still references removed examples and test scripts. Updating the documentation does not restore these commands.
 - **Validation status**: Historical compilation and board results do not validate the current reorganized source tree. A fresh build and relevant hardware checks remain required after dependency migration; 64 MHz display operation is not guaranteed for every board or panel.
 - **Touch compatibility**: Spatial offset and panel-firmware compatibility have not been established as resolved. Nine-point testing verifies reported positions; it does not calibrate coordinates or update touch firmware.
-- **Audio validation**: ES8374 PLL settings and hardware behavior still require validation. The recorded Codec compile check used NCS `v3.4.1`, not the documented `v3.4.0` baseline; baseline reproduction remains pending. No standalone audio demo is retained in the current package.
-- **Power management scope**: nPM1300 integration currently covers the display example's power preparation. There is no standalone PMIC demo or complete validation of charging, supply switching, and button-controlled power management.
+- **Audio validation**: ES8374 PLL settings and hardware behavior still require validation. The recorded Codec compile check used NCS `v3.4.1`, not the documented `v3.4.0` baseline; baseline reproduction remains pending. The ES8375 recorder is built against NCS `v3.4.0`; this does not validate ES8374 or replace board-level audio checks.
+- **Power management scope**: nPM1300 integration covers display power preparation and the recorder microphone LDO2 supply. There is no standalone PMIC demo or complete validation of charging, supply switching, and button-controlled power management.
 - **Reserved functionality**: `precfg`, `ota`, and `secboot` remain placeholders without common SDK implementations. Their presence does not indicate a working configuration generator, OTA solution, or secure boot integration.
 
 See the [SDK guide](../README.md), [Chinese SDK guide](../README_ZH.md), [NCS dependency guide](../component/basePkg/ncs/README.md), and [BADGE LCD example guide](../examples/L-BT05M2A0-N-BADGE/demo/lcd/doc/demo_lcd.md) for configuration details and verification scope.

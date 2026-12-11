@@ -12,6 +12,16 @@
 
 LOG_MODULE_REGISTER(bl6178, LOG_LEVEL_INF);
 
+/* Audio applications can keep the polling fallback without periodic traces.
+ * Other examples retain their existing diagnostic output by default. */
+#if IS_ENABLED(CONFIG_APP_TOUCH_QUIET_LOG)
+#define BL6178_TRACE(...) LOG_DBG(__VA_ARGS__)
+#define BL6178_TRACE_FRAME(...) LOG_HEXDUMP_DBG(__VA_ARGS__)
+#else
+#define BL6178_TRACE(...) LOG_INF(__VA_ARGS__)
+#define BL6178_TRACE_FRAME(...) LOG_HEXDUMP_INF(__VA_ARGS__)
+#endif
+
 /* --- I2C device --- */
 static const struct device *i2c_dev = DEVICE_DT_GET(DT_NODELABEL(i2c22));
 
@@ -309,14 +319,14 @@ static void tp_poll_handler(struct k_work *work)
 
     if (now >= next_report_ms)
     {
-        LOG_INF(
+        BL6178_TRACE(
             "Touch diag: INT=%d irq=%ld reads=%u errors=%u invalid=%u valid=%u releases=%u ret=%d",
             gpio_pin_get_raw(tp_int.port, tp_int.pin), (long)atomic_get(&tp_irq_count),
             tp_diag.reads, tp_diag.errors, tp_diag.invalid, tp_diag.valid, tp_diag.releases,
             tp_diag.last_ret);
         if (tp_diag.has_frame)
         {
-            LOG_HEXDUMP_INF(tp_diag.frame, sizeof(tp_diag.frame), "Latest successful touch read");
+            BL6178_TRACE_FRAME(tp_diag.frame, sizeof(tp_diag.frame), "Latest successful touch read");
         }
         next_report_ms = now + 2000;
     }
@@ -340,7 +350,7 @@ static void bl6178_log_input(const struct bl6178_sample *data)
 
         if (!pressed)
         {
-            LOG_INF("Touch DOWN: x=%d y=%d", data->point.x, data->point.y);
+            BL6178_TRACE("Touch DOWN: x=%d y=%d", data->point.x, data->point.y);
             pressed = true;
             ++input_status.presses;
             logged_x = data->point.x;
@@ -351,7 +361,7 @@ static void bl6178_log_input(const struct bl6178_sample *data)
                  now - last_move_ms >= 100)
         {
             /* At most ten MOVE logs/s; a stationary press stays quiet. */
-            LOG_INF("Touch MOVE: x=%d y=%d", data->point.x, data->point.y);
+            BL6178_TRACE("Touch MOVE: x=%d y=%d", data->point.x, data->point.y);
             logged_x = data->point.x;
             logged_y = data->point.y;
             last_move_ms = now;
@@ -359,7 +369,7 @@ static void bl6178_log_input(const struct bl6178_sample *data)
     }
     else if (pressed)
     {
-        LOG_INF("Touch UP: x=%d y=%d", data->point.x, data->point.y);
+        BL6178_TRACE("Touch UP: x=%d y=%d", data->point.x, data->point.y);
         pressed = false;
         ++input_status.releases;
     }
@@ -544,7 +554,7 @@ int bl6178_init(void)
 #if defined(CONFIG_APP_TOUCH_POLL_TEST) && CONFIG_APP_TOUCH_POLL_TEST
     k_work_init_delayable(&tp_poll_work, tp_poll_handler);
     k_work_schedule(&tp_poll_work, K_MSEC(50));
-    LOG_INF("Touch polling diagnostic enabled: 50ms reads, 2s reports");
+    LOG_INF("Touch polling enabled: 50ms reads, verbose logs=%u", !IS_ENABLED(CONFIG_APP_TOUCH_QUIET_LOG));
 #endif
 
     LOG_INF("BL6178 touch initialized (I2C addr 0x%02X)", BL6178_I2C_ADDR);

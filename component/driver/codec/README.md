@@ -4,7 +4,7 @@ The service implements the public `liot_codec.h` API. Board code selects a
 constant device using `LIOT_ADD_CODEC(...)` and `config.codecDev`.
 
 Enable `CONFIG_OPENSDK_CODEC`, `CONFIG_I2C`, `CONFIG_I2S` and
-`CONFIG_REGULATOR`, then select the required ES8311 or ES8374 driver. The
+`CONFIG_REGULATOR`, then select the required ES8311, ES8374 or ES8375 driver. The
 backend requires Nordic TDM, queue depths >= 4, PCLK for both MCLK/BCLK,
 16-bit samples, two 16-bit I2S slots, rates <= 48 kHz, and a DT MCLK that is
 an integer multiple of the sample rate (at least 128fs). The chip validates
@@ -20,6 +20,16 @@ I2C controller is never disabled by this component.
 The playback demo now describes ES8311 at address 0x18, confirmed by the
 user. Other devices require a matching board overlay and device selection.
 ES8374's reference PLL sequence still requires datasheet and board validation.
+
+The BADGE audio_recorder board is separately confirmed by the user to fit
+**ES8375**. It selects `CONFIG_OPENSDK_CODEC_ES8375` and `liot_codecDev_ES8375`,
+with a dedicated 8 kHz / 4.096 MHz MCLK / analog-microphone profile.
+This does not change the existing ES8311 Codec demonstration.
+ES8375 checks ID 0x8375 before register writes and uses its own mute, clock,
+startup/shutdown and gain definitions. ADC OSR digital gain is -31..32 dB
+in 1 dB steps; it does not use ES8311's 6 dB microphone-gain steps.
+Its manufacturer-authored Linux baseline is GPL-2.0-only; see
+[ES8375_SOURCE.md](ES8375_SOURCE.md) for the pinned source, license and tests.
 
 Initialization obtains power and configures the audio controller, primes its
 clocks using private silent blocks, invokes chip init, and stops the stream.

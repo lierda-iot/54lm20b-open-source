@@ -93,6 +93,18 @@ int liot_codec_port_audio_write(const void *pcm, size_t size,
 int liot_codec_port_audio_read(void *pcm, size_t size,
                               size_t *bytes_read, int32_t timeout_ms);
 
+/* Diagnostic counts of payload accepted by i2s_write, not a measurement of
+ * voltage/waveforms at the pins or analog speaker output. */
+struct liot_codec_port_audio_stats
+{
+    uint32_t tx_bytes;
+    uint32_t tx_blocks;
+    uint32_t rx_bytes;
+    uint32_t rx_blocks;
+    int stream_error;
+};
+int liot_codec_port_audio_get_stats(struct liot_codec_port_audio_stats *stats);
+
 /* Milliseconds, thread context; for chip-specific startup/settling timing. */
 void liot_codec_port_delay_ms(uint32_t delay_ms);
 /* Monotonic milliseconds for a single end-to-end I/O timeout budget. */

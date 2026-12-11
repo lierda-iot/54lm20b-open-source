@@ -39,6 +39,27 @@ static int validate_config(const liot_lcd_config_t *cfg)
     return 0;
 }
 
+/* Called under the API lock; command callbacks need the same PM/bus scope as writes. */
+static int set_brightness_locked(liot_lcd_handle_t handle, uint8_t percent)
+{
+    const liot_lcd_Device_func_t *ops = &handle->config.lcdDev->func;
+    if (!ops->set_brightness)
+    {
+        return liot_lcd_port_brightness(handle, percent);
+    }
+    int ret = liot_lcd_port_begin(handle);
+    if (ret == 0)
+    {
+        ret = ops->set_brightness(handle, percent);
+        int end = liot_lcd_port_end(handle);
+        if (ret == 0)
+        {
+            ret = end;
+        }
+    }
+    return ret;
+}
+
 int liot_lcd_init_ex(const liot_lcd_config_t *cfg, liot_lcd_handle_t *out)
 {
     if (!out) { return -EINVAL; }
@@ -64,7 +85,7 @@ int liot_lcd_init_ex(const liot_lcd_config_t *cfg, liot_lcd_handle_t *out)
         }
     }
     if (ret == 0) {
-        ret = liot_lcd_port_brightness(&display, cfg->interface.blk.initial_level);
+        ret = set_brightness_locked(&display, cfg->interface.blk.initial_level);
     }
     if (ret < 0) {
         liot_lcd_port_close(&display);
@@ -88,7 +109,7 @@ int liot_lcd_close(liot_lcd_handle_t handle)
 {
     liot_lcd_port_lock();
     if (!ready(handle)) { liot_lcd_port_unlock(); return -EBADF; }
-    int ret = liot_lcd_port_brightness(handle, 0);
+    int ret = set_brightness_locked(handle, 0);
     if (ret == 0) {
         liot_lcd_port_close(handle);
         display.active = display.ready = false;
@@ -181,7 +202,7 @@ int liot_lcd_set_brightness(liot_lcd_handle_t handle, uint8_t percent)
 {
     liot_lcd_port_lock();
     int ret = !ready(handle) ? -EBADF : percent > 100 ? -EINVAL :
-              liot_lcd_port_brightness(handle, percent);
+              set_brightness_locked(handle, percent);
     if (ret == 0) { handle->brightness = percent; }
     liot_lcd_port_unlock();
     return ret;

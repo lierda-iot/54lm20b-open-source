@@ -1,0 +1,12 @@
+menu "CST820 coordinate mapping (466x466)"
+
+config CST820_SWAP_XY
+    bool "Swap touch X/Y before mirror transforms"
+    default n
+config CST820_MIRROR_X
+    bool "Mirror touch X across the 466-pixel logical canvas"
+    default n
+config CST820_MIRROR_Y
+    bool "Mirror touch Y across the 466-pixel logical canvas"
+    default n
+endmenu

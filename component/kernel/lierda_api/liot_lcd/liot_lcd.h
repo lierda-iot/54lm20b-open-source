@@ -33,6 +33,8 @@ typedef struct {
     /* Extension for LVGL byte order and dirty rectangles in a larger canvas. */
     int (*write_strided)(liot_lcd_handle_t handle, const liot_lcd_area_t *area,
                          const uint16_t *pixels, uint16_t stride_pixels, bool swap_bytes);
+    /** @brief Optional panel-command brightness, 0..100 percent; replaces PWM. */
+    int (*set_brightness)(liot_lcd_handle_t handle, uint8_t percent);
 } liot_lcd_Device_func_t;
 
 typedef struct {

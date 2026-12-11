@@ -56,6 +56,8 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 - **Board power sequencing**: Add LCD/TP power preparation using the NCS nPM1300 regulator driver and BUCK2 configuration in the BADGE example.
 - **Documentation**: Add English and Chinese SDK guides, nRF54LM20B memory/peripheral resource tables, NCS installation-layout documentation, and board-specific example instructions.
 
+- **Optional display/touch devices**: Integrate the [CO5300 466 × 466 display profile](../component/driver/lcd/README.md) and [CST820 input driver](../component/driver/tp/cst820/README.md) as common components; preserve GC9B72 as the default display driver.
+
 ### Changed
 
 - Reorganize the standalone test project into common components under `component/`, board applications under `examples/`, project rules under `rules/`, and helper tools under `tools/`.
@@ -63,6 +65,8 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 - Add sQSPI high-speed configuration and separate register-command timing from pixel-transfer timing. The LCD component uses a 32 MHz default and offers a 64 MHz configuration requiring board/panel validation.
 - Place board-specific peripherals, pins, power configuration, operating procedures, and validation notes in the corresponding example documentation. Keep the root SDK guides focused on nRF54LM20B and common SDK integration.
 - Standardize Doxygen comments in the CDC ACM, Codec device, LCD device, and BL6178 public headers without changing their declarations.
+
+- Dispatch brightness through an optional panel callback under the common LCD API lock/runtime-PM scope, with PWM fallback for existing drivers. Make CST820 coordinate mapping independent of removed DK application symbols.
 
 ### Removed
 

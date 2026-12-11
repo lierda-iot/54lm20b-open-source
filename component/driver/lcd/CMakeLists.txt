@@ -1,5 +1,11 @@
 get_filename_component(OPENSDK_LCD_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-target_sources(app PRIVATE src/liot_lcdDev_GC9B72.c
+# Existing applications retain GC9B72 unless another device is selected.
+if(CONFIG_OPENSDK_LCD_DRIVER_CO5300)
+    target_sources(app PRIVATE src/liot_lcdDev_CO5300.c)
+else()
+    target_sources(app PRIVATE src/liot_lcdDev_GC9B72.c)
+endif()
+target_sources(app PRIVATE
     "${OPENSDK_LCD_ROOT}/component/kernel/lierda_api/liot_lcd/liot_lcd.c"
     "${OPENSDK_LCD_ROOT}/component/kernel/port/zephyr/liot_lcd_port.c")
 target_include_directories(app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/inc"

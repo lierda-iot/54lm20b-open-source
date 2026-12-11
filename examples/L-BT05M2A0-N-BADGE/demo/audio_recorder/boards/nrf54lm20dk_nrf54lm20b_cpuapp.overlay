@@ -1,0 +1,6 @@
+/* BADGE display, nPM1300 supply, native USB and BL6178 touch. */
+#include "../../lcd/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay"
+#include "audio_hardware.overlay"
+/ {
+    model = "Lierda BADGE 15-second RAM recorder";
+};

@@ -52,6 +52,8 @@ static bool initialized, powered, configured, running, stopping;
 static liot_codec_config_t config;
 static enum i2s_dir direction;
 static int stream_error;
+static uint32_t tx_submitted_bytes, tx_submitted_blocks;
+static uint32_t rx_received_bytes, rx_received_blocks;
 static struct pcm_block rx_pending;
 static size_t rx_offset;
 static struct pcm_block tx_pending;
@@ -221,6 +223,8 @@ static int feed_tx(void)
         /* Blocks already accepted from callers must never silently vanish. */
         return ret;
     }
+    tx_submitted_bytes += (uint32_t)used;
+    ++tx_submitted_blocks;
     return 0;
 }
 static void collect_rx(void)
@@ -234,6 +238,8 @@ static void collect_rx(void)
         stream_error = -EIO;
     } else {
         struct pcm_block b = { .size = n };
+        rx_received_bytes += (uint32_t)n;
+        ++rx_received_blocks;
         memcpy(b.data, p, n);
         /* Preserve queued audio and report overflow, never conceal a gap. */
         if (k_msgq_put(&rx_pcm, &b, K_NO_WAIT)) stream_error = -EOVERFLOW;
@@ -276,6 +282,8 @@ int liot_codec_port_audio_start(void)
     rx_offset = rx_pending.size = 0;
     tx_offset = tx_pending.size = 0;
     stream_error = 0;
+    tx_submitted_bytes = tx_submitted_blocks = 0;
+    rx_received_bytes = rx_received_blocks = 0;
     /* Prime two blocks before START. Application PCM is never required. */
     if (config.mode & LIOT_CODEC_PLAYBACK) {
         ret = feed_tx();
@@ -391,3 +399,14 @@ int liot_codec_port_audio_write(const void *p, size_t n, size_t *d, int32_t t)
 { return io((void *)p, n, d, t, true); }
 int liot_codec_port_audio_read(void *p, size_t n, size_t *d, int32_t t)
 { return io(p, n, d, t, false); }
+
+int liot_codec_port_audio_get_stats(struct liot_codec_port_audio_stats *stats)
+{
+    if (stats == NULL) return -EINVAL;
+    k_mutex_lock(&pump_lock, K_FOREVER);
+    *stats = (struct liot_codec_port_audio_stats){.tx_bytes = tx_submitted_bytes,
+        .tx_blocks = tx_submitted_blocks, .rx_bytes = rx_received_bytes,
+        .rx_blocks = rx_received_blocks, .stream_error = stream_error};
+    k_mutex_unlock(&pump_lock);
+    return 0;
+}

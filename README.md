@@ -345,6 +345,7 @@ Detailed rules are linked below.
 | [Git commit rules](rules/GIT_COMMIT_RULES.md) | Commit scope, message format, and review requirements |
 | [Build environment and dependency installation](rules/BUILD_ENVIRONMENT.md) | Environment setup and fixed dependency baselines; historical project commands require updates |
 | [CDC ACM integration](component/driver/cdc_acm/README.md) | General communication, logging layers, queues, and connection behavior |
+| [BADGE audio recorder](examples/L-BT05M2A0-N-BADGE/demo/audio_recorder/README.md) | 15-second RAM capture, Flash history, playback, and deletion |
 | [Codec component](component/driver/codec/README.md) | Audio APIs, platform restrictions, provenance, and historical verification environments |
 
 ## 7.3 Commit and Release Records

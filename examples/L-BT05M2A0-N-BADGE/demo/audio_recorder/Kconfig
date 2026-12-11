@@ -1,0 +1,41 @@
+mainmenu "BADGE 15-second RAM recorder and Flash history"
+
+config AUDIO_RECORDER_MIC_GAIN_DB
+    int "ES8375 ADC OSR digital gain (dB, 1 dB steps)"
+    default 0
+    range -31 32
+
+config AUDIO_RECORDER_PLAYBACK_VOLUME
+    int "Playback volume (percent)"
+    default 90
+    range 0 100
+
+config AUDIO_RECORDER_INPUT_SLOT
+    int "Microphone I2S slot (-1 auto, 0 left, 1 right)"
+    default -1
+    range -1 1
+    help
+      Auto chooses the higher AC-energy slot after a 128 ms warmup.
+
+config BADGE_LCD_BRIGHTNESS
+    int "BADGE backlight brightness (percent)"
+    default 30
+    range 0 100
+
+config APP_TOUCH_POLL_TEST
+    bool "Supplement touch IRQ with 50ms polling"
+    default y
+
+config APP_TOUCH_QUIET_LOG
+    bool "Suppress periodic touch reports and coordinate logs"
+    default y
+    help
+      Keep touch polling and IRQ processing, initialization logs and errors.
+      Suppress the recurring frame dumps and DOWN/MOVE/UP traces.
+
+rsource "../../../../component/driver/lcd/Kconfig"
+rsource "../../../../component/driver/codec/Kconfig"
+rsource "../../../../component/driver/cdc_acm/Kconfig"
+rsource "../../../../component/kernel/lierda_api/liot_log/Kconfig"
+
+source "Kconfig.zephyr"

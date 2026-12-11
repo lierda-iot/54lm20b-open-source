@@ -1,0 +1,11 @@
+#ifndef AUDIO_RECORDER_SERVICE_H
+#define AUDIO_RECORDER_SERVICE_H
+
+#include "audio_recorder_ui.h"
+
+/* Starts background initialization. No audio/Flash I/O runs in UI callbacks. */
+void audio_recorder_service_init(void);
+void audio_recorder_service_snapshot(struct audio_recorder_state *state);
+const struct audio_recorder_actions *audio_recorder_service_actions(void);
+
+#endif

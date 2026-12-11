@@ -345,6 +345,7 @@ WSL 内访问 USB 探针需要配置 USB 透传和相应权限，操作见 [Micr
 | [Git 提交规范](rules/GIT_COMMIT_RULES.md) | 提交粒度、信息格式和审查要求 |
 | [编译环境与依赖安装](rules/BUILD_ENVIRONMENT.md) | 环境准备及固定依赖基线；涉及历史工程的命令待同步 |
 | [CDC ACM 接入说明](component/driver/cdc_acm/README.md) | 通用收发、日志分层、队列和连接行为 |
+| [BADGE 录音机](examples/L-BT05M2A0-N-BADGE/demo/audio_recorder/README.md) | 15 秒 RAM 录音、Flash 历史、播放与删除 |
 | [Codec 组件说明](component/driver/codec/README.md) | 音频接口、平台限制、来源及历史验证环境 |
 
 ## 7.3 提交与发布记录

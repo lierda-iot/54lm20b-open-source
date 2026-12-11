@@ -18,4 +18,13 @@ config OPENSDK_CODEC_ES8374
     help
       Ports the reference fixed PLL/256fs profile. Requires board clock
       qualification before hardware use. Does not support ES8375.
+config OPENSDK_CODEC_ES8375
+    bool "ES8375 analog-microphone driver (8 kHz / 4.096 MHz)"
+    depends on OPENSDK_CODEC
+    help
+      ES8375 device adapter for BADGE. Checks chip ID 0x8375 before writing
+      registers. Supports analog microphone, 16-bit I2S, 8 kHz and 4.096 MHz
+      MCLK. ADC OSR digital gain is -31..32 dB in 1 dB steps.
+      This adapter derives from the GPL-2.0-only upstream Linux driver;
+      see component/driver/codec/ES8375_SOURCE.md.
 endmenu

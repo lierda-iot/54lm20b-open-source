@@ -1,0 +1,139 @@
+/* BADGE audio and dedicated 4 MiB recording storage. The LCD keeps its
+ * existing Port 2 sQSPI bus; U3 uses ordinary SPI20 on Port 3.
+ * SPIM00 can only use dedicated Port 2 pins; Port 3 belongs to PERI.
+ */
+#include <zephyr/dt-bindings/i2c/i2c.h>
+#include <zephyr/dt-bindings/regulator/npm13xx.h>
+
+/ {
+    aliases {
+        audio-codec = &recorder_codec;
+        codec-power = &recorder_codec_supply;
+        mic-power = &recorder_mic_supply;
+        i2s-node0 = &tdm;
+    };
+    recorder_codec_supply: regulator-codec {
+        compatible = "regulator-fixed";
+        regulator-name = "VDD_CODEC_3V1";
+        regulator-min-microvolt = <3100000>;
+        regulator-max-microvolt = <3100000>;
+        enable-gpios = <&gpio1 19 GPIO_ACTIVE_HIGH>;
+        startup-delay-us = <20000>;
+    };
+};
+
+/* U11 A5 -> VOUT_MIC_1V8 / TP12 -> U1 microphone supply.
+ * Its input is VSYS, so explicitly select regulated LDO mode, not LDSW.
+ * Keep the microphone powered for this interactive recorder demo. */
+&badge_pmic {
+    regulators {
+        recorder_mic_supply: LDO2 {
+            regulator-min-microvolt = <1800000>;
+            regulator-max-microvolt = <1800000>;
+            regulator-init-microvolt = <1800000>;
+            regulator-initial-mode = <NPM13XX_LDSW_MODE_LDO>;
+            regulator-boot-on;
+            startup-delay-us = <10000>;
+            status = "okay";
+        };
+    };
+};
+
+/* Keep CPU allocations out of the LCD's reserved FLPR RAM. */
+&cpuapp_sram {
+    reg = <0x20000000 0x7c000>;
+    ranges = <0 0x20000000 0x7c000>;
+};
+
+&pinctrl {
+    recorder_i2c_default: recorder_i2c_default {
+        group1 { psels = <NRF_PSEL(TWIM_SDA, 1, 2)>, <NRF_PSEL(TWIM_SCL, 1, 7)>; };
+    };
+    recorder_i2c_sleep: recorder_i2c_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 2)>, <NRF_PSEL(TWIM_SCL, 1, 7)>;
+            low-power-enable;
+        };
+    };
+    recorder_i2s_default: recorder_i2s_default {
+        group1 {
+            psels = <NRF_PSEL(TDM_MCK, 1, 3)>, <NRF_PSEL(TDM_SCK_M, 1, 4)>,
+                    <NRF_PSEL(TDM_FSYNC_M, 1, 0)>, <NRF_PSEL(TDM_SDOUT, 1, 6)>,
+                    <NRF_PSEL(TDM_SDIN, 1, 5)>;
+        };
+    };
+    recorder_i2s_sleep: recorder_i2s_sleep {
+        group1 {
+            psels = <NRF_PSEL(TDM_MCK, 1, 3)>, <NRF_PSEL(TDM_SCK_M, 1, 4)>,
+                    <NRF_PSEL(TDM_FSYNC_M, 1, 0)>, <NRF_PSEL(TDM_SDOUT, 1, 6)>,
+                    <NRF_PSEL(TDM_SDIN, 1, 5)>;
+            low-power-enable;
+        };
+    };
+    recorder_flash_default: recorder_flash_default {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 3, 3)>, <NRF_PSEL(SPIM_MOSI, 3, 4)>,
+                    <NRF_PSEL(SPIM_MISO, 3, 1)>;
+        };
+    };
+    recorder_flash_sleep: recorder_flash_sleep {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 3, 3)>, <NRF_PSEL(SPIM_MOSI, 3, 4)>,
+                    <NRF_PSEL(SPIM_MISO, 3, 1)>;
+            low-power-enable;
+        };
+    };
+};
+
+&spi21 { status = "disabled"; };
+&i2c21 {
+    status = "okay";
+    clock-frequency = <I2C_BITRATE_STANDARD>;
+    pinctrl-0 = <&recorder_i2c_default>;
+    pinctrl-1 = <&recorder_i2c_sleep>;
+    pinctrl-names = "default", "sleep";
+    recorder_codec: codec@18 {
+        compatible = "everest,es8375";
+        reg = <0x18>;
+        vin-supply = <&recorder_codec_supply>;
+        status = "okay";
+    };
+};
+
+&tdm {
+    status = "okay";
+    pinctrl-0 = <&recorder_i2s_default>;
+    pinctrl-1 = <&recorder_i2s_sleep>;
+    pinctrl-names = "default", "sleep";
+    mck-clock-source = "PCLK";
+    sck-clock-source = "PCLK";
+    /* ES8375 upstream clock row: 4.096 MHz / 8 kHz = 512fs. */
+    mck-frequency = <4096000>;
+};
+
+&uart00 { status = "disabled"; };
+&spi00 { status = "disabled"; };
+&spi20 {
+    status = "okay";
+    pinctrl-0 = <&recorder_flash_default>;
+    pinctrl-1 = <&recorder_flash_sleep>;
+    pinctrl-names = "default", "sleep";
+    cs-gpios = <&gpio3 5 GPIO_ACTIVE_LOW>;
+    recorder_flash: flash@0 {
+        compatible = "jedec,spi-nor";
+        reg = <0>;
+        spi-max-frequency = <8000000>;
+        jedec-id = [85 60 16];
+        size = <33554432>;
+        status = "okay";
+        partitions {
+            compatible = "fixed-partitions";
+            #address-cells = <1>;
+            #size-cells = <1>;
+            recorder_storage: partition@0 {
+                label = "audio-recordings";
+                reg = <0x0 0x400000>;
+            };
+        };
+    };
+};

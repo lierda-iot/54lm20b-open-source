@@ -1,0 +1,22 @@
+commit 293558f3f1548cc92e1a2cb9b1285520f8f61fed
+Author: Rogen <luojing@lierda.com>
+Date:   2026-12-08T18:01:20+08:00
+Committer: Rogen <luojing@lierda.com>
+CommitDate: 2026-12-08T18:01:20+08:00
+
+feat(opensdk): 集成nRF54LM20B SDK框架与基础外设组件
+
+- 将独立测试工程整理为 component、examples、rules 和 tools 目录结构
+- 建立公共功能接口、器件驱动和 Zephyr 平台适配分层
+- 集成 LCD、触摸、Codec、USB CDC ACM、日志和软件时钟组件
+- 引入 LVGL 图形库和 libmad MP3 解码库
+- 收录 BADGE 显示、九点触摸、时钟及 USB 日志例程源码
+- 完善中英文 README、NCS 环境说明及公共接口 Doxygen 注释
+
+commit b06f48c184883ac6edb4c01b0c1b5244f3b7645c
+Author: Rogen <luojingself@163.com>
+Date:   2026-09-22T17:10:40+08:00
+Committer: Rogen <luojingself@163.com>
+CommitDate: 2026-09-22T17:10:40+08:00
+
+Initial commit for spi_flash

@@ -1,6 +1,6 @@
 # OpenSDK 编译环境与依赖安装
 
-更新日期：2026-10-21。本文面向 Linux x86_64 / Windows WSL2 + Ubuntu，说明需要安装的软件、版本、路径及首次配置顺序。例程功能见 [工程介绍](PROJECT_GUIDE.md)，提交要求见 [Git 规范](GIT_COMMIT_RULES.md)。
+更新日期：2026-12-09。本文面向 Linux x86_64 / Windows WSL2 + Ubuntu，说明需要安装的软件、版本、路径及首次配置顺序。例程功能见 [工程介绍](PROJECT_GUIDE.md)，提交要求见 [提交规范](../docs/COMMIT_CONVENTION_ZH.md)。
 
 本文提供安装步骤，不会自动安装软件。SDK、工具链和 Python 环境安装在仓库外，不提交 Git；工程保留版本依据、依赖清单和补丁。
 
@@ -10,13 +10,13 @@
 | --- | --- | --- |
 | Ubuntu/Linux、Bash | 运行现有 .sh 构建脚本 | 需要；Windows 用户在 WSL2 内使用 Linux 环境 |
 | Git | 获取工程、NCS 及 west 管理的仓库 | 需要 |
-| GNU Make | 执行根目录 make build/lcd/aliro 等入口 | 使用 Makefile 时需要 |
-| nRF Connect SDK 源码工作区 | nrf、Zephyr、nrfxlib、MCUboot、Matter 等 | 需要；SDK 不是只有 nrf 一个文件夹 |
+| GNU Make | 执行依赖 Make 的辅助构建步骤 | 使用相应工具时需要；具体构建入口见现有例程说明 |
+| nRF Connect SDK 源码工作区 | nrf、Zephyr、nrfxlib、modules、bootloader 等 | 需要；SDK 不是只有 nrf 一个文件夹 |
 | 匹配的 Nordic 工具链包 | ARM 编译器、CMake、Ninja、Python 和相关构建工具 | 需要；不使用宿主 gcc 替代 ARM 编译器 |
 | Python 3.12 虚拟环境 | west、脚本和 Python 依赖 | 需要；现有脚本会检查 VENV_DIR/bin/activate |
 | west | 管理 SDK 多仓库、构建及调用烧录 runner | 需要 |
 | Python 依赖 | YAML、ELF、CBOR、加密、代码生成和数据处理 | 按固定 SDK 自带 requirements 安装/匹配 |
-| 宿主 gcc/g++ | 运行现有 C/C++ 电脑端组件测试 | 执行 make test 时需要，与 ARM 编译器分开 |
+| 宿主 gcc/g++ | 编译宿主工具或执行例程保留的主机逻辑测试 | 按需安装，与 ARM 交叉编译器分开 |
 | nrfutil 及 device 命令 | 默认 nrfutil runner 烧录和设备发现 | 烧录时需要；配套工具链可能已包含，无需重复安装旧版 Python nrfutil |
 | SEGGER J-Link 软件 | J-Link 探针访问、烧录或调试 | 使用对应探针/runner 时需要，版本按 Nordic 配套要求选择 |
 | Linux USB 权限规则 | 非 root 用户访问开发板/探针 | 连接硬件时配置 |
@@ -34,14 +34,13 @@
 | NCS 目录/脚本版本 | `v3.4.0` |
 | nrf 提交 | `99553055607b2e9885fbc80ccd11fa9da81c2df0` |
 | Zephyr 提交 | `bf801e4e3d19e1ffa76164346480cb7734dd2800` |
-| Matter 提交 | `1206d45da3271670e676f2371670a30154d4429e` |
 | 工具链 bundle ID | `fbf7391cab` |
 | Python | 配套工具链的 Python 3.12；现有脚本使用 python3.12/site-packages 路径 |
 | west | `1.5.0` |
 
-Aliro 依赖依据见 [来源说明](../component/thirdparty/aliro/opensdk/SOURCE.md) 和 [冻结 manifest](../component/thirdparty/aliro/opensdk/ncs-manifest-frozen.yml)。冻结清单记录外部 NCS 的活动项目，不是自动安装器，也不包括被过滤的可选依赖组；nrf 自身提交仍需单独按上表固定。
+复现环境时核对上述真实提交、NCS 的 west manifest 及所选依赖组；版本目录名不能替代依赖快照。当前仓库不再保存历史工程的冻结清单，所需依赖以本工程基线和所用组件为准。
 
-Aliro 核心库、LVGL 和相关组件已经在工程内，不需要再另外下载一份相同库加入链接。QM35 等可选路径由对应配置及依赖决定，不因目录存在自动启用。
+LVGL 和 libmad 已保存在 `component/thirdparty/`，由所选应用的 CMake/Kconfig 决定是否加入构建，避免再下载并链接重复副本。
 
 ## 3. 推荐安装布局与脚本查找顺序
 
@@ -70,7 +69,7 @@ Aliro 核心库、LVGL 和相关组件已经在工程内，不需要再另外下
 
 NCS_BASE 指向包含 nrf/zephyr 的工作区根，不是单独的 nrf 目录。TOOLCHAIN_BASE 指向完整工具链包根，不是其中 opt/zephyr-sdk。
 
-`component/basePkg/ncs/toolchain/` 是历史占位，不属于现有脚本自动查找工具链的路径。无需为目录整齐而复制一套安装文件；若采用工程内安装，应使用脚本支持的路径并继续由 .gitignore 排除。
+推荐使用上述外部安装布局。若采用工程内完整安装，应使用脚本支持的路径，并继续由 `.gitignore` 排除安装内容。依赖目录的详细说明见 [NCS 安装布局](../component/basePkg/ncs/README.md)。
 
 ## 4. Ubuntu 宿主基础软件
 
@@ -143,7 +142,7 @@ west update
 west zephyr-export
 ```
 
-已有 SDK 工作区不要重复执行 init，不要覆盖正在使用的安装。可选择另一目录，或按维护者提供的固定版本安装包部署。不能只复制 nrf/ 或 zephyr/ 单个仓库；Matter、nrfxlib、MCUboot、加密和其他模块都属于依赖。
+已有 SDK 工作区不要重复执行 init，不要覆盖正在使用的安装。可选择另一目录，或按维护者提供的固定版本安装包部署。不能只复制 nrf/ 或 zephyr/ 单个仓库；nrfxlib、bootloader、加密及其他所需模块应按该 NCS 版本的清单完整获取。
 
 按该固定 SDK 自带清单安装 Python 依赖，避免手工只补几个报错包后留下版本不一致：
 
@@ -174,7 +173,7 @@ git -C "$NCS_BASE/zephyr" rev-parse HEAD
 
 环境脚本会检查虚拟环境、nrf/west.yml、zephyr-env.sh 和 opt/zephyr-sdk/sdk_version。缺少时先修正安装或变量，不创建空文件绕过检查。
 
-该脚本还会设置 ZEPHYR_BASE、ZEPHYR_SDK_INSTALL_DIR、PATH、Python 包路径和配套动态库路径。Aliro 的 factory data 工具使用匹配的 OpenSSL 动态库；不要用系统其他版本随意覆盖配套库。
+该脚本还会设置 `ZEPHYR_BASE`、`ZEPHYR_SDK_INSTALL_DIR`、`PATH`、Python 包路径和配套动态库路径，供后续构建工具使用。
 
 可以检查 Python 模块解析：
 
@@ -186,39 +185,33 @@ SDK/工具链路径不同的开发者，通过环境变量覆盖，不把个人�
 
 ## 8. 构建与产物
 
-返回仓库根目录，按目标选择：
+本文维护 SDK 通用环境，不列出已经移除工程的编译入口。具体应用的目标板、编译参数、源码依赖和操作命令由 [examples/](../examples/) 下对应例程的说明维护。
 
-```bash
-make build
-make lcd
-make sqspi
-make aliro
+当前保留的 LCD 例程见 [例程说明](../examples/L-BT05M2A0-N-BADGE/demo/lcd/doc/demo_lcd.md)。其脚本及默认界面依赖仍待迁移，现阶段应先完成 [构建依赖整理](../examples/L-BT05M2A0-N-BADGE/demo/lcd/doc/demo_lcd.md#当前构建限制)，再按例程说明编译。环境检查通过只说明环境依赖可访问，不能替代工程依赖和构建检查。
+
+根目录 Makefile 的历史快捷入口尚未同步到当前目录结构，本说明不将它们作为可用构建命令。目录迁移后的源码、资源、头文件路径和公共 CMake 引用应一并核对。
+
+本机构建产物放在 `gccout/` 下，具体子目录和日志位置由应用或脚本指定。普通单镜像 Zephyr 工程通常包含：
+
+```text
+gccout/<example>/<ncs-version>/<build-directory>/
+├── CMakeCache.txt
+└── zephyr/
+    ├── zephyr.hex                 # 烧录镜像
+    ├── zephyr.elf                 # 调试与链接分析
+    ├── .config                    # 最终 Kconfig 配置
+    └── zephyr.dts                 # 最终设备树
 ```
 
-上述命令是不同例程的入口，按需要执行，不要求一次构建全部。目标板和目录职责见 [工程介绍](PROJECT_GUIDE.md)。
+增量编译、干净构建及配置覆盖的参数以所用例程脚本为准。旧缓存和历史固件不能证明当前整理后的工程已通过构建。
 
-显示系列使用普通 Zephyr build；Aliro 使用 sysbuild，包含应用、MCUboot 和 Matter factory data。不得把多镜像工程当作单一 HEX 流程处理。
-
-默认增量编译；需要干净编译时：
-
-```bash
-make lcd PRISTINE=always
-make aliro PRISTINE=always
-```
-
-显示系列的固件在对应 `gccout/<工程>/v3.4.0/build/zephyr/`；Aliro 从 sysbuild 根目录读取 domains.yaml，按各域构建路径获取镜像。完整编译日志在构建目录旁的 build.log；额外指定 BUILD_DIR 时日志文件为 `${BUILD_DIR}.log`。
-
-只执行 `NCS_VERSION=<新版本>` 不构成 SDK 升级验收；还需要匹配工具链、头文件/API、板定义、依赖版本和已有平台适配。
+只设置 `NCS_VERSION=<新版本>` 不构成 SDK 升级验收；还需要核对匹配工具链、头文件/API、板定义、依赖版本和已有平台适配。
 
 ## 9. 烧录与 WSL USB
 
-纯编译无需连接开发板。需要烧录时准备匹配的 nrfutil/device、J-Link 软件和 Linux USB 权限规则，先在例程目录查看镜像命令：
+纯编译无需连接开发板。需要烧录时，按所选 runner 准备匹配的 nrfutil/device、J-Link 软件及 Linux USB 权限规则。
 
-```bash
-./download.sh --dry-run
-```
-
-确认后使用 `./download.sh`；指定探针可传 `-- --dev-id <序列号>`。脚本跳过重编译，先构建再烧录。
+烧录前先确认对应例程的脚本依赖已完整、当前配置已成功构建，并按例程说明检查镜像和目标设备。下载入口、试运行参数和探针选择由例程文档维护，不将旧工程的命令或镜像直接套用到当前工程。
 
 使用 WSL2 时，还需在 Windows 安装 usbipd-win 并将对应 USB 探针附加到 WSL。Windows 侧安装工具与 WSL 内 Linux 版 J-Link/nrfutil 是两类依赖，不能混用可执行文件路径。操作见 [Microsoft WSL USB 指南](https://learn.microsoft.com/en-us/windows/wsl/connect-usb)。
 
@@ -232,9 +225,8 @@ nRF Util、device 命令、J-Link 和 Linux 规则的配套关系见 [Nordic 工
 | 找不到 west 或 Python 模块 | 使用匹配虚拟环境，按固定 SDK requirements 安装，确认脚本接入工具链包路径 |
 | CMake 拒绝使用原构建目录 | 源码路径变更，选择新 BUILD_DIR 或执行一次 pristine，不手动修改缓存冒充另一个应用 |
 | Kconfig 出现未知符号或找不到板型 | 检查真实 SDK 提交和目标板，不只看目录名 |
-| Aliro factory data 的动态库错误 | 检查配套工具链和 environment.sh 的 LD_LIBRARY_PATH |
-| west flash 段错误/环境混用 | 使用例程 download.sh 的显式 Python 启动方式，不自行改用另一个系统 west |
+| west flash 段错误/环境混用 | 检查所用 Python、west、runner 和工具链是否来自匹配环境 |
 | 编译成功但找不到探针 | 检查 USB 连接、WSL 透传、权限和 J-Link/nrfutil；这是硬件访问依赖 |
-| 不确定依赖是否变化 | 比较真实提交、工具链 bundle 和冻结 manifest；在升级记录中说明变化 |
+| 不确定依赖是否变化 | 比较真实提交、工具链 bundle 和所记录的依赖快照；在升级记录中说明变化 |
 
-工程不自动下载或升级 NCS。建立新基线时记录版本、依赖快照、本地补丁及相应检查结果，按 [Git 规范](GIT_COMMIT_RULES.md) 提交工程内记录，安装目录继续独立管理。
+工程不自动下载或升级 NCS。建立新基线时记录版本、依赖快照、本地补丁及相应检查结果，按 [提交规范](../docs/COMMIT_CONVENTION_ZH.md) 提交工程内记录，安装目录继续独立管理。

@@ -1,3 +1,12 @@
+choice OPENSDK_LCD_DRIVER
+    prompt "LCD device driver"
+    default OPENSDK_LCD_DRIVER_GC9B72
+config OPENSDK_LCD_DRIVER_GC9B72
+    bool "GC9B72"
+config OPENSDK_LCD_DRIVER_CO5300
+    bool "CO5300"
+endchoice
+
 config OPENSDK_LCD_FREQ_HZ
     int "Board LCD sQSPI frequency in Hz"
     default 32000000

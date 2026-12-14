@@ -10,6 +10,7 @@ import argparse
 import ctypes as c
 import ctypes.util
 import hashlib
+import re
 from pathlib import Path
 
 
@@ -141,6 +142,11 @@ def main():
             raise ValueError(f"Source font hash mismatch: {font.name}")
         generate(ft, library, font, 24, "相册录音设置探索更多音乐G-sensor GNSS AI Robot主题字号白天黑夜待开放",
                  "e_badge_font_menu", Path(__file__).parent / "e_badge_font_menu.c")
+        source = Path(__file__).resolve().parents[2] / "src/e_badge_recorder.c"
+        strings = re.findall(r'"(?:\\.|[^"\\])*"', source.read_text())
+        recorder_text = " 0123456789:·-()？" + "".join(ch for text in strings for ch in text if ord(ch) > 127)
+        generate(ft, library, font, 18, recorder_text,
+                 "e_badge_font_recorder", Path(__file__).parent / "e_badge_font_recorder.c")
     finally:
         check(ft.FT_Done_FreeType(library))
 

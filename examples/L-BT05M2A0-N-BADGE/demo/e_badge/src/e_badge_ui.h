@@ -3,7 +3,7 @@
 #include "lvgl.h"
 #include <stdint.h>
 /**
- * @brief Create the 360x360 menu, runtime theme settings and placeholder pages.
+ * @brief Create the 360x360 menu, theme settings, recorder and placeholder pages.
  * @param[in] input_fault_count Optional monotonic touch fault counter. NULL
  * disables fault checks. The callback must remain valid for the UI lifetime.
  * @return Root screen owned by the LVGL object tree; repeated calls return

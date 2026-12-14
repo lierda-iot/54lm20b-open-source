@@ -1,6 +1,7 @@
 #include "e_badge_display.h"
 #include "lcd_board.h"
 #include "lvgl.h"
+#include "audio_recorder_state.h"
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
@@ -13,7 +14,29 @@ static lv_disp_drv_t e_badge_display_driver;
  * Keep this application-local; other examples retain the shared 40-line size. */
 #define E_BADGE_DRAW_LINES 240U
 #define E_BADGE_DRAW_PIXELS (DISP_HOR_RES * E_BADGE_DRAW_LINES)
-static lv_color_t e_badge_pixels[E_BADGE_DRAW_PIXELS] __aligned(4);
+static union
+{
+    lv_color_t menu[E_BADGE_DRAW_PIXELS];
+    uint8_t pcm[AUDIO_RECORDER_RAM_BYTES];
+} e_badge_workspace __aligned(4);
+/* While the codec/Flash worker owns PCM, render into this separate buffer. */
+#define E_BADGE_AUDIO_DRAW_LINES 16U
+static lv_color_t *e_badge_audio_pixels;
+static bool e_badge_audio_active;
+
+uint8_t *e_badge_display_audio_buffer(void)
+{
+    return e_badge_workspace.pcm;
+}
+
+void e_badge_display_set_audio_active(bool active)
+{
+    if (active == e_badge_audio_active)
+        return;
+    e_badge_audio_active = active;
+    lv_disp_draw_buf_init(&e_badge_draw_buffer, active ? e_badge_audio_pixels : e_badge_workspace.menu, NULL,
+                          active ? DISP_HOR_RES * E_BADGE_AUDIO_DRAW_LINES : E_BADGE_DRAW_PIXELS);
+}
 
 static void e_badge_display_flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels)
 {
@@ -37,7 +60,15 @@ void e_badge_display_register(void)
         LOG_ERR("LCD is not initialized");
         return;
     }
-    lv_disp_draw_buf_init(&e_badge_draw_buffer, e_badge_pixels, NULL, E_BADGE_DRAW_PIXELS);
+    /* Use the existing LVGL pool instead of reserving another full draw buffer.
+     * Allocate before creating widgets so out-of-memory stops startup cleanly. */
+    e_badge_audio_pixels = lv_mem_alloc(DISP_HOR_RES * E_BADGE_AUDIO_DRAW_LINES * sizeof(lv_color_t));
+    if (!e_badge_audio_pixels)
+    {
+        LOG_ERR("Cannot allocate recorder draw buffer");
+        return;
+    }
+    lv_disp_draw_buf_init(&e_badge_draw_buffer, e_badge_workspace.menu, NULL, E_BADGE_DRAW_PIXELS);
     lv_disp_drv_init(&e_badge_display_driver);
     e_badge_display_driver.hor_res = info->width;
     e_badge_display_driver.ver_res = info->height;
@@ -45,5 +76,5 @@ void e_badge_display_register(void)
     e_badge_display_driver.draw_buf = &e_badge_draw_buffer;
     lv_disp_drv_register(&e_badge_display_driver);
     LOG_INF("LVGL partial buffer: %ux%u, %u bytes; image decoder cache=%u", DISP_HOR_RES, E_BADGE_DRAW_LINES,
-            (unsigned)sizeof(e_badge_pixels), LV_IMG_CACHE_DEF_SIZE);
+            (unsigned)sizeof(e_badge_workspace.menu), LV_IMG_CACHE_DEF_SIZE);
 }

@@ -112,6 +112,7 @@ def main():
                  '#endif', '']
         paths = sorted((ROOT/'svg'/theme/'apps').glob('*.svg'))
         paths += sorted((ROOT/'svg'/theme/'ui').glob('nav-*.svg'))
+        paths += sorted(p for p in (ROOT/'svg'/theme/'ui').glob('*.svg') if not p.stem.startswith('nav-'))
         for path in paths:
             name = 'e_badge_icon_' + theme + '_' + path.stem.replace('-', '_')
             size = 144 if path.parent.name == 'apps' else 48

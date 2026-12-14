@@ -1,5 +1,6 @@
 #include "user_main.h"
 #include "e_badge_ui.h"
+#include "e_badge_recorder.h"
 #include "e_badge_display.h"
 #include "bl6178.h"
 #include "lcd_board.h"
@@ -55,8 +56,12 @@ int user_main(void)
     }
     if (ret)
         LIOT_LOG_ERR("e_badge", "Touch init failed: %d", ret);
+    ret = e_badge_recorder_init();
+    if (ret)
+        LIOT_LOG_ERR("e_badge", "Recorder service init failed: %d", ret);
     for (;;)
     {
+        e_badge_recorder_poll(k_uptime_get_32());
         lv_timer_handler();
         k_msleep(5);
     }

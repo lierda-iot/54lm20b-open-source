@@ -17,6 +17,22 @@ config APP_TOUCH_QUIET_LOG
     bool "Suppress periodic touch logs"
     default y
 
+config AUDIO_RECORDER_MIC_GAIN_DB
+    int "ES8375 microphone digital gain (dB)"
+    default 24
+    range -31 32
+
+config AUDIO_RECORDER_PLAYBACK_VOLUME
+    int "Recording playback volume (percent)"
+    default 100
+    range 0 100
+
+config AUDIO_RECORDER_INPUT_SLOT
+    int "Microphone I2S slot (-1 auto, 0 left, 1 right)"
+    default -1
+    range -1 1
+
+rsource "../../../../component/driver/codec/Kconfig"
 rsource "../../../../component/driver/lcd/Kconfig"
 rsource "../../../../component/driver/cdc_acm/Kconfig"
 rsource "../../../../component/kernel/lierda_api/liot_log/Kconfig"

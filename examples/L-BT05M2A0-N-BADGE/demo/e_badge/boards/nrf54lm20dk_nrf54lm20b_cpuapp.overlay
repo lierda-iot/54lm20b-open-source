@@ -1,5 +1,6 @@
 /* Shared GC9B72 360x360 display, BL6178 touch and nPM1300 power wiring. */
 #include "../../lcd/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay"
+#include "../../audio_recorder/boards/audio_hardware.overlay"
 / {
     model = "Lierda BADGE e_badge menu";
 };

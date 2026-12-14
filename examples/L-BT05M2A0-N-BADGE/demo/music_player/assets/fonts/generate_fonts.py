@@ -74,7 +74,7 @@ def generate(ft, library, font, size, text, name, output):
             glyph = face.contents.glyph.contents
             bitmap = glyph.bitmap
             assert bitmap.pixel_mode == 2 and bitmap.num_grays == 256
-            assert 0 < bitmap.width <= size * 2 and 0 < bitmap.rows <= size * 2
+            assert 0 <= bitmap.width <= size * 2 and 0 <= bitmap.rows <= size * 2
             assert bitmap.pitch >= bitmap.width
             pixels = [min(15, (bitmap.buffer[y * bitmap.pitch + x] + 8) // 17)
                       for y in range(bitmap.rows) for x in range(bitmap.width)]
@@ -138,8 +138,8 @@ def main():
               "Bold": "b5f0d1a190a7f9b43c310a8850630af12553df32c4c050543f9059732d9b4c0a"}
     try:
         for part, weight, size, text in [("title", "Bold", 15, "音乐播放器"),
-                                         ("song", "Bold", 22, "海岸来信"),
-                                         ("artist", "Regular", 13, "南风电台")]:
+                                         ("song", "Bold", 22, "Always Online"),
+                                         ("artist", "Regular", 13, "林俊杰准备中待导入导入中错误 0123456789:-%")]:
             font = args.font_dir.resolve() / f"NotoSansCJKsc-{weight}.otf"
             if hashlib.sha256(font.read_bytes()).hexdigest() != hashes[weight]:
                 raise ValueError(f"Source font hash mismatch: {font.name}")

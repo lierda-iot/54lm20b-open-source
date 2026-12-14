@@ -1,10 +1,6 @@
 /* Shared BADGE GC9B72 display and nPM1300 power wiring. */
 #include "../../lcd/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay"
 / {
-    model = "Lierda BADGE music player layout";
+    model = "Lierda BADGE music player";
 };
-/* Keep CPU allocations below the 16 KiB FLPR sQSPI reserved region. */
-&cpuapp_sram {
-    reg = <0x20000000 0x7c000>;
-    ranges = <0 0x20000000 0x7c000>;
-};
+#include "audio_hardware.overlay"

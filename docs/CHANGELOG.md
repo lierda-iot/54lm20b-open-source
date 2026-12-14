@@ -45,7 +45,7 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 
 ### Added
 
-- **BADGE music player layout**: Add the [standalone static UI](../examples/L-BT05M2A0-N-BADGE/demo/music_player/README.md) matching the supplied circular design, with an empty cover area, Chinese song/artist labels, fixed progress/time, and three playback controls. Includes build/download scripts; audio, MP3/ID3 parsing, and Flash access remain outside this stage.
+- **BADGE music player**: Add the [circular music player](../examples/L-BT05M2A0-N-BADGE/demo/music_player/README.md) with USB MP3 import, confirmed first-use erasure of its independent 4 MiB Flash area, streamed libmad decoding, and ES8375 8 kHz mono playback. Keep the cover empty; wire play/stop, single-track restart, elapsed time, and frame-derived duration. Include local transcoding/import tools. MP3 import and playback have been confirmed on hardware with the battery connected; ID3 display and seeking remain pending.
 
 - **BADGE audio recorder**: Add the standalone [15-second recorder](../examples/L-BT05M2A0-N-BADGE/demo/audio_recorder/README.md), with RAM capture, Flash history, playback, scrolling, and confirmed deletion. Include the ES8375 driver with source/license notes and microphone LDO2 power configuration.
 

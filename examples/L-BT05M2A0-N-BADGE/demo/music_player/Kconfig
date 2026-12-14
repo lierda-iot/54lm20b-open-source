@@ -1,0 +1,11 @@
+mainmenu "BADGE music player layout"
+
+config BADGE_LCD_BRIGHTNESS
+    int "BADGE backlight brightness (percent)"
+    default 30
+    range 0 100
+
+rsource "../../../../component/driver/lcd/Kconfig"
+rsource "../../../../component/driver/cdc_acm/Kconfig"
+rsource "../../../../component/kernel/lierda_api/liot_log/Kconfig"
+source "Kconfig.zephyr"

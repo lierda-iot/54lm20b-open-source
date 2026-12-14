@@ -45,6 +45,8 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 
 ### Added
 
+- **BADGE music player layout**: Add the [standalone static UI](../examples/L-BT05M2A0-N-BADGE/demo/music_player/README.md) matching the supplied circular design, with an empty cover area, Chinese song/artist labels, fixed progress/time, and three playback controls. Includes build/download scripts; audio, MP3/ID3 parsing, and Flash access remain outside this stage.
+
 - **BADGE audio recorder**: Add the standalone [15-second recorder](../examples/L-BT05M2A0-N-BADGE/demo/audio_recorder/README.md), with RAM capture, Flash history, playback, scrolling, and confirmed deletion. Include the ES8375 driver with source/license notes and microphone LDO2 power configuration.
 
 - **Target platform**: Add the nRF54LM20B SDK framework based on NCS `v3.4.0` and Zephyr, with an external NCS workspace and matching Nordic toolchain.

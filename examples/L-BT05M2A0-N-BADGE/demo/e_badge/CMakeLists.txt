@@ -6,7 +6,7 @@ project(e_badge)
 
 set(BADGE_LCD_BOARD "${CMAKE_CURRENT_SOURCE_DIR}/../lcd/src")
 set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/src/lvgl_port")
-target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c
+target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c
     "${APP_LVGL_PORT}/e_badge_display.c" assets/icons/e_badge_icons_day.c assets/icons/e_badge_icons_night.c
     assets/fonts/e_badge_font_menu.c
     "${BADGE_LCD_BOARD}/board_power.c" "${BADGE_LCD_BOARD}/lcd_board.c")

@@ -1,4 +1,5 @@
 #include "e_badge_ui.h"
+#include "e_badge_image.h"
 #include "e_badge_icons.h"
 #include <stdbool.h>
 #include <stdlib.h>
@@ -9,6 +10,10 @@ LV_FONT_DECLARE(e_badge_font_menu);
 #define TAP_LIMIT 10
 #define DRAG_LOCK 24
 #define SWIPE_COMMIT 60
+#define SLIDE_WIDTH 180
+#define SLIDE_HEIGHT 190
+#define SLIDE_LEFT ((SIZE - SLIDE_WIDTH) / 2)
+#define SLIDE_TOP 16
 
 enum e_badge_page
 {
@@ -89,7 +94,7 @@ static void e_badge_ui_position_slides(void *unused, int32_t offset)
     (void)unused;
     e_badge_ui_state.offset = offset;
     for (int i = 0; i < 3; ++i)
-        lv_obj_set_x(e_badge_ui_state.slides[i], (i - 1) * SIZE + offset);
+        lv_obj_set_x(e_badge_ui_state.slides[i], SLIDE_LEFT + (i - 1) * SIZE + offset);
 }
 static void e_badge_ui_refresh_menu(void)
 {
@@ -99,7 +104,7 @@ static void e_badge_ui_refresh_menu(void)
         unsigned int n = ((int)e_badge_ui_state.index + i - 1 + MENU_COUNT) % MENU_COUNT;
         lv_img_set_src(e_badge_ui_state.images[i], palette->icons[e_badge_ui_items[n].icon]);
         lv_label_set_text(e_badge_ui_state.titles[i], e_badge_ui_items[n].title);
-        lv_obj_align(e_badge_ui_state.titles[i], LV_ALIGN_TOP_MID, 0, 170);
+        lv_obj_align(e_badge_ui_state.titles[i], LV_ALIGN_TOP_MID, 0, 170 - SLIDE_TOP);
     }
     for (int i = 0; i < MENU_COUNT; ++i)
     {
@@ -115,7 +120,8 @@ static void e_badge_ui_refresh_menu(void)
 static void e_badge_ui_slide_finished(lv_anim_t *animation)
 {
     (void)animation;
-    e_badge_ui_state.index = ((int)e_badge_ui_state.index + e_badge_ui_state.pending_step + MENU_COUNT) % MENU_COUNT;
+    e_badge_ui_state.index =
+        ((int)e_badge_ui_state.index + e_badge_ui_state.pending_step + MENU_COUNT) % MENU_COUNT;
     e_badge_ui_state.pending_step = 0;
     e_badge_ui_state.animating = false;
     e_badge_ui_refresh_menu();
@@ -279,7 +285,8 @@ static void e_badge_ui_input_event(lv_event_t *event)
     }
     e_badge_ui_state.active = false;
     e_badge_ui_pressed_style(HIT_NONE);
-    bool fault = e_badge_ui_state.fault_count && e_badge_ui_state.fault_count() != e_badge_ui_state.press_faults;
+    bool fault =
+        e_badge_ui_state.fault_count && e_badge_ui_state.fault_count() != e_badge_ui_state.press_faults;
     if (code == LV_EVENT_PRESS_LOST || fault)
     {
         if (e_badge_ui_state.swiping)
@@ -327,6 +334,8 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
 {
     if (e_badge_ui_state.root)
         return e_badge_ui_state.root;
+    if (e_badge_image_init() != 0)
+        return NULL;
     e_badge_ui_state.fault_count = input_fault_count;
 #ifdef CONFIG_E_BADGE_NIGHT_THEME
     e_badge_ui_state.night = true;
@@ -350,17 +359,19 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     lv_obj_set_pos(viewport, 0, 76);
     for (int i = 0; i < 3; ++i)
     {
-        e_badge_ui_state.slides[i] = e_badge_ui_box(viewport, SIZE, 224);
-        e_badge_ui_state.images[i] =
-            e_badge_ui_image(e_badge_ui_state.slides[i], e_badge_ui_palette()->icons[e_badge_ui_items[0].icon], 108, 16);
+        e_badge_ui_state.slides[i] = e_badge_ui_box(viewport, SLIDE_WIDTH, SLIDE_HEIGHT);
+        lv_obj_set_y(e_badge_ui_state.slides[i], SLIDE_TOP);
+        e_badge_ui_state.images[i] = e_badge_ui_image(e_badge_ui_state.slides[i],
+                                                      e_badge_ui_palette()->icons[e_badge_ui_items[0].icon],
+                                                      (SLIDE_WIDTH - 144) / 2, 0);
         e_badge_ui_state.titles[i] = lv_label_create(e_badge_ui_state.slides[i]);
         lv_obj_set_style_text_font(e_badge_ui_state.titles[i], &e_badge_font_menu, 0);
         lv_obj_clear_flag(e_badge_ui_state.titles[i], LV_OBJ_FLAG_CLICKABLE);
     }
     e_badge_ui_state.arrows[0] =
         e_badge_ui_image(e_badge_ui_state.menu, e_badge_ui_palette()->icons[E_BADGE_ICON_NAV_LEFT], 28, 140);
-    e_badge_ui_state.arrows[1] =
-        e_badge_ui_image(e_badge_ui_state.menu, e_badge_ui_palette()->icons[E_BADGE_ICON_NAV_RIGHT], 284, 140);
+    e_badge_ui_state.arrows[1] = e_badge_ui_image(
+        e_badge_ui_state.menu, e_badge_ui_palette()->icons[E_BADGE_ICON_NAV_RIGHT], 284, 140);
     for (int i = 0; i < MENU_COUNT; ++i)
     {
         e_badge_ui_state.dots[i] = e_badge_ui_box(e_badge_ui_state.menu, 7, 7);
@@ -375,7 +386,8 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     {
         lv_obj_add_flag(pages[i], LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_event_cb(pages[i], e_badge_ui_input_event, LV_EVENT_ALL, NULL);
-        e_badge_ui_state.back[i] = e_badge_ui_image(pages[i], e_badge_ui_palette()->icons[E_BADGE_ICON_NAV_LEFT], 44, 44);
+        e_badge_ui_state.back[i] =
+            e_badge_ui_image(pages[i], e_badge_ui_palette()->icons[E_BADGE_ICON_NAV_LEFT], 44, 44);
     }
     for (int i = 0; i < 2; ++i)
     {

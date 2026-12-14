@@ -30,6 +30,10 @@ CO5300 当前配置对应 AM173Q466466FLS 模组：466×466、RGB565、X 偏移 
 初始亮度设为 0 可先清屏，再调用 `liot_lcd_set_brightness(handle, percent)` 设置 0～100% 亮度。
 此模组配置不能直接视为适配了所有 CO5300 面板。
 
+GC9B72 的转换/发送缓冲由 `CONFIG_OPENSDK_LCD_GC9B72_CHUNK_LINES` 控制，范围 1～80 行，
+默认保持 40 行；每行占 720 字节 RAM。`e_badge` 使用 80 行以减少刷新时的分块间隙，
+其他应用无需修改。该选项不会改变面板分辨率，也不提供 TE 扫描同步。
+
 ## 亮度分发
 
 器件操作表新增可选 `set_brightness` 回调。CO5300 通过 DCS 0x51 设置亮度，

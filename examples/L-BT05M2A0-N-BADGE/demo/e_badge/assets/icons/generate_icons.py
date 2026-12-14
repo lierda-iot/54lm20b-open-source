@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the checked-in v3 SVGs to LVGL 8 RGB565+A8 C assets.
+"""Convert the checked-in v3 SVGs to lossless row-RLE RGB565+A8 assets for LVGL 8.
 Requires system librsvg, Cairo and GObject; no Python packages or downloads.
 Run on a little-endian host with Python 3. Generated C is used by normal builds.
 """
@@ -8,6 +8,7 @@ import ctypes as c
 import ctypes.util
 from pathlib import Path
 import sys
+import struct
 
 ROOT = Path(__file__).resolve().parent
 
@@ -68,6 +69,33 @@ def render(path, size, preview):
         gobject.g_object_unref(handle)
 
 
+def encode_rle(pixels, width, height):
+    """EBR1: header, absolute LE32 row offsets, (count, RGB565LE, alpha) runs."""
+    rows = []
+    stride = width * 3
+    for y in range(height):
+        row = pixels[y*stride:(y+1)*stride]
+        packed = bytearray()
+        x = 0
+        while x < width:
+            pixel = row[x*3:x*3+3]
+            end = x+1
+            while end < width and end-x < 255 and row[end*3:end*3+3] == pixel:
+                end += 1
+            packed.extend(bytes([end-x])+pixel)
+            x = end
+        # Verify the encoder against the exact original row, including alpha.
+        restored = b''.join(packed[n+1:n+4]*packed[n] for n in range(0,len(packed),4))
+        if restored != row:
+            raise RuntimeError('RLE pixel roundtrip failed')
+        rows.append(packed)
+    offsets = [12+(height+1)*4]
+    for row in rows:
+        offsets.append(offsets[-1]+len(row))
+    return (struct.pack('<4sHHI',b'EBR1',width,height,offsets[-1]) +
+            struct.pack('<'+'I'*len(offsets),*offsets) + b''.join(rows))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--preview-dir', type=Path, help='optional PNG output outside source tree')
@@ -75,6 +103,7 @@ def main():
     if sys.byteorder != 'little':
         parser.error('converter expects Cairo little-endian BGRA memory')
     names = []
+    raw_total = packed_total = 0
     for theme in ('day', 'night'):
         lines = ['/* Generated from user-provided v3 SVGs. See SOURCE.md. */',
                  '#include "e_badge_icons.h"', '',
@@ -87,12 +116,15 @@ def main():
             name = 'e_badge_icon_' + theme + '_' + path.stem.replace('-', '_')
             size = 144 if path.parent.name == 'apps' else 48
             preview = args.preview_dir/theme/(path.stem+'.png') if args.preview_dir else None
-            pixels = render(path, size, preview)
+            original = render(path, size, preview)
+            pixels = encode_rle(original, size, size)
+            raw_total += len(original)
+            packed_total += len(pixels)
             lines.append(f'static const uint8_t {name}_pixels[] = {{')
             for start in range(0, len(pixels), 24):
                 lines.append('    '+','.join(f'0x{v:02x}' for v in pixels[start:start+24])+',')
             lines += ['};', f'static const lv_img_dsc_t {name} = {{',
-                      f'    .header = {{.cf=LV_IMG_CF_TRUE_COLOR_ALPHA, .w={size}, .h={size}}},',
+                      f'    .header = {{.cf=LV_IMG_CF_RAW_ALPHA, .w={size}, .h={size}}},',
                       f'    .data_size=sizeof({name}_pixels), .data={name}_pixels,', '};', '']
             if theme == 'day':
                 names.append(path.stem)
@@ -112,6 +144,8 @@ def main():
         '    E_BADGE_ICON_COUNT\n};\n'
         'extern const lv_img_dsc_t *const e_badge_icons_day[E_BADGE_ICON_COUNT];\n'
         'extern const lv_img_dsc_t *const e_badge_icons_night[E_BADGE_ICON_COUNT];\n#endif\n')
+    print(f'RGB565+A8 raw={raw_total}, row-RLE={packed_total}, saved={raw_total-packed_total} bytes')
+
 
 
 

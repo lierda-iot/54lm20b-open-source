@@ -8,3 +8,8 @@
     reg = <0x20000000 0x7c000>;
     ranges = <0 0x20000000 0x7c000>;
 };
+
+/* Match the requested high-speed pixel clock. Commands remain at 8 MHz. */
+&panel0 {
+    mspi-max-frequency = <DT_FREQ_M(64)>;
+};

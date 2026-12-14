@@ -45,7 +45,7 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 
 ### Added
 
-- **BADGE electronic badge menu**: Add the [e_badge example](../examples/L-BT05M2A0-N-BADGE/demo/e_badge/README.md) with eight user-provided v3 icons, circular swipe navigation, arrow buttons and return navigation. Settings provide immediate day/night theme switching and a font-size placeholder; other feature pages contain only a return button. Preserve selection on return and cancel actions after touch faults. Theme preferences currently last until reboot.
+- **BADGE electronic badge menu**: Add the [e_badge example](../examples/L-BT05M2A0-N-BADGE/demo/e_badge/README.md) with eight user-provided v3 icons, circular swipe navigation, arrow buttons and return navigation. Settings provide immediate day/night theme switching and a font-size placeholder; other feature pages contain only a return button. Preserve selection on return and cancel actions after touch faults. Theme preferences currently last until reboot. Losslessly compress both icon sets with row RLE; the default firmware Flash footprint drops from 1348992 to 521584 bytes while keeping existing UI behavior and pixel values.
 
 - **BADGE music player**: Add the [circular music player](../examples/L-BT05M2A0-N-BADGE/demo/music_player/README.md) with USB MP3 import, confirmed first-use erasure of its independent 4 MiB Flash area, streamed libmad decoding, and ES8375 8 kHz mono playback. Keep the cover empty; wire play/stop, single-track restart, elapsed time, and frame-derived duration. Include local transcoding/import tools. MP3 import and playback have been confirmed on hardware with the battery connected; ID3 display and seeking remain pending.
 
@@ -65,6 +65,8 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 - **Optional display/touch devices**: Integrate the [CO5300 466 × 466 display profile](../component/driver/lcd/README.md) and [CST820 input driver](../component/driver/tp/cst820/README.md) as common components; preserve GC9B72 as the default display driver.
 
 ### Changed
+
+- Set the e_badge pixel sQSPI clock to 64 MHz while retaining 8 MHz register commands. Increase its LVGL draw buffer and GC9B72 transfer chunk, tighten carousel invalidation bounds, and cache image decoder state to reduce refresh gaps. Other applications retain the 40-line GC9B72 default. The badge LCD TE pin is unconnected; physical tearing and 64 MHz operation still require board validation.
 
 - Make the audio recorder independent of the removed DK example: keep its LVGL display port locally and reuse `tools/build/environment.sh` plus the shared NCS cache helper.
 

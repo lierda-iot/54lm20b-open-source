@@ -13,6 +13,8 @@
 #define LV_TICK_CUSTOM_INCLUDE <zephyr/kernel.h>
 #define LV_TICK_CUSTOM_SYS_TIME_EXPR (k_uptime_get_32())
 #define LV_DPI_DEF 130
+/* Cache decoder metadata only; RLE pixels still decode into one line. */
+#define LV_IMG_CACHE_DEF_SIZE 4
 #define LV_USE_LOG 1
 #define LV_LOG_LEVEL LV_LOG_LEVEL_WARN
 #define LV_LOG_PRINTF 1

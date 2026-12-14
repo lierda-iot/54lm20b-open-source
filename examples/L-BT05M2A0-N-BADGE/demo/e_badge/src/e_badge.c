@@ -34,7 +34,13 @@ int user_main(void)
     e_badge_display_register();
     if (!lv_disp_get_default())
         return -ENODEV;
-    lv_scr_load(e_badge_ui_create(bl6178_get_fault_count));
+    lv_obj_t *screen = e_badge_ui_create(bl6178_get_fault_count);
+    if (!screen)
+    {
+        LIOT_LOG_ERR("e_badge", "Image decoder registration failed");
+        return -ENOMEM;
+    }
+    lv_scr_load(screen);
     lv_refr_now(NULL);
 
     static lv_indev_drv_t input;

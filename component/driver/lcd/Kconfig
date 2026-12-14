@@ -18,3 +18,13 @@ config OPENSDK_LCD_FREQ_HZ
       32 MHz, only exactly 64 MHz is supported by this adaptation. Register
       commands run at 8 MHz; pixel transfers run at the requested 64 MHz.
       64 MHz operation still requires board and panel validation.
+
+config OPENSDK_LCD_GC9B72_CHUNK_LINES
+    int "GC9B72 pixel conversion/transfer chunk (lines)"
+    depends on OPENSDK_LCD_DRIVER_GC9B72
+    default 40
+    range 1 80
+    help
+      Rows converted into the private RGB565 transfer buffer per transaction.
+      Each row reserves 720 bytes. Other applications retain the 40-line
+      default; 80 lines use 57600 bytes and reduce address/transfer gaps.

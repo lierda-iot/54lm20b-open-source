@@ -1,0 +1,16 @@
+#ifndef E_BADGE_UI_H
+#define E_BADGE_UI_H
+#include "lvgl.h"
+#include <stdint.h>
+/**
+ * @brief Create the 360x360 menu, runtime theme settings and placeholder pages.
+ * @param[in] input_fault_count Optional monotonic touch fault counter. NULL
+ * disables fault checks. The callback must remain valid for the UI lifetime.
+ * @return Root screen owned by the LVGL object tree; repeated calls return
+ * the same screen. Do not delete it while the UI is in use.
+ * @pre LVGL and its display have been initialized.
+ * @note Call and process events only on the LVGL thread. A fault observed
+ * between press and release cancels that action.
+ */
+lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void));
+#endif

@@ -1,0 +1,23 @@
+mainmenu "e_badge electronic badge menu"
+
+config BADGE_LCD_BRIGHTNESS
+    int "BADGE backlight brightness (percent)"
+    default 30
+    range 0 100
+
+config E_BADGE_NIGHT_THEME
+    bool "Start with the night theme (also selectable in Settings)"
+    default n
+
+config APP_TOUCH_POLL_TEST
+    bool "Supplement touch IRQ with polling"
+    default y
+
+config APP_TOUCH_QUIET_LOG
+    bool "Suppress periodic touch logs"
+    default y
+
+rsource "../../../../component/driver/lcd/Kconfig"
+rsource "../../../../component/driver/cdc_acm/Kconfig"
+rsource "../../../../component/kernel/lierda_api/liot_log/Kconfig"
+source "Kconfig.zephyr"

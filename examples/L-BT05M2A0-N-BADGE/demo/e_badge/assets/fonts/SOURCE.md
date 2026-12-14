@@ -1,0 +1,21 @@
+# 电子吧唧菜单字体
+
+`e_badge_font_menu.c` 为 Noto Sans CJK SC Bold 2.004 的 24 像素子集，包含以下菜单文字所需字形：
+
+`相册`、`录音`、`G-sensor`、`GNSS`、`设置`、`AI Robot`、`探索更多`、`音乐`，
+以及设置页中的 `主题设置`、`字号设置`、`白天`、`黑夜`、`待开放`。
+
+源字体 Copyright © 2014–2021 Adobe，许可为 SIL Open Font License 1.1，完整许可保留于
+[OFL.txt](OFL.txt)。子集名称为 `e_badge_font_menu`。
+
+源文件：[NotoSansCJKsc-Bold.otf](https://github.com/notofonts/noto-cjk/blob/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Bold.otf)。
+SHA-256：`b5f0d1a190a7f9b43c310a8850630af12553df32c4c050543f9059732d9b4c0a`。
+源 OTF 不随项目分发，固件直接编译生成的 C 文件。
+
+`generate_fonts.py` 复用已有例程的 FreeType ctypes 转换方法，使用 Python 标准库和系统 FreeType，
+无 pip/npm 依赖；运行前校验源字体 SHA-256，输出 LVGL 8 的 4 bpp 位图及 Unicode 映射。
+
+```bash
+/usr/bin/python3 examples/L-BT05M2A0-N-BADGE/demo/e_badge/assets/fonts/generate_fonts.py \
+  --font-dir /path/to/source-fonts
+```

@@ -106,7 +106,7 @@ static bool e_badge_recorder_playing(void)
 static void e_badge_recorder_refresh(void);
 
 /* The large LVGL buffer aliases PCM. Release it synchronously on the UI
- * thread BEFORE a worker can begin writing audio. SAVE_ERROR keeps PCM. */
+ * thread BEFORE a worker can begin writing audio. SAVE_ERROR protects the unsaved ring tail. */
 static int e_badge_recorder_start(void)
 {
     const struct audio_recorder_actions *actions = audio_recorder_service_actions();
@@ -407,14 +407,14 @@ void e_badge_recorder_open(void)
 }
 int e_badge_recorder_init(void)
 {
-    return audio_recorder_service_init_with_buffer(e_badge_display_audio_buffer(), AUDIO_RECORDER_RAM_BYTES);
+    return audio_recorder_service_init_with_buffer(e_badge_display_audio_buffer(), e_badge_display_audio_buffer_size());
 }
 void e_badge_recorder_poll(uint32_t now)
 {
     struct audio_recorder_state state;
     audio_recorder_service_snapshot(&state);
     /* A worker publishes these phases only after joining the Flash writer and
-     * closing audio. Never release PCM after stop() alone or on SAVE_ERROR. */
+     * closing audio. Never release the ring after stop() alone or on SAVE_ERROR. */
     bool retained = state.phase != AUDIO_RECORDER_IDLE && state.phase != AUDIO_RECORDER_ERROR &&
                     state.phase != AUDIO_RECORDER_DELETE_ERROR && state.phase != AUDIO_RECORDER_INITIALIZING;
     e_badge_audio_recorder_poll(retained);

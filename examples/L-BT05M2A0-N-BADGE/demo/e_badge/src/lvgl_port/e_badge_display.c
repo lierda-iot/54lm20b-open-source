@@ -17,7 +17,7 @@ static lv_disp_drv_t e_badge_display_driver;
 static union
 {
     lv_color_t menu[E_BADGE_DRAW_PIXELS];
-    uint8_t pcm[AUDIO_RECORDER_RAM_BYTES];
+    uint8_t pcm[AUDIO_RECORDER_BUFFER_BYTES];
 } e_badge_workspace __aligned(16);
 /* While the codec/Flash worker owns PCM, render into this separate buffer. */
 #define E_BADGE_AUDIO_DRAW_LINES 16U
@@ -26,7 +26,12 @@ static bool e_badge_audio_active;
 
 uint8_t *e_badge_display_audio_buffer(void)
 {
-    return e_badge_workspace.pcm;
+    return (uint8_t *)&e_badge_workspace;
+}
+
+size_t e_badge_display_audio_buffer_size(void)
+{
+    return sizeof(e_badge_workspace);
 }
 
 void e_badge_display_set_audio_active(bool active)

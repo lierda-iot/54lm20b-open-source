@@ -5,8 +5,8 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(e_badge)
 
 set(BADGE_LCD_BOARD "${CMAKE_CURRENT_SOURCE_DIR}/../lcd/src")
-set(MUSIC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/../music_player/src")
-set(RECORDER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/../audio_recorder/src")
+set(MUSIC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/music")
+set(RECORDER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/recorder")
 set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/src/lvgl_port")
 target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c src/e_badge_recorder.c src/e_badge_music.c src/e_badge_music_backend.c src/e_badge_audio.c src/e_badge_mp3_memory.c
     "${MUSIC_SOURCE}/music_player_service.c" "${MUSIC_SOURCE}/music_player_store.c"

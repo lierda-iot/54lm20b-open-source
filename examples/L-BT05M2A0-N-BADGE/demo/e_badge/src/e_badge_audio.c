@@ -81,7 +81,7 @@ void e_badge_audio_poll(void)
         {
             e_badge_display_set_audio_active(true);
             music_result =
-                mp3_decoder_bind_workspace(e_badge_display_audio_buffer(), AUDIO_RECORDER_RAM_BYTES);
+                mp3_decoder_bind_workspace(e_badge_display_audio_buffer(), e_badge_display_audio_buffer_size());
             if (!music_result)
                 owner = AUDIO_MUSIC;
         }

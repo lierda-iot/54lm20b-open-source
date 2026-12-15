@@ -1,0 +1,5 @@
+mainmenu "BADGE 三轴监测"
+
+rsource "../../../../component/driver/lcd/Kconfig"
+
+source "Kconfig.zephyr"

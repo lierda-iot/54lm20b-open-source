@@ -1,0 +1,42 @@
+mainmenu "BADGE CAT1 PPP WebSocket"
+source "Kconfig.zephyr"
+
+menu "BADGE PPP/WebSocket"
+config BADGE_REFERENCE_DK
+    bool "参考 DK 硬件配置"
+    default n
+config BADGE_MODEM_POWER_CONTROL
+    bool "复用LCD定义的P0.04蜂窝电源EN，高有效"
+    default y
+config BADGE_MODEM_POWER_SETTLE_MS
+    int "蜂窝电源使能后等待毫秒数"
+    default 2000
+    range 1 10000
+config BADGE_MODEM_BAUDRATE
+    int "模组运行波特率"
+    default 115200
+    range 115200 4000000
+config BADGE_PPP_CHAP_REJECT
+    bool "沿用参考工程关闭认证时拒绝CHAP的修复"
+    default y
+config BADGE_WS_HOST
+    string "WS主机，不含scheme和端口"
+    default "ai.iwg.senthink.com"
+config BADGE_WS_PORT
+    int "WS端口"
+    default 8081
+    range 1 65535
+config BADGE_WS_PATH
+    string "WS路径，必须以斜线开头"
+    default "/api/debug/ws/connect-61a5b19c891b1389f3374cd1d55a3e4b"
+config BADGE_WS_TEXT
+    string "连接后发送的固定文本，不含C结束符"
+    default "12345"
+config BADGE_WS_EXTRA_HEADER
+    string "可选HTTP头，非空时必须以CRLF结尾"
+    default ""
+config BADGE_WS_TIMEOUT_MS
+    int "TCP、握手、发送及关闭各阶段的超时毫秒数"
+    default 10000
+    range 1 120000
+endmenu

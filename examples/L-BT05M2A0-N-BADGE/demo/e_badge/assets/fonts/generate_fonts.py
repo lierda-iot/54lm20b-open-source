@@ -147,6 +147,11 @@ def main():
         recorder_text = " 0123456789:·-()？" + "".join(ch for text in strings for ch in text if ord(ch) > 127)
         generate(ft, library, font, 18, recorder_text,
                  "e_badge_font_recorder", Path(__file__).parent / "e_badge_font_recorder.c")
+        source = Path(__file__).resolve().parents[2] / "src/e_badge_music.c"
+        strings = re.findall(r'"(?:\\.|[^"\\])*"', source.read_text())
+        music_text = " 0123456789:·-()%Always OnlineUSB" + "".join(ch for text in strings for ch in text if ord(ch) > 127)
+        generate(ft, library, font, 18, music_text,
+                 "e_badge_font_music", Path(__file__).parent / "e_badge_font_music.c")
     finally:
         check(ft.FT_Done_FreeType(library))
 

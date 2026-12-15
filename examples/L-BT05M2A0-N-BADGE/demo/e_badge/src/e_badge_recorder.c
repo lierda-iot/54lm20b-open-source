@@ -1,5 +1,6 @@
 #include "e_badge_recorder.h"
 #include "e_badge_display.h"
+#include "e_badge_audio.h"
 #include "e_badge_icons.h"
 #include "audio_recorder_service.h"
 
@@ -38,7 +39,7 @@ static struct
     void (*back)(void);
     uint32_t (*fault_count)(void);
     uint32_t press_faults, hold_faults, pending_delete, tick;
-    bool night, history_open, holding, release_required, have_state;
+    bool night, history_open, holding, release_required, have_state, audio_available;
 } e_badge_recorder;
 
 static uint32_t e_badge_recorder_faults(void)
@@ -109,8 +110,8 @@ static void e_badge_recorder_refresh(void);
 static int e_badge_recorder_start(void)
 {
     const struct audio_recorder_actions *actions = audio_recorder_service_actions();
-    e_badge_display_set_audio_active(true);
-    return actions->start(actions->context);
+    int ret = e_badge_audio_recorder_begin();
+    return ret ? ret : actions->start(actions->context);
 }
 static void e_badge_recorder_release(void)
 {
@@ -133,8 +134,7 @@ static void e_badge_recorder_mic_event(lv_event_t *event)
         if (e_badge_recorder.state.phase == AUDIO_RECORDER_SAVE_ERROR)
         {
             e_badge_recorder.release_required = true;
-            e_badge_display_set_audio_active(true);
-            (void)actions->retry_save(actions->context);
+            if (!e_badge_audio_recorder_begin()) (void)actions->retry_save(actions->context);
         }
         else if (audio_recorder_state_can_start(&e_badge_recorder.state))
         {
@@ -240,8 +240,7 @@ static void e_badge_recorder_click(lv_event_t *event)
             }
             else
             {
-                e_badge_display_set_audio_active(true);
-                (void)actions->play(actions->context, row->id);
+                if (!e_badge_audio_recorder_begin()) (void)actions->play(actions->context, row->id);
             }
             break;
         }
@@ -354,6 +353,8 @@ static void e_badge_recorder_refresh(void)
         status = "已暂停";
     else if (state->phase == AUDIO_RECORDER_DELETING)
         status = "删除中";
+    else if (!e_badge_recorder.audio_available)
+        status = "音频忙，请稍候";
     else if (state->free_slots == 0)
         status = "录音已满 · 请删除";
     if (state->error)
@@ -416,16 +417,18 @@ void e_badge_recorder_poll(uint32_t now)
      * closing audio. Never release PCM after stop() alone or on SAVE_ERROR. */
     bool retained = state.phase != AUDIO_RECORDER_IDLE && state.phase != AUDIO_RECORDER_ERROR &&
                     state.phase != AUDIO_RECORDER_DELETE_ERROR && state.phase != AUDIO_RECORDER_INITIALIZING;
-    e_badge_display_set_audio_active(retained);
+    e_badge_audio_recorder_poll(retained);
     const struct audio_recorder_state *previous = &e_badge_recorder.state;
     bool history_changed =
         !e_badge_recorder.have_state || state.history_generation != previous->history_generation;
-    bool changed = !e_badge_recorder.have_state || history_changed || state.phase != previous->phase ||
+    bool available = e_badge_audio_recorder_available();
+    bool changed = available != e_badge_recorder.audio_available || !e_badge_recorder.have_state || history_changed || state.phase != previous->phase ||
                    state.error != previous->error || state.ready != previous->ready ||
                    state.count != previous->count || state.free_slots != previous->free_slots ||
                    state.playing_id != previous->playing_id ||
                    state.recorded_bytes / AUDIO_RECORDER_BYTES_PER_SECOND !=
                        previous->recorded_bytes / AUDIO_RECORDER_BYTES_PER_SECOND;
+    e_badge_recorder.audio_available = available;
     e_badge_recorder.state = state;
     e_badge_recorder.have_state = true;
     if (history_changed)

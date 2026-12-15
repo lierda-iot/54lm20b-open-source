@@ -18,7 +18,7 @@ static union
 {
     lv_color_t menu[E_BADGE_DRAW_PIXELS];
     uint8_t pcm[AUDIO_RECORDER_RAM_BYTES];
-} e_badge_workspace __aligned(4);
+} e_badge_workspace __aligned(16);
 /* While the codec/Flash worker owns PCM, render into this separate buffer. */
 #define E_BADGE_AUDIO_DRAW_LINES 16U
 static lv_color_t *e_badge_audio_pixels;

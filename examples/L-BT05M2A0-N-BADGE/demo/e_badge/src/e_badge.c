@@ -1,6 +1,8 @@
 #include "user_main.h"
 #include "e_badge_ui.h"
 #include "e_badge_recorder.h"
+#include "e_badge_music.h"
+#include "e_badge_audio.h"
 #include "e_badge_display.h"
 #include "bl6178.h"
 #include "lcd_board.h"
@@ -59,8 +61,11 @@ int user_main(void)
     ret = e_badge_recorder_init();
     if (ret)
         LIOT_LOG_ERR("e_badge", "Recorder service init failed: %d", ret);
+    e_badge_music_init();
     for (;;)
     {
+        e_badge_audio_poll();
+        e_badge_music_poll(k_uptime_get_32());
         e_badge_recorder_poll(k_uptime_get_32());
         lv_timer_handler();
         k_msleep(5);

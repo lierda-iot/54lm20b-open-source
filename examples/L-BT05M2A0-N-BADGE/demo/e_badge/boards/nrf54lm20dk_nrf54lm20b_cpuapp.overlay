@@ -14,3 +14,15 @@
 &panel0 {
     mspi-max-frequency = <DT_FREQ_M(64)>;
 };
+
+/* Partition layout v1: preserve the first eight recorder slots in place.
+ * Music import never writes the recorder partition. No boot-time formatting. */
+&recorder_storage { reg = <0x0 0x200000>; };
+&recorder_flash {
+    partitions {
+        music_storage: partition@200000 {
+            label = "badge-music";
+            reg = <0x200000 0x200000>;
+        };
+    };
+};

@@ -115,7 +115,7 @@ def main():
         paths += sorted(p for p in (ROOT/'svg'/theme/'ui').glob('*.svg') if not p.stem.startswith('nav-'))
         for path in paths:
             name = 'e_badge_icon_' + theme + '_' + path.stem.replace('-', '_')
-            size = 144 if path.parent.name == 'apps' else 48
+            size = 144 if path.parent.name == 'apps' else (112 if path.stem == 'music-disc' else 48)
             preview = args.preview_dir/theme/(path.stem+'.png') if args.preview_dir else None
             original = render(path, size, preview)
             pixels = encode_rle(original, size, size)

@@ -17,6 +17,22 @@ config APP_TOUCH_QUIET_LOG
     bool "Suppress periodic touch logs"
     default y
 
+config MUSIC_PLAYER_VOLUME
+    int "MP3 playback volume (percent)"
+    default 100
+    range 0 100
+
+config MUSIC_PLAYER_STORAGE_BYTES
+    int
+    default 2097152
+
+config AUDIO_RECORDER_SLOT_COUNT
+    int
+    default 8
+    range 1 16
+
+rsource "../../../../component/thirdparty/mp3/Kconfig"
+
 config AUDIO_RECORDER_MIC_GAIN_DB
     int "ES8375 microphone digital gain (dB)"
     default 24

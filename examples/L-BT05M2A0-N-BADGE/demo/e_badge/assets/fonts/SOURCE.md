@@ -8,8 +8,10 @@
 `e_badge_font_recorder.c` 为同一源字体的 18 像素子集，用于录音、历史列表和删除确认弹窗。
 生成脚本从 `src/e_badge_recorder.c` 的字符串读取所需中文，并补充数字、时间和错误码标点，避免漏字。
 
+`e_badge_font_music.c` 为 18 像素音乐页子集，同样从 `src/e_badge_music.c` 提取中文并补充英文曲名、数字及标点。
+
 源字体 Copyright © 2014–2021 Adobe，许可为 SIL Open Font License 1.1，完整许可保留于
-[OFL.txt](OFL.txt)。子集名称为 `e_badge_font_menu` 和 `e_badge_font_recorder`。
+[OFL.txt](OFL.txt)。子集名称为 `e_badge_font_menu` 、`e_badge_font_recorder` 和 `e_badge_font_music`。
 
 源文件：[NotoSansCJKsc-Bold.otf](https://github.com/notofonts/noto-cjk/blob/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Bold.otf)。
 SHA-256：`b5f0d1a190a7f9b43c310a8850630af12553df32c4c050543f9059732d9b4c0a`。

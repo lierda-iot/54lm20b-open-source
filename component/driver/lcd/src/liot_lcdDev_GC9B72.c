@@ -4,7 +4,11 @@
 
 #define GC9B72_WIDTH 360
 #define GC9B72_HEIGHT 360
+#ifdef CONFIG_OPENSDK_LCD_GC9B72_CHUNK_LINES
+#define GC9B72_CHUNK_LINES CONFIG_OPENSDK_LCD_GC9B72_CHUNK_LINES
+#else
 #define GC9B72_CHUNK_LINES 40
+#endif
 static uint8_t pixel_buf[GC9B72_WIDTH * GC9B72_CHUNK_LINES * 2U]
     __attribute__((aligned(4)));
 

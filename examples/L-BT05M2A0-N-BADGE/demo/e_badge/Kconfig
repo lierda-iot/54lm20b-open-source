@@ -1,0 +1,55 @@
+mainmenu "e_badge electronic badge menu"
+
+config BADGE_LCD_BRIGHTNESS
+    int "BADGE backlight brightness (percent)"
+    default 30
+    range 0 100
+
+config E_BADGE_NIGHT_THEME
+    bool "Start with the night theme (also selectable in Settings)"
+    default n
+
+config APP_TOUCH_POLL_TEST
+    bool "Supplement touch IRQ with polling"
+    default y
+
+config APP_TOUCH_QUIET_LOG
+    bool "Suppress periodic touch logs"
+    default y
+
+config MUSIC_PLAYER_VOLUME
+    int "MP3 playback volume (percent)"
+    default 100
+    range 0 100
+
+config MUSIC_PLAYER_STORAGE_BYTES
+    int
+    default 2097152
+
+config AUDIO_RECORDER_SLOT_COUNT
+    int
+    default 8
+    range 1 16
+
+rsource "../../../../component/thirdparty/mp3/Kconfig"
+
+config AUDIO_RECORDER_MIC_GAIN_DB
+    int "ES8375 microphone digital gain (dB)"
+    default 24
+    range -31 32
+
+config AUDIO_RECORDER_PLAYBACK_VOLUME
+    int "Recording playback volume (percent)"
+    default 100
+    range 0 100
+
+config AUDIO_RECORDER_INPUT_SLOT
+    int "Microphone I2S slot (-1 auto, 0 left, 1 right)"
+    default -1
+    range -1 1
+
+rsource "../../../../component/driver/codec/Kconfig"
+rsource "../../../../component/driver/lcd/Kconfig"
+rsource "../../../../component/driver/cdc_acm/Kconfig"
+rsource "../../../../component/kernel/lierda_api/liot_log/Kconfig"
+source "Kconfig.zephyr"

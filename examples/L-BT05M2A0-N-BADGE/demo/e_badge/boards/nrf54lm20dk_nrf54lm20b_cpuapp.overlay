@@ -1,0 +1,28 @@
+/* Shared GC9B72 360x360 display, BL6178 touch and nPM1300 power wiring. */
+#include "../../lcd/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay"
+#include "../../audio_recorder/boards/audio_hardware.overlay"
+/ {
+    model = "Lierda BADGE e_badge menu";
+};
+/* Reserve the last 16 KiB for the LCD's FLPR sQSPI program. */
+&cpuapp_sram {
+    reg = <0x20000000 0x7c000>;
+    ranges = <0 0x20000000 0x7c000>;
+};
+
+/* Match the requested high-speed pixel clock. Commands remain at 8 MHz. */
+&panel0 {
+    mspi-max-frequency = <DT_FREQ_M(64)>;
+};
+
+/* Partition layout v1: preserve the first eight recorder slots in place.
+ * Music import never writes the recorder partition. No boot-time formatting. */
+&recorder_storage { reg = <0x0 0x200000>; };
+&recorder_flash {
+    partitions {
+        music_storage: partition@200000 {
+            label = "badge-music";
+            reg = <0x200000 0x200000>;
+        };
+    };
+};

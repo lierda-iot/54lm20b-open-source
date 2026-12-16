@@ -2,6 +2,8 @@
 #include "lcd_board.h"
 #include "lvgl.h"
 #include "audio_recorder_state.h"
+#include "e_badge_album_codec.h"
+#include "e_badge_panel.h"
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
@@ -17,16 +19,38 @@ static lv_disp_drv_t e_badge_display_driver;
 static union
 {
     lv_color_t menu[E_BADGE_DRAW_PIXELS];
-    uint8_t pcm[AUDIO_RECORDER_RAM_BYTES];
+    uint8_t pcm[AUDIO_RECORDER_BUFFER_BYTES];
+    uint8_t album[EB_ALBUM_WORK_BYTES];
 } e_badge_workspace __aligned(16);
 /* While the codec/Flash worker owns PCM, render into this separate buffer. */
 #define E_BADGE_AUDIO_DRAW_LINES 16U
 static lv_color_t *e_badge_audio_pixels;
 static bool e_badge_audio_active;
+static bool e_badge_album_waiting, e_badge_refresh_active, e_badge_refresh_failed;
+static uint64_t e_badge_refresh_begin;
+static uint32_t e_badge_refresh_count, e_badge_refresh_us;
+
+void e_badge_display_album_wait(bool wait)
+{
+    bool was_waiting = e_badge_album_waiting;
+    e_badge_album_waiting = wait;
+    lv_disp_t *display = lv_disp_get_default();
+    if (!display) { return; }
+    lv_timer_t *timer = _lv_disp_get_refr_timer(display);
+    if (wait) { lv_timer_pause(timer); }
+    else if (was_waiting) { lv_timer_resume(timer); lv_timer_ready(timer); }
+}
+uint32_t e_badge_display_refresh_count(void) { return e_badge_refresh_count; }
+uint32_t e_badge_display_refresh_time_us(void) { return e_badge_refresh_us; }
 
 uint8_t *e_badge_display_audio_buffer(void)
 {
-    return e_badge_workspace.pcm;
+    return (uint8_t *)&e_badge_workspace;
+}
+
+size_t e_badge_display_audio_buffer_size(void)
+{
+    return sizeof(e_badge_workspace);
 }
 
 void e_badge_display_set_audio_active(bool active)
@@ -40,13 +64,36 @@ void e_badge_display_set_audio_active(bool active)
 
 static void e_badge_display_flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels)
 {
+    /* Input-driven invalidation may resume LVGL's refresh timer. A decoded
+     * future frame must still never reach the LCD before its presentation time. */
+    if (e_badge_album_waiting) { lv_disp_flush_ready(driver); return; }
+    if (!e_badge_refresh_active)
+    {
+        e_badge_refresh_begin = k_cycle_get_64();
+        e_badge_refresh_active = true; e_badge_refresh_failed = false;
+    }
     const liot_lcd_area_t region = {area->x1, area->y1, area->x2, area->y2};
-    int ret = liot_lcd_write_area(board_lcd, &region, (const uint16_t *)pixels, 0, LV_COLOR_16_SWAP != 0);
+    size_t count = (size_t)(area->x2 - area->x1 + 1) * (area->y2 - area->y1 + 1);
+#if !LV_COLOR_16_SWAP
+    e_badge_panel_swap_bytes((uint16_t *)pixels, count);
+#endif
+    int ret = liot_lcd_write_area(board_lcd, &region, (const uint16_t *)pixels, 0, true);
+#if !LV_COLOR_16_SWAP
+    /* Restore the LVGL buffer, including failed sends, before returning it. */
+    e_badge_panel_swap_bytes((uint16_t *)pixels, count);
+#endif
 
     if (ret != 0)
     {
+        e_badge_refresh_failed = true;
         LOG_ERR("Display flush failed: (%d,%d)-(%d,%d), error %d", area->x1, area->y1, area->x2, area->y2,
                 ret);
+    }
+    if (lv_disp_flush_is_last(driver))
+    {
+        e_badge_refresh_us = (uint32_t)k_cyc_to_us_floor64(k_cycle_get_64() - e_badge_refresh_begin);
+        if (!e_badge_refresh_failed) { ++e_badge_refresh_count; }
+        e_badge_refresh_active = false;
     }
     lv_disp_flush_ready(driver);
 }
@@ -77,4 +124,5 @@ void e_badge_display_register(void)
     lv_disp_drv_register(&e_badge_display_driver);
     LOG_INF("LVGL partial buffer: %ux%u, %u bytes; image decoder cache=%u", DISP_HOR_RES, E_BADGE_DRAW_LINES,
             (unsigned)sizeof(e_badge_workspace.menu), LV_IMG_CACHE_DEF_SIZE);
+    LOG_INF("GC9B72 RGB mode: MADCTL=0x00; contiguous wire-order writes bypass staging buffer");
 }

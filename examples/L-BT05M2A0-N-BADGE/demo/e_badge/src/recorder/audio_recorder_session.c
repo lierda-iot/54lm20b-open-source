@@ -48,6 +48,9 @@ static int audio_recorder_capture_impl(const struct audio_recorder_session_io *i
     {
         return -EINVAL;
     }
+    size_t limit = io->max_pcm_bytes && io->max_pcm_bytes < AUDIO_RECORDER_PCM_BYTES ?
+        io->max_pcm_bytes : AUDIO_RECORDER_PCM_BYTES;
+    if (!limit || limit % 2U) return -EINVAL;
     *size = 0;
     if (io->cancelled(io->context))
     {
@@ -75,9 +78,9 @@ static int audio_recorder_capture_impl(const struct audio_recorder_session_io *i
         }
     }
     bool slot_reported = false;
-    while (*size < AUDIO_RECORDER_PCM_BYTES && !io->cancelled(io->context))
+    while (*size < limit && !io->cancelled(io->context))
     {
-        size_t mono_bytes = AUDIO_RECORDER_PCM_BYTES - *size;
+        size_t mono_bytes = limit - *size;
 
         if (mono_bytes > sizeof(block) / 2U)
         {
@@ -108,7 +111,6 @@ static int audio_recorder_capture_impl(const struct audio_recorder_session_io *i
         {
             memmove(mono + i * 2U, block + i * 4U + (unsigned int)input_slot * 2U, 2);
         }
-        *size += mono_bytes;
         if (io->capture_chunk != NULL)
         {
             ret = io->capture_chunk(io->context, mono, mono_bytes);
@@ -117,6 +119,7 @@ static int audio_recorder_capture_impl(const struct audio_recorder_session_io *i
                 goto close;
             }
         }
+        *size += mono_bytes; /* Count only blocks accepted by the consumer. */
         io->progress(io->context, true, (uint32_t)*size);
     }
 close:
@@ -215,6 +218,7 @@ static int audio_recorder_playback_impl(const struct audio_recorder_session_io *
     }
     int closed = io->close(io->context);
 
+    if (ret == -ECANCELED && io->cancelled(io->context)) ret = 0;
     return ret != 0 ? ret : closed;
 }
 

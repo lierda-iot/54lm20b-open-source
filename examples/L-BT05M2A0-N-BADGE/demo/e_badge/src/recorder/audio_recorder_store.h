@@ -1,98 +1,85 @@
 #ifndef AUDIO_RECORDER_STORE_H
 #define AUDIO_RECORDER_STORE_H
-
 #include "audio_recorder_state.h"
 
-#ifndef AUDIO_RECORDER_STORE_BYTES
-#define AUDIO_RECORDER_STORE_BYTES 0x200000U
-#endif
+#define AUDIO_RECORDER_STORE_BYTES AUDIO_RECORDER_PARTITION_BYTES
+#define AUDIO_RECORDER_BLOCK_BYTES 4096U
+#define AUDIO_RECORDER_BLOCK_COUNT (AUDIO_RECORDER_STORE_BYTES / AUDIO_RECORDER_BLOCK_BYTES)
+/* Only used to recognize old ACR1/ACR2 recordings. New clips use block chains. */
 #define AUDIO_RECORDER_SLOT_BYTES 0x40000U
 #define AUDIO_RECORDER_DATA_OFFSET 0x1000U
+#define AUDIO_RECORDER_BLOCK_HEADER 32U
+#define AUDIO_RECORDER_HEAD_HEADER 64U
+#define AUDIO_RECORDER_NO_BLOCK UINT16_MAX
 
-/* Offsets relative to the recording partition. Serialize all calls: append may
- * run on a dedicated writer, joined before finish/abort or history operations.
- * Synchronous callbacks return 0 or negative errno. No implicit formatting.
- */
-struct audio_recorder_store_io
-{
+struct audio_recorder_store_io {
     void *context;
-    int (*read)(void *context, uint32_t offset, void *data, size_t size);
-    int (*write)(void *context, uint32_t offset, const void *data, size_t size);
-    int (*erase)(void *context, uint32_t offset, size_t size);
-    void (*yield)(void *context);
+    int (*read)(void *, uint32_t offset, void *, size_t);
+    int (*write)(void *, uint32_t offset, const void *, size_t);
+    int (*erase)(void *, uint32_t offset, size_t);
+    void (*yield)(void *);
 };
-
-struct audio_recorder_entry
-{
+enum audio_recorder_format { AUDIO_RECORDER_FORMAT_PCM, AUDIO_RECORDER_FORMAT_OPUS };
+struct audio_recorder_entry {
     struct audio_recorder_clip clip;
-    uint32_t length;
-    uint32_t crc;
-    uint8_t slot;
+    uint32_t length, pcm_bytes, crc;
+    uint16_t slot; /* First 4 KiB block (also for legacy entries). */
+    uint8_t format;
+    bool legacy;
 };
-
-struct audio_recorder_store
-{
+/* All calls are serialized. The capture worker joins the Flash consumer before
+ * touching the index. Scan scratch lives here, not on a small thread stack.
+ * Directory capacity is the physical maximum: one clip needs >= one block.
+ */
+struct audio_recorder_store {
     struct audio_recorder_store_io io;
-    struct audio_recorder_entry entries[AUDIO_RECORDER_MAX_CLIPS];
-    uint8_t slot_kind[AUDIO_RECORDER_MAX_CLIPS];
-    uint8_t count;
-    uint32_t max_id;
-    uint32_t pending_id;
-    uint32_t pending_length;
-    uint32_t pending_crc;
-    int pending_slot;
-    int prepared_slot;
-    int preparing_slot;
-    uint32_t prepare_offset;
-    int stream_slot;
-    int stream_error;
-    uint32_t stream_id;
-    uint32_t stream_length;
-    uint32_t stream_crc;
-    uint32_t stream_erased_until;
+    struct audio_recorder_entry entries[AUDIO_RECORDER_INDEX_CAPACITY];
+    struct audio_recorder_entry scan_entries[AUDIO_RECORDER_INDEX_CAPACITY];
+    uint8_t block_kind[AUDIO_RECORDER_BLOCK_COUNT], scan_kind[AUDIO_RECORDER_BLOCK_COUNT];
+    uint32_t scan_ids[AUDIO_RECORDER_BLOCK_COUNT];
+    uint16_t scan_seq[AUDIO_RECORDER_BLOCK_COUNT], scan_next[AUDIO_RECORDER_BLOCK_COUNT];
+    uint16_t stream_blocks[AUDIO_RECORDER_BLOCK_COUNT];
+    uint16_t count, stream_block_count;
+    uint32_t max_id, legacy_music_bytes;
+    int pending_slot, prepared_slot, stream_slot, stream_error, pending_next;
+    uint32_t stream_id, stream_length, stream_crc, stream_pcm_bytes, stream_cursor;
+    enum audio_recorder_format stream_format;
 };
-
 struct audio_recorder_reader {
     struct audio_recorder_store *store;
     struct audio_recorder_entry entry;
+    uint16_t block, ordinal; /* Sequential-read cursor; rewinds safely. */
 };
-/* Serialized with writes/deletes; no full-clip allocation. Caller verifies the
- * CRC across all blocks before starting playback. */
-int audio_recorder_reader_open(struct audio_recorder_store *, uint32_t id,
-                               struct audio_recorder_reader *);
-int audio_recorder_reader_read(struct audio_recorder_reader *, uint32_t offset,
-                               void *data, size_t size);
-/* Retry the same verified-prefix transaction without erasing/recreating it. */
+struct audio_recorder_store_stats {
+    uint32_t payload_bytes, pcm_bytes, free_bytes, legacy_music_bytes;
+    uint16_t free_blocks, live_blocks, unknown_blocks, active_blocks, reclaimable_blocks;
+    uint16_t pcm_clips, opus_clips;
+};
+uint32_t audio_recorder_crc32(uint32_t, const void *, size_t);
+int audio_recorder_store_init(struct audio_recorder_store *, const struct audio_recorder_store_io *);
+uint32_t audio_recorder_store_free_bytes(const struct audio_recorder_store *);
+/* Capacity of a fresh clip's encoded stream, including its descriptor/packets. */
+uint32_t audio_recorder_store_payload_capacity(const struct audio_recorder_store *);
+bool audio_recorder_store_nearly_full(uint32_t free_bytes);
+void audio_recorder_store_stats(const struct audio_recorder_store *, struct audio_recorder_store_stats *);
+/* Explicit user consent is required. Erases only UNKNOWN blocks; active,
+ * indexed and protected committed blocks are never touched. No auto-format. */
+int audio_recorder_store_reclaim_unknown(struct audio_recorder_store *);
+int audio_recorder_store_prepare_next(struct audio_recorder_store *);
+int audio_recorder_store_begin(struct audio_recorder_store *);
+int audio_recorder_store_begin_stream(struct audio_recorder_store *);
+int audio_recorder_store_begin_opus(struct audio_recorder_store *);
+/* Partial appends retain a verified prefix. Retry the same entire call: the
+ * adapter tracks stream_length and supplies only the not-yet-verified suffix. */
+int audio_recorder_store_append(struct audio_recorder_store *, const void *, size_t);
 int audio_recorder_store_resume(struct audio_recorder_store *);
+int audio_recorder_store_finish(struct audio_recorder_store *, uint32_t *id);
+int audio_recorder_store_finish_opus(struct audio_recorder_store *, uint32_t pcm_bytes, uint32_t *id);
+void audio_recorder_store_abort(struct audio_recorder_store *);
+int audio_recorder_store_save(struct audio_recorder_store *, const void *, size_t, uint32_t *id);
+int audio_recorder_store_delete(struct audio_recorder_store *, uint32_t id);
+int audio_recorder_reader_open(struct audio_recorder_store *, uint32_t id, struct audio_recorder_reader *);
+int audio_recorder_reader_read(struct audio_recorder_reader *, uint32_t offset, void *, size_t);
+int audio_recorder_store_load(struct audio_recorder_store *, uint32_t id, void *, size_t capacity, size_t *size);
 bool audio_recorder_store_is_committed_header(const void *, size_t);
-uint32_t audio_recorder_crc32(uint32_t previous, const void *data, size_t size);
-int audio_recorder_store_init(struct audio_recorder_store *store,
-                              const struct audio_recorder_store_io *io);
-uint8_t audio_recorder_store_free(const struct audio_recorder_store *store);
-/* One bounded idle operation: verify 512 bytes or erase one 4 KiB sector.
- * 0 = prepared, -EAGAIN = more work, -ENOSPC = no free slot. No valid or
- * unknown clip is erased. RAM-only preparation state survives other store calls.
- */
-int audio_recorder_store_prepare_next(struct audio_recorder_store *store);
-/* begin consumes a prepared slot, or completes preparation on the Flash worker.
- * append writes and verifies sequential
- * PCM; finish writes only the final header/commit. Until then no clip is visible.
- * abort retains a reclaimable reservation; it does not commit partial audio.
- */
-int audio_recorder_store_begin(struct audio_recorder_store *store);
-/* Reclaimed slots erase just their header now, then one payload sector on
- * demand. Fully prepared slots still skip all erases. Unknown data is preserved. */
-int audio_recorder_store_begin_stream(struct audio_recorder_store *store);
-int audio_recorder_store_append(struct audio_recorder_store *store, const void *pcm, size_t size);
-int audio_recorder_store_finish(struct audio_recorder_store *store, uint32_t *id);
-void audio_recorder_store_abort(struct audio_recorder_store *store);
-int audio_recorder_store_save(struct audio_recorder_store *store, const void *pcm,
-                              size_t size, uint32_t *id);
-/* Read and verify complete PCM before playback; caller owns the buffer. */
-int audio_recorder_store_load(struct audio_recorder_store *store, uint32_t id,
-                              void *pcm, size_t capacity, size_t *size);
-/* Persistently invalidate one clip; reclaim during idle preparation or the next
- * save. No erase of other clips or unknown data. */
-int audio_recorder_store_delete(struct audio_recorder_store *store, uint32_t id);
-
 #endif

@@ -39,4 +39,35 @@ static inline void audio_recorder_ring_consume(struct audio_recorder_ring *r, si
 {
     r->consumed += size;
 }
+
+/* Producer may briefly wait for a verified consumer release. Never hold the
+ * ring lock across the wait, and use one absolute deadline for all wakeups. */
+struct audio_recorder_ring_wait_io {
+    void *context;
+    void (*lock)(void *);
+    void (*unlock)(void *);
+    uint64_t (*now_ms)(void *);
+    int (*error)(void *);
+    int (*wait_space)(void *, uint32_t remaining_ms);
+};
+static inline int audio_recorder_ring_push_wait(struct audio_recorder_ring *r, const void *data,
+                                                size_t size, const struct audio_recorder_ring_wait_io *io,
+                                                uint32_t timeout_ms)
+{
+    if (!r || !data || !size || size > r->capacity || !io || !io->lock || !io->unlock ||
+        !io->now_ms || !io->error || !io->wait_space) return -EINVAL;
+    uint64_t deadline = io->now_ms(io->context) + timeout_ms;
+    for (;;) {
+        int ret = io->error(io->context);
+        if (ret) return ret;
+        io->lock(io->context);
+        ret = audio_recorder_ring_push(r, data, size);
+        io->unlock(io->context);
+        if (ret != -ENOBUFS) return ret;
+        uint64_t now = io->now_ms(io->context);
+        if (now >= deadline) return -ENOBUFS;
+        ret = io->wait_space(io->context, (uint32_t)(deadline - now));
+        if (ret && ret != -EAGAIN && ret != -ETIMEDOUT) return ret;
+    }
+}
 #endif

@@ -22,16 +22,11 @@ config MUSIC_PLAYER_VOLUME
     default 100
     range 0 100
 
+rsource "../../../../component/thirdparty/mp3/Kconfig"
+
 config MUSIC_PLAYER_STORAGE_BYTES
     int
     default 2097152
-
-config AUDIO_RECORDER_SLOT_COUNT
-    int
-    default 8
-    range 1 16
-
-rsource "../../../../component/thirdparty/mp3/Kconfig"
 
 config AUDIO_RECORDER_MIC_GAIN_DB
     int "ES8375 microphone digital gain (dB)"
@@ -47,6 +42,11 @@ config AUDIO_RECORDER_INPUT_SLOT
     int "Microphone I2S slot (-1 auto, 0 left, 1 right)"
     default -1
     range -1 1
+
+config AUDIO_RECORDER_OPUS_COMPLEXITY
+    int "Opus recording complexity (lower uses less CPU)"
+    default 1
+    range 0 10
 
 rsource "../../../../component/driver/codec/Kconfig"
 rsource "../../../../component/driver/lcd/Kconfig"

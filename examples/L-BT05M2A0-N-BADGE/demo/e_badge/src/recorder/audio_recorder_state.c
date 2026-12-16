@@ -19,16 +19,16 @@ uint32_t audio_recorder_state_seconds(const struct audio_recorder_state *state)
 
 bool audio_recorder_state_can_start(const struct audio_recorder_state *state)
 {
-    return state->ready && state->free_slots > 0U &&
+    return state->ready && state->free_bytes > 0U && !state->storage_full &&
            (state->phase == AUDIO_RECORDER_IDLE || state->phase == AUDIO_RECORDER_ERROR ||
-            state->phase == AUDIO_RECORDER_DELETE_ERROR);
+            state->phase == AUDIO_RECORDER_DELETE_ERROR || state->phase == AUDIO_RECORDER_CLEAN_ERROR);
 }
 
 bool audio_recorder_state_can_browse(const struct audio_recorder_state *state)
 {
     return state->ready && (state->phase == AUDIO_RECORDER_IDLE ||
                             state->phase == AUDIO_RECORDER_ERROR ||
-                            state->phase == AUDIO_RECORDER_DELETE_ERROR ||
+                            state->phase == AUDIO_RECORDER_DELETE_ERROR || state->phase == AUDIO_RECORDER_CLEAN_ERROR ||
                             state->phase == AUDIO_RECORDER_LOADING ||
                             state->phase == AUDIO_RECORDER_PLAYING ||
                             state->phase == AUDIO_RECORDER_PAUSED ||

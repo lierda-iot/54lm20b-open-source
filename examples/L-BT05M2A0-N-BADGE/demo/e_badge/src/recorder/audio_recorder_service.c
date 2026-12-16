@@ -1,6 +1,7 @@
 #include "audio_recorder_service.h"
 #include "audio_recorder_session.h"
 #include "audio_recorder_ring.h"
+#include "audio_recorder_opus.h"
 #include "audio_recorder_store.h"
 #include "liot_codec.h"
 #include "liot_codecDev.h"
@@ -23,7 +24,7 @@ LIOT_ADD_CODEC(liot_codecDev_ES8375);
 BUILD_ASSERT(CONFIG_OPENSDK_CODEC_ES8375, "Recorder requires the fitted ES8375");
 BUILD_ASSERT(!IS_ENABLED(CONFIG_OPENSDK_CODEC_ES8311), "ES8311 is not fitted to this BADGE");
 BUILD_ASSERT(DT_NODE_HAS_COMPAT(DT_ALIAS(audio_codec), everest_es8375), "Codec selection mismatch");
-BUILD_ASSERT(AUDIO_RECORDER_PCM_BYTES == 240000U, "Recording duration changed");
+BUILD_ASSERT(AUDIO_RECORDER_PCM_BYTES == 960000U, "Recording duration changed");
 BUILD_ASSERT(AUDIO_RECORDER_BUFFER_BYTES == 24000U, "Expected 1.5 second ring");
 
 #ifndef AUDIO_RECORDER_EXTERNAL_BUFFER
@@ -31,11 +32,30 @@ static uint8_t audio_recorder_ram[AUDIO_RECORDER_BUFFER_BYTES] __aligned(4);
 #else
 static uint8_t *audio_recorder_ram;
 #endif
+static size_t audio_recorder_workspace_size;
+static struct audio_recorder_opus audio_recorder_opus;
 static struct audio_recorder_ring audio_recorder_fifo;
 K_MUTEX_DEFINE(audio_recorder_fifo_lock);
 static struct audio_recorder_pcm_accumulator audio_recorder_pcm;
 static struct audio_recorder_reader audio_recorder_reader;
 static uint32_t audio_recorder_queue_peak;
+static uint32_t audio_recorder_push_wait_max;
+static bool audio_recorder_profile_active;
+static struct {
+    uint64_t io_us_total;
+    uint32_t read_us_max, write_us_max, erase_us_max, reported_frames;
+} audio_recorder_profile;
+
+static uint64_t audio_recorder_clock_us(void)
+{
+    return k_cyc_to_us_floor64(k_cycle_get_64());
+}
+static void audio_recorder_profile_io(uint64_t begin, uint32_t *maximum)
+{
+    uint64_t elapsed = audio_recorder_clock_us() - begin;
+    audio_recorder_profile.io_us_total += elapsed;
+    if (elapsed > *maximum) *maximum = (uint32_t)elapsed;
+}
 static atomic_t audio_recorder_paused;
 static const struct device *const audio_recorder_mic_supply = DEVICE_DT_GET(DT_ALIAS(mic_power));
 static size_t audio_recorder_cached_bytes;
@@ -66,9 +86,10 @@ static atomic_t audio_recorder_stream_closed;
 K_SEM_DEFINE(audio_recorder_stream_start, 0, 1);
 K_SEM_DEFINE(audio_recorder_stream_wake, 0, 1);
 K_SEM_DEFINE(audio_recorder_stream_done, 0, 1);
+K_SEM_DEFINE(audio_recorder_stream_space, 0, 1);
 
 enum audio_recorder_operation { AUDIO_RECORDER_COMMAND_RECORD, AUDIO_RECORDER_COMMAND_SAVE,
-                                AUDIO_RECORDER_COMMAND_PLAY, AUDIO_RECORDER_COMMAND_DELETE };
+                                AUDIO_RECORDER_COMMAND_PLAY, AUDIO_RECORDER_COMMAND_DELETE, AUDIO_RECORDER_COMMAND_CLEAN };
 struct audio_recorder_command
 {
     enum audio_recorder_operation operation;
@@ -97,9 +118,21 @@ static void audio_recorder_publish_phase(enum audio_recorder_phase phase, int er
 
 static void audio_recorder_publish_history(void)
 {
+    struct audio_recorder_store_stats usage;
+    audio_recorder_store_stats(&audio_recorder_storage, &usage);
+    LOG_INF("[SPACE] clips=%u payload=%u PCM=%u free=%u blocks: free=%u live=%u unknown=%u active=%u reclaim=%u formats: PCM=%u Opus=%u",
+        audio_recorder_storage.count, usage.payload_bytes, usage.pcm_bytes, usage.free_bytes,
+        usage.free_blocks, usage.live_blocks, usage.unknown_blocks, usage.active_blocks, usage.reclaimable_blocks,
+        usage.pcm_clips, usage.opus_clips);
+    if (usage.legacy_music_bytes) LOG_WRN("[SPACE] old MUS1 music header at recording+0: MP3=%u bytes; retained until explicit cleanup",
+        usage.legacy_music_bytes);
     k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
     audio_recorder_snapshot.count = audio_recorder_storage.count;
-    audio_recorder_snapshot.free_slots = audio_recorder_store_free(&audio_recorder_storage);
+    audio_recorder_snapshot.stored_bytes = usage.payload_bytes;
+    audio_recorder_snapshot.protected_bytes = (uint32_t)usage.unknown_blocks * AUDIO_RECORDER_BLOCK_BYTES;
+    audio_recorder_snapshot.free_bytes = audio_recorder_store_free_bytes(&audio_recorder_storage);
+    audio_recorder_snapshot.storage_low = audio_recorder_store_nearly_full(audio_recorder_snapshot.free_bytes);
+    audio_recorder_snapshot.storage_full = audio_recorder_snapshot.free_bytes == 0;
     memset(audio_recorder_snapshot.clips, 0, sizeof(audio_recorder_snapshot.clips));
     for (unsigned int i = 0; i < audio_recorder_storage.count; ++i)
     {
@@ -111,23 +144,61 @@ static void audio_recorder_publish_history(void)
 
 static int audio_recorder_flash_read(void *context, uint32_t offset, void *data, size_t size)
 {
-    return flash_area_read(context, offset, data, size);
+    uint64_t begin = audio_recorder_profile_active ? audio_recorder_clock_us() : 0;
+    int ret = flash_area_read(context, offset, data, size);
+    if (audio_recorder_profile_active) audio_recorder_profile_io(begin, &audio_recorder_profile.read_us_max);
+    return ret;
 }
 
 static int audio_recorder_flash_write(void *context, uint32_t offset, const void *data, size_t size)
 {
-    return flash_area_write(context, offset, data, size);
+    uint64_t begin = audio_recorder_profile_active ? audio_recorder_clock_us() : 0;
+    int ret = flash_area_write(context, offset, data, size);
+    if (audio_recorder_profile_active) audio_recorder_profile_io(begin, &audio_recorder_profile.write_us_max);
+    return ret;
 }
 
 static int audio_recorder_flash_erase(void *context, uint32_t offset, size_t size)
 {
-    return flash_area_erase(context, offset, size);
+    uint64_t begin = audio_recorder_profile_active ? audio_recorder_clock_us() : 0;
+    int ret = flash_area_erase(context, offset, size);
+    if (audio_recorder_profile_active) audio_recorder_profile_io(begin, &audio_recorder_profile.erase_us_max);
+    return ret;
 }
 
 static void audio_recorder_worker_yield(void *context)
 {
     (void)context;
     k_yield();
+}
+
+static void audio_recorder_publish_space(uint32_t queued_pcm)
+{
+    uint32_t free = audio_recorder_store_free_bytes(&audio_recorder_storage);
+    uint32_t reserved = ((queued_pcm + AUDIO_RECORDER_OPUS_FRAME_BYTES - 1U) /
+        AUDIO_RECORDER_OPUS_FRAME_BYTES + 1U) * AUDIO_RECORDER_OPUS_PACKET_BYTES;
+    free = free > reserved ? free - reserved : 0;
+    bool low = audio_recorder_store_nearly_full(free);
+    k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
+    bool notify = low && !audio_recorder_snapshot.storage_low;
+    audio_recorder_snapshot.free_bytes = free;
+    audio_recorder_snapshot.storage_low = low;
+    k_mutex_unlock(&audio_recorder_state_mutex);
+    if (notify) LOG_WRN("[SAVE] recording space <=2%%: remaining=%u bytes", free);
+}
+
+/* Consumer only, or after it has joined. These wall times include preemption. */
+static void audio_recorder_profile_log(bool force)
+{
+    uint32_t frames = audio_recorder_opus.encode_calls;
+    if (!frames || (!force && frames < audio_recorder_profile.reported_frames + 100U)) return;
+    audio_recorder_profile.reported_frames = frames;
+    LOG_INF("[PIPE] frames=%u enc_avg_us=%u enc_max_us=%u IO_avg_us=%u read_max_us=%u write_max_us=%u erase_max_us=%u backlog=%u/%u",
+        frames, (unsigned)(audio_recorder_opus.encode_us_total / frames), audio_recorder_opus.encode_us_max,
+        (unsigned)(audio_recorder_profile.io_us_total / frames), audio_recorder_profile.read_us_max,
+        audio_recorder_profile.write_us_max, audio_recorder_profile.erase_us_max,
+        (unsigned)((uint32_t)atomic_get(&audio_recorder_stream_available) -
+            (uint32_t)atomic_get(&audio_recorder_stream_written)), AUDIO_RECORDER_BUFFER_BYTES);
 }
 
 static void audio_recorder_flash_worker(void *a, void *b, void *c)
@@ -142,12 +213,13 @@ static void audio_recorder_flash_worker(void *a, void *b, void *c)
         int64_t prepare_begin = k_uptime_get();
         int prepared = audio_recorder_storage.stream_slot >= 0 ?
             audio_recorder_store_resume(&audio_recorder_storage) :
-            audio_recorder_store_begin_stream(&audio_recorder_storage);
+            audio_recorder_store_begin_opus(&audio_recorder_storage);
 
         if (prepared != 0)
         {
             LOG_ERR("[SAVE] background prepare failed: ret=%d", prepared);
             atomic_set(&audio_recorder_stream_error, prepared);
+            k_sem_give(&audio_recorder_stream_space);
             k_sem_give(&audio_recorder_stream_done);
             continue;
         }
@@ -156,17 +228,26 @@ static void audio_recorder_flash_worker(void *a, void *b, void *c)
         for (;;)
         {
             uint32_t available = (uint32_t)atomic_get(&audio_recorder_stream_available);
-            if (offset < available)
+            bool closed = atomic_get(&audio_recorder_stream_closed) != 0;
+            /* Acquire the final published count after observing close. */
+            if (closed) available = (uint32_t)atomic_get(&audio_recorder_stream_available);
+            if (available - offset >= AUDIO_RECORDER_OPUS_FRAME_BYTES || (closed && offset < available))
             {
-                const uint8_t *data;
+                uint8_t frame[AUDIO_RECORDER_OPUS_FRAME_BYTES];
+                size_t count = MIN(sizeof(frame), available - offset);
                 k_mutex_lock(&audio_recorder_fifo_lock, K_FOREVER);
-                size_t count = audio_recorder_ring_peek(&audio_recorder_fifo, &data);
+                size_t start = audio_recorder_fifo.consumed % audio_recorder_fifo.capacity;
+                size_t first = MIN(count, audio_recorder_fifo.capacity - start);
+                memcpy(frame, audio_recorder_fifo.data + start, first);
+                memcpy(frame + first, audio_recorder_fifo.data, count - first);
                 k_mutex_unlock(&audio_recorder_fifo_lock);
-                int ret = audio_recorder_store_append(&audio_recorder_storage, data, count);
+                int ret = audio_recorder_opus_append(&audio_recorder_opus, &audio_recorder_storage, frame, count);
                 if (ret != 0)
                 {
-                    LOG_ERR("[SAVE] streaming write failed: offset=%u ret=%d", offset, ret);
+                    LOG_ERR("[SAVE] Opus write failed: PCM_offset=%u ret=%d pending_packet=%u", offset, ret,
+                            audio_recorder_opus.pending_bytes);
                     atomic_set(&audio_recorder_stream_error, ret);
+                    k_sem_give(&audio_recorder_stream_space);
                     break;
                 }
                 k_mutex_lock(&audio_recorder_fifo_lock, K_FOREVER);
@@ -174,13 +255,17 @@ static void audio_recorder_flash_worker(void *a, void *b, void *c)
                 k_mutex_unlock(&audio_recorder_fifo_lock);
                 offset += (uint32_t)count;
                 atomic_set(&audio_recorder_stream_written, (atomic_val_t)offset);
+                k_sem_give(&audio_recorder_stream_space);
+                audio_recorder_publish_space((uint32_t)atomic_get(&audio_recorder_stream_available) - offset);
+                audio_recorder_profile_log(false);
                 continue;
             }
-            /* Re-read after observing closed: the last block may have been
-             * published between the first available read and this flag. */
-            if (atomic_get(&audio_recorder_stream_closed) != 0 &&
-                offset == (uint32_t)atomic_get(&audio_recorder_stream_available))
+            if (closed && offset == available)
             {
+                if (available) {
+                    int ret = audio_recorder_opus_finish(&audio_recorder_opus, &audio_recorder_storage);
+                    if (ret) atomic_set(&audio_recorder_stream_error, ret);
+                }
                 break;
             }
             k_sem_take(&audio_recorder_stream_wake, K_FOREVER);
@@ -188,8 +273,10 @@ static void audio_recorder_flash_worker(void *a, void *b, void *c)
         k_sem_give(&audio_recorder_stream_done);
     }
 }
-K_THREAD_DEFINE(audio_recorder_flash_thread, 2048, audio_recorder_flash_worker,
-                NULL, NULL, NULL, 8, 0, 0);
+/* silk_encode_frame_FIX has ~9.5 KiB of ordinary locals even with the
+ * pseudo-stack. Keep its call chain off the capture thread's 8 KiB stack. */
+K_THREAD_DEFINE(audio_recorder_flash_thread, 16384, audio_recorder_flash_worker,
+                NULL, NULL, NULL, 5, 0, 0);
 
 static void audio_recorder_stream_begin(void)
 {
@@ -197,6 +284,10 @@ static void audio_recorder_stream_begin(void)
         .data = audio_recorder_ram, .capacity = AUDIO_RECORDER_BUFFER_BYTES};
     audio_recorder_pcm_reset(&audio_recorder_pcm);
     audio_recorder_queue_peak = 0;
+    audio_recorder_push_wait_max = 0;
+    memset(&audio_recorder_profile, 0, sizeof(audio_recorder_profile));
+    audio_recorder_profile_active = true;
+    k_sem_reset(&audio_recorder_stream_space);
     k_sem_reset(&audio_recorder_stream_wake);
     atomic_set(&audio_recorder_stream_available, 0);
     atomic_set(&audio_recorder_stream_written, 0);
@@ -210,24 +301,46 @@ static int audio_recorder_stream_end(void)
     atomic_set(&audio_recorder_stream_closed, 1);
     k_sem_give(&audio_recorder_stream_wake);
     k_sem_take(&audio_recorder_stream_done, K_FOREVER);
+    audio_recorder_profile_active = false;
+    audio_recorder_profile_log(true);
     return (int)atomic_get(&audio_recorder_stream_error);
 }
+
+static void audio_recorder_fifo_lock_take(void *context)
+{ ARG_UNUSED(context); k_mutex_lock(&audio_recorder_fifo_lock, K_FOREVER); }
+static void audio_recorder_fifo_lock_release(void *context)
+{ ARG_UNUSED(context); k_mutex_unlock(&audio_recorder_fifo_lock); }
+static uint64_t audio_recorder_fifo_time(void *context)
+{ ARG_UNUSED(context); return (uint64_t)k_uptime_get(); }
+static int audio_recorder_fifo_error(void *context)
+{ ARG_UNUSED(context); return (int)atomic_get(&audio_recorder_stream_error); }
+static int audio_recorder_fifo_wait(void *context, uint32_t remaining_ms)
+{ ARG_UNUSED(context); return k_sem_take(&audio_recorder_stream_space, K_MSEC(remaining_ms)); }
+static const struct audio_recorder_ring_wait_io audio_recorder_fifo_wait_io = {
+    .lock = audio_recorder_fifo_lock_take, .unlock = audio_recorder_fifo_lock_release,
+    .now_ms = audio_recorder_fifo_time, .error = audio_recorder_fifo_error, .wait_space = audio_recorder_fifo_wait,
+};
 
 static int audio_recorder_capture_chunk(void *context, const uint8_t *pcm, size_t size)
 {
     ARG_UNUSED(context);
-    int ret = (int)atomic_get(&audio_recorder_stream_error);
-    if (ret != 0) return ret;
+    uint64_t begin = audio_recorder_clock_us();
+    /* Two I2S periods, below the 8-block RX transport queue (256 ms). */
+    int ret = audio_recorder_ring_push_wait(&audio_recorder_fifo, pcm, size,
+        &audio_recorder_fifo_wait_io, 64U);
+    uint32_t elapsed = (uint32_t)(audio_recorder_clock_us() - begin);
+    if (elapsed > audio_recorder_push_wait_max) audio_recorder_push_wait_max = elapsed;
     k_mutex_lock(&audio_recorder_fifo_lock, K_FOREVER);
-    ret = audio_recorder_ring_push(&audio_recorder_fifo, pcm, size);
     uint32_t available = audio_recorder_fifo.produced;
     uint32_t backlog = available - audio_recorder_fifo.consumed;
     if (backlog > audio_recorder_queue_peak) audio_recorder_queue_peak = backlog;
     k_mutex_unlock(&audio_recorder_fifo_lock);
     if (ret) {
-        LOG_ERR("[REC] ring full: backlog=%u capacity=%u; stopping without overwriting PCM",
-            available - (uint32_t)atomic_get(&audio_recorder_stream_written),
-            AUDIO_RECORDER_BUFFER_BYTES);
+        if (ret == -ENOBUFS)
+            LOG_WRN("[REC] ring full after bounded wait: backlog=%u capacity=%u; saving accepted prefix",
+                available - (uint32_t)atomic_get(&audio_recorder_stream_written), AUDIO_RECORDER_BUFFER_BYTES);
+        else
+            LOG_ERR("[REC] enqueue stopped by writer: ret=%d backlog=%u", ret, backlog);
         return ret;
     }
     audio_recorder_pcm_update(&audio_recorder_pcm, pcm, size);
@@ -352,8 +465,8 @@ static int audio_recorder_storage_init(enum audio_recorder_storage_stage *stage,
     ret = audio_recorder_store_init(&audio_recorder_storage, &io);
     if (ret == 0)
     {
-        LOG_INF("Flash history: %u clips, %u slots available, no automatic formatting",
-                audio_recorder_storage.count, audio_recorder_store_free(&audio_recorder_storage));
+        LOG_INF("Flash history: %u clips, %u bytes available, no automatic formatting",
+                audio_recorder_storage.count, audio_recorder_store_free_bytes(&audio_recorder_storage));
     }
     return ret;
 }
@@ -642,6 +755,11 @@ static void audio_recorder_capture_slot(void *context, unsigned int slot)
 static int audio_recorder_playback_read(void *context, uint32_t offset, void *data, size_t size)
 {
     ARG_UNUSED(context);
+    if (audio_recorder_reader.entry.format == AUDIO_RECORDER_FORMAT_OPUS) {
+        int ret = audio_recorder_opus_read(&audio_recorder_opus, &audio_recorder_reader, offset, data, size);
+        if (!ret) audio_recorder_pcm_update(&audio_recorder_pcm, data, size);
+        return ret;
+    }
     return audio_recorder_reader_read(&audio_recorder_reader, offset, data, size);
 }
 static int audio_recorder_prepare_playback(uint32_t id, size_t *size)
@@ -658,11 +776,21 @@ static int audio_recorder_prepare_playback(uint32_t id, size_t *size)
         ret = audio_recorder_reader_read(&audio_recorder_reader, offset, block, count);
         if (ret) return ret;
         crc = audio_recorder_crc32(crc, block, count);
-        audio_recorder_pcm_update(&audio_recorder_pcm, block, count);
+        if (audio_recorder_reader.entry.format == AUDIO_RECORDER_FORMAT_PCM)
+            audio_recorder_pcm_update(&audio_recorder_pcm, block, count);
         offset += count;
         k_yield();
     }
-    return crc == audio_recorder_reader.entry.crc ? 0 : -EBADMSG;
+    if (crc != audio_recorder_reader.entry.crc) return -EBADMSG;
+    *size = audio_recorder_reader.entry.pcm_bytes;
+    if (audio_recorder_reader.entry.format == AUDIO_RECORDER_FORMAT_OPUS) {
+        ret = audio_recorder_opus_validate(&audio_recorder_reader, audio_recorder_cancelled, NULL);
+        if (!ret) ret = audio_recorder_opus_start(&audio_recorder_opus,
+            audio_recorder_ram + AUDIO_RECORDER_BUFFER_BYTES,
+            audio_recorder_workspace_size - AUDIO_RECORDER_BUFFER_BYTES, false);
+        if (!ret) ret = audio_recorder_opus_open(&audio_recorder_opus, &audio_recorder_reader);
+    }
+    return ret;
 }
 
 static const struct audio_recorder_session_io audio_recorder_audio_io = {
@@ -686,9 +814,9 @@ static void audio_recorder_saved(uint32_t id, int64_t begin)
 
         if (entry->clip.id == id)
         {
-            LOG_INF("[SAVE] committed: id=%u slot=%u bytes=%u CRC32=0x%08x readback=OK finish_ms=%u free_slots=%u",
+            LOG_INF("[SAVE] committed Opus: id=%u slot=%u bytes=%u CRC32=0x%08x readback=OK finish_ms=%u free_bytes=%u",
                 id, entry->slot, entry->length, entry->crc, (unsigned int)(k_uptime_get() - begin),
-                audio_recorder_store_free(&audio_recorder_storage));
+                audio_recorder_store_free_bytes(&audio_recorder_storage));
             break;
         }
     }
@@ -698,6 +826,7 @@ static void audio_recorder_saved(uint32_t id, int64_t begin)
     k_mutex_unlock(&audio_recorder_state_mutex);
     audio_recorder_publish_history();
     audio_recorder_publish_phase(AUDIO_RECORDER_IDLE, 0);
+    if (!audio_recorder_store_free_bytes(&audio_recorder_storage)) LOG_WRN("[SAVE] recording storage full; delete clips to continue");
 }
 
 static void audio_recorder_save_cache(void)
@@ -715,9 +844,10 @@ static void audio_recorder_save_cache(void)
     uint32_t id;
     /* Verified prefix stays in Flash; retry only the retained ring tail. */
     atomic_set(&audio_recorder_stream_error, 0);
+    audio_recorder_profile_active = true;
     k_sem_give(&audio_recorder_stream_start);
     int ret = audio_recorder_stream_end();
-    if (!ret) ret = audio_recorder_store_finish(&audio_recorder_storage, &id);
+    if (!ret) ret = audio_recorder_store_finish_opus(&audio_recorder_storage, audio_recorder_cached_bytes, &id);
     if (ret == 0)
     {
         audio_recorder_saved(id, begin);
@@ -740,14 +870,42 @@ static void audio_recorder_record_stream(uint32_t generation)
     LOG_INF("[REC] begin: session=%u; capture starts without waiting for Flash preparation", generation);
     /* The ring holds only unverified PCM. Verified blocks are reusable; no
      * full-recording allocation or clearing is needed. */
+    int ret = audio_recorder_opus_start(&audio_recorder_opus,
+        audio_recorder_ram + AUDIO_RECORDER_BUFFER_BYTES,
+        audio_recorder_workspace_size - AUDIO_RECORDER_BUFFER_BYTES, true);
+    if (ret) {
+        LOG_ERR("[REC] Opus workspace/init failed: %d", ret);
+        audio_recorder_publish_phase(AUDIO_RECORDER_ERROR, ret);
+        return;
+    }
+    audio_recorder_opus.clock_us = audio_recorder_clock_us;
+    LOG_INF("[REC] Opus: 8000Hz mono 20ms CBR=16000 complexity=%u workspace=%u delay=%u samples priorities: capture=4 writer=5 UI=9",
+        AUDIO_RECORDER_OPUS_COMPLEXITY, (unsigned)audio_recorder_opus_workspace_bytes(), audio_recorder_opus.lookahead);
+    uint32_t limit = audio_recorder_opus_capture_budget(
+        audio_recorder_store_payload_capacity(&audio_recorder_storage), audio_recorder_opus.lookahead);
+    if (!limit) {
+        audio_recorder_publish_history();
+        audio_recorder_publish_phase(AUDIO_RECORDER_IDLE, 0);
+        return;
+    }
+    struct audio_recorder_session_io capture_io = audio_recorder_audio_io;
+    capture_io.max_pcm_bytes = limit;
+    LOG_INF("[REC] admitted PCM=%u bytes (%u ms), capacity limited=%u", limit,
+        limit * 1000U / AUDIO_RECORDER_BYTES_PER_SECOND, limit < AUDIO_RECORDER_PCM_BYTES);
     audio_recorder_stream_begin();
-    int ret = audio_recorder_capture_stream(&audio_recorder_audio_io,
+    ret = audio_recorder_capture_stream(&capture_io,
                                  CONFIG_AUDIO_RECORDER_INPUT_SLOT, &audio_recorder_cached_bytes);
     /* The callback can reject the final block on a storage error. Only the
      * published prefix is owned and recoverable. */
     audio_recorder_cached_bytes = (uint32_t)atomic_get(&audio_recorder_stream_available);
     audio_recorder_publish_phase(AUDIO_RECORDER_STOPPING, 0);
-    if (ret == 0 && audio_recorder_cached_bytes != 0U)
+    k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
+    audio_recorder_snapshot.capture_warning = ret != 0 && audio_recorder_cached_bytes ? ret : 0;
+    k_mutex_unlock(&audio_recorder_state_mutex);
+    if (ret && audio_recorder_cached_bytes) LOG_WRN("[REC] capture interrupted stage=%s ret=%d; drain/save accepted PCM=%u, enqueue_max_us=%u",
+        audio_recorder_capture_fault ? "RX/close" : "ring/writer", ret,
+        (unsigned)audio_recorder_cached_bytes, audio_recorder_push_wait_max);
+    if (audio_recorder_cached_bytes != 0U)
     {
         audio_recorder_publish_pcm(AUDIO_RECORDER_AUDIO_CAPTURE, 0, audio_recorder_cached_bytes);
     }
@@ -757,11 +915,15 @@ static void audio_recorder_record_stream(uint32_t generation)
     int storage_error = audio_recorder_stream_end();
     uint32_t written = (uint32_t)atomic_get(&audio_recorder_stream_written);
 
-    if (ret != 0 && (storage_error == 0 || audio_recorder_capture_fault))
+    /* A capture error does not invalidate the already accepted PCM prefix.
+     * Only an unhealthy encoder cannot finish this stream safely. */
+    if (audio_recorder_opus.failed)
     {
+        if (!ret) ret = storage_error ? storage_error : -EIO;
         audio_recorder_store_abort(&audio_recorder_storage);
         LOG_ERR("[REC] failed: session=%u ret=%d; incomplete audio not committed", generation, ret);
         audio_recorder_cached_bytes = 0;
+        audio_recorder_publish_history();
         audio_recorder_publish_phase(AUDIO_RECORDER_ERROR, ret);
         return;
     }
@@ -775,6 +937,7 @@ static void audio_recorder_record_stream(uint32_t generation)
     {
         if (!audio_recorder_cached_bytes) {
             audio_recorder_store_abort(&audio_recorder_storage);
+            audio_recorder_publish_history();
             audio_recorder_publish_phase(AUDIO_RECORDER_ERROR, storage_error);
             return;
         }
@@ -787,14 +950,16 @@ static void audio_recorder_record_stream(uint32_t generation)
     if (audio_recorder_cached_bytes == 0U)
     {
         audio_recorder_store_abort(&audio_recorder_storage);
-        audio_recorder_publish_phase(AUDIO_RECORDER_IDLE, 0);
+        audio_recorder_publish_history();
+        audio_recorder_publish_phase(ret ? AUDIO_RECORDER_ERROR : AUDIO_RECORDER_IDLE, ret);
         return;
     }
     LOG_INF("[REC] end: session=%u reason=%s bytes=%u wall_ms=%u tail_bytes=%u queue_peak=%u/%u", generation,
-        audio_recorder_cached_bytes >= AUDIO_RECORDER_PCM_BYTES ? "15s_limit" : "user_stop",
+        ret ? "capture_interrupted" : audio_recorder_cached_bytes >= limit ?
+            (limit < AUDIO_RECORDER_PCM_BYTES ? "storage_full" : "60s_limit") : "user_stop",
         (unsigned int)audio_recorder_cached_bytes, (unsigned int)(k_uptime_get() - begin), queued, audio_recorder_queue_peak, AUDIO_RECORDER_BUFFER_BYTES);
     uint32_t id;
-    ret = audio_recorder_store_finish(&audio_recorder_storage, &id);
+    ret = audio_recorder_store_finish_opus(&audio_recorder_storage, audio_recorder_cached_bytes, &id);
     if (ret == 0)
     {
         audio_recorder_saved(id, tail_begin);
@@ -842,7 +1007,7 @@ static void audio_recorder_worker(void *a, void *b, void *c)
                             audio_recorder_snapshot.phase == AUDIO_RECORDER_IDLE &&
                             audio_recorder_cached_bytes == 0U && !idle_prepare_failed &&
                             audio_recorder_storage.prepared_slot < 0 &&
-                            audio_recorder_store_free(&audio_recorder_storage) > 0U;
+                            audio_recorder_store_free_bytes(&audio_recorder_storage) > 0U;
         k_mutex_unlock(&audio_recorder_state_mutex);
         ret = k_msgq_get(&audio_recorder_commands, &command, prepare_idle ? K_NO_WAIT : K_FOREVER);
         if (ret != 0)
@@ -851,9 +1016,9 @@ static void audio_recorder_worker(void *a, void *b, void *c)
             {
                 continue;
             }
-            uint8_t free_before = audio_recorder_store_free(&audio_recorder_storage);
+            uint32_t free_before = audio_recorder_store_free_bytes(&audio_recorder_storage);
             ret = audio_recorder_store_prepare_next(&audio_recorder_storage);
-            if (free_before != audio_recorder_store_free(&audio_recorder_storage))
+            if (free_before != audio_recorder_store_free_bytes(&audio_recorder_storage))
             {
                 audio_recorder_publish_history();
             }
@@ -884,6 +1049,13 @@ static void audio_recorder_worker(void *a, void *b, void *c)
         else if (command.operation == AUDIO_RECORDER_COMMAND_SAVE)
         {
             audio_recorder_save_cache();
+        }
+        else if (command.operation == AUDIO_RECORDER_COMMAND_CLEAN)
+        {
+            LOG_WRN("[SPACE] user confirmed cleanup of unrecognized blocks in first 1 MiB only");
+            ret = audio_recorder_store_reclaim_unknown(&audio_recorder_storage);
+            audio_recorder_publish_history();
+            audio_recorder_publish_phase(ret == 0 ? AUDIO_RECORDER_IDLE : AUDIO_RECORDER_CLEAN_ERROR, ret);
         }
         else if (command.operation == AUDIO_RECORDER_COMMAND_DELETE)
         {
@@ -918,9 +1090,16 @@ static void audio_recorder_worker(void *a, void *b, void *c)
                         break;
                     }
                 }
-                audio_recorder_publish_pcm(AUDIO_RECORDER_AUDIO_CLIP, command.id, bytes);
+                if (audio_recorder_reader.entry.format == AUDIO_RECORDER_FORMAT_PCM)
+                    audio_recorder_publish_pcm(AUDIO_RECORDER_AUDIO_CLIP, command.id, bytes);
                 ret = audio_recorder_playback_stream(&audio_recorder_audio_io, bytes);
+                if (audio_recorder_reader.entry.format == AUDIO_RECORDER_FORMAT_OPUS)
+                    audio_recorder_publish_pcm(AUDIO_RECORDER_AUDIO_CLIP, command.id, audio_recorder_processed_bytes);
             }
+            /* ECANCELED is normal when Stop/Back/new selection invalidates
+             * this generation. A transport cancellation without that signal
+             * is still an error. Do not display normal stops as -140. */
+            if (ret == -ECANCELED && audio_recorder_cancelled(NULL)) ret = 0;
             if (ret != 0)
             {
                 LOG_ERR("[PLAY] failed: session=%u id=%u ret=%d", command.generation, command.id, ret);
@@ -953,7 +1132,7 @@ next_command:
         k_mutex_unlock(&audio_recorder_state_mutex);
     }
 }
-K_THREAD_DEFINE(audio_recorder_worker_thread, 8192, audio_recorder_worker, NULL, NULL, NULL, 7, 0, 0);
+K_THREAD_DEFINE(audio_recorder_worker_thread, 8192, audio_recorder_worker, NULL, NULL, NULL, 4, 0, 0);
 
 static int audio_recorder_request_start(void *context)
 {
@@ -973,6 +1152,7 @@ static int audio_recorder_request_start(void *context)
         {
             audio_recorder_snapshot.phase = AUDIO_RECORDER_STARTING;
             audio_recorder_snapshot.recorded_bytes = 0;
+            audio_recorder_snapshot.capture_warning = 0;
             audio_recorder_snapshot.playing_id = 0;
             audio_recorder_snapshot.error = 0;
             audio_recorder_snapshot.audio = (struct audio_recorder_audio_diagnostic){.source = AUDIO_RECORDER_AUDIO_CAPTURE};
@@ -1094,7 +1274,8 @@ static int audio_recorder_request_stop_play(void *context)
     }
     else if (audio_recorder_snapshot.phase != AUDIO_RECORDER_IDLE &&
              audio_recorder_snapshot.phase != AUDIO_RECORDER_ERROR &&
-             audio_recorder_snapshot.phase != AUDIO_RECORDER_DELETE_ERROR)
+             audio_recorder_snapshot.phase != AUDIO_RECORDER_DELETE_ERROR &&
+             audio_recorder_snapshot.phase != AUDIO_RECORDER_CLEAN_ERROR)
     {
         ret = -EBUSY;
     }
@@ -1140,11 +1321,35 @@ static int audio_recorder_request_delete(void *context, uint32_t id)
     return ret;
 }
 
+static int audio_recorder_request_clean(void *context)
+{
+    ARG_UNUSED(context);
+    k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
+    int ret = -EBUSY;
+    if (audio_recorder_state_can_browse(&audio_recorder_snapshot) && audio_recorder_snapshot.protected_bytes) {
+        struct audio_recorder_command command = {
+            .operation = AUDIO_RECORDER_COMMAND_CLEAN,
+            .generation = (uint32_t)atomic_inc(&audio_recorder_generation) + 1U,
+        };
+        k_msgq_purge(&audio_recorder_commands);
+        ret = k_msgq_put(&audio_recorder_commands, &command, K_NO_WAIT);
+        if (!ret) {
+            audio_recorder_snapshot.phase = AUDIO_RECORDER_CLEANING;
+            audio_recorder_snapshot.playing_id = 0;
+            audio_recorder_snapshot.error = 0;
+        }
+    }
+    k_mutex_unlock(&audio_recorder_state_mutex);
+    return ret;
+}
+
 int audio_recorder_service_init_with_buffer(void *buffer, size_t bytes)
 {
 #ifdef AUDIO_RECORDER_EXTERNAL_BUFFER
-    if (!buffer || bytes < AUDIO_RECORDER_BUFFER_BYTES) return -EINVAL;
+    if (!buffer || (uintptr_t)buffer % 16U ||
+        bytes < AUDIO_RECORDER_BUFFER_BYTES + audio_recorder_opus_workspace_bytes()) return -EINVAL;
     audio_recorder_ram = buffer;
+    audio_recorder_workspace_size = bytes;
 #else
     ARG_UNUSED(buffer); ARG_UNUSED(bytes);
 #endif
@@ -1173,6 +1378,7 @@ const struct audio_recorder_actions *audio_recorder_service_actions(void)
         .stop_play = audio_recorder_request_stop_play,
         .pause_play = audio_recorder_request_pause_play,
         .delete_clip = audio_recorder_request_delete,
+        .reclaim_unknown = audio_recorder_request_clean,
     };
 
     return &actions;

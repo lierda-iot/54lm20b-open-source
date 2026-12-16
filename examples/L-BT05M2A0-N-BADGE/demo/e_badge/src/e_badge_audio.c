@@ -16,6 +16,22 @@ static bool music_pending, music_released;
 K_MUTEX_DEFINE(e_badge_audio_lock);
 K_SEM_DEFINE(e_badge_music_grant, 0, 1);
 static int music_result;
+static bool ui_priority_saved;
+static int ui_original_priority;
+
+/* UI thread only. During audio the hardware pump (3), capture (4) and codec/
+ * writer (5) run before rendering (9). Restore the caller's priority on release. */
+static void e_badge_audio_ui_priority(bool active)
+{
+    if (active && !ui_priority_saved) {
+        ui_original_priority = k_thread_priority_get(k_current_get());
+        ui_priority_saved = true;
+        if (ui_original_priority < 9) k_thread_priority_set(k_current_get(), 9);
+    } else if (!active && ui_priority_saved) {
+        ui_priority_saved = false;
+        k_thread_priority_set(k_current_get(), ui_original_priority);
+    }
+}
 
 bool e_badge_audio_recorder_available(void)
 {
@@ -34,6 +50,7 @@ int e_badge_audio_recorder_begin(void)
         e_badge_display_set_audio_active(true);
     }
     k_mutex_unlock(&e_badge_audio_lock);
+    if (!ret) e_badge_audio_ui_priority(true);
     return ret;
 }
 void e_badge_audio_recorder_poll(bool retained)
@@ -89,5 +106,7 @@ void e_badge_audio_poll(void)
         k_sem_give(&e_badge_music_grant);
     }
     e_badge_display_set_audio_active(owner != AUDIO_FREE);
+    bool active = owner != AUDIO_FREE;
     k_mutex_unlock(&e_badge_audio_lock);
+    e_badge_audio_ui_priority(active);
 }

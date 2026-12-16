@@ -11,12 +11,12 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(e_badge_music_backend, LOG_LEVEL_INF);
 BUILD_ASSERT(DT_REG_SIZE(DT_NODELABEL(recorder_storage)) == AUDIO_RECORDER_STORE_BYTES,
-             "Recording slot count must match its partition");
+             "Recording capacity must match its partition");
 BUILD_ASSERT(DT_REG_SIZE(DT_NODELABEL(music_storage)) == MUSIC_PLAYER_FLASH_BYTES,
              "Music capacity must match its partition");
 BUILD_ASSERT(DT_REG_ADDR(DT_NODELABEL(recorder_storage)) == 0 &&
-                 DT_REG_ADDR(DT_NODELABEL(music_storage)) == AUDIO_RECORDER_STORE_BYTES &&
-                 AUDIO_RECORDER_STORE_BYTES + MUSIC_PLAYER_FLASH_BYTES == 0x400000U,
+                 AUDIO_RECORDER_STORE_BYTES <= DT_REG_ADDR(DT_NODELABEL(music_storage)) &&
+                 DT_REG_ADDR(DT_NODELABEL(music_storage)) + MUSIC_PLAYER_FLASH_BYTES <= 0x400000U,
              "Recorder and music must be non-overlapping within the 4 MiB Flash");
 
 /* Old recorder firmware used all sixteen slots. Normal music-area consent

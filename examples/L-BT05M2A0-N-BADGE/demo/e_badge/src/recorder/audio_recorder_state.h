@@ -6,15 +6,15 @@
 #include <stdint.h>
 #include "audio_recorder_diagnostics.h"
 
-#define AUDIO_RECORDER_SECONDS 15U
+#define AUDIO_RECORDER_SECONDS 60U
+#define AUDIO_RECORDER_PARTITION_BYTES 0x100000U
+/* Physical bound, not a user-visible clip limit: each clip uses >= one sector. */
+#define AUDIO_RECORDER_INDEX_CAPACITY (AUDIO_RECORDER_PARTITION_BYTES / 4096U)
 #define AUDIO_RECORDER_RATE 8000U
 #define AUDIO_RECORDER_BYTES_PER_SECOND (AUDIO_RECORDER_RATE * 2U)
 /* PCM limit is independent of the bounded reusable recording buffer. */
 #define AUDIO_RECORDER_PCM_BYTES (AUDIO_RECORDER_SECONDS * AUDIO_RECORDER_BYTES_PER_SECOND)
 #define AUDIO_RECORDER_BUFFER_BYTES (AUDIO_RECORDER_BYTES_PER_SECOND * 1500U / 1000U)
-#ifndef AUDIO_RECORDER_MAX_CLIPS
-#define AUDIO_RECORDER_MAX_CLIPS 8U
-#endif
 
 enum audio_recorder_phase
 {
@@ -31,6 +31,8 @@ enum audio_recorder_phase
     AUDIO_RECORDER_ERROR,
     AUDIO_RECORDER_DELETING,
     AUDIO_RECORDER_DELETE_ERROR,
+    AUDIO_RECORDER_CLEANING,
+    AUDIO_RECORDER_CLEAN_ERROR,
 };
 
 enum audio_recorder_storage_stage
@@ -66,13 +68,18 @@ struct audio_recorder_state
     uint32_t playing_id;
     uint32_t history_generation;
     int error;
+    int capture_warning; /* Capture ended early, but the accepted prefix was saved. */
     enum audio_recorder_storage_stage storage_error_stage;
     struct audio_recorder_flash_probe flash_probe;
-    uint8_t count;
-    uint8_t free_slots;
+    uint16_t count;
+    uint32_t free_bytes;
+    uint32_t stored_bytes;
+    uint32_t protected_bytes;
+    bool storage_low;
+    bool storage_full;
     bool ready;
     struct audio_recorder_audio_diagnostic audio;
-    struct audio_recorder_clip clips[AUDIO_RECORDER_MAX_CLIPS]; /* Newest first. */
+    struct audio_recorder_clip clips[AUDIO_RECORDER_INDEX_CAPACITY]; /* Newest first. */
 };
 
 uint32_t audio_recorder_state_seconds(const struct audio_recorder_state *state);

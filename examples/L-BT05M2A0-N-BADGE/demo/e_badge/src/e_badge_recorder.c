@@ -22,6 +22,7 @@ enum e_badge_recorder_action
     REC_DELETE,
     REC_CONFIRM,
     REC_CANCEL,
+    REC_CLEAN,
 };
 struct e_badge_recorder_row
 {
@@ -31,7 +32,7 @@ struct e_badge_recorder_row
 static struct
 {
     lv_obj_t *root, *record, *history, *list, *extent, *caption, *history_caption;
-    lv_obj_t *mic, *mic_image, *wave, *history_icon, *hint, *status, *empty;
+    lv_obj_t *mic, *mic_image, *wave, *history_icon, *hint, *status, *empty, *cleanup;
     lv_obj_t *back_image, *home, *modal, *dialog, *question, *confirm, *cancel;
     lv_obj_t *confirm_text, *cancel_text, *rim;
     struct e_badge_recorder_row rows[REC_VISIBLE_ROWS];
@@ -39,7 +40,7 @@ static struct
     void (*back)(void);
     uint32_t (*fault_count)(void);
     uint32_t press_faults, hold_faults, pending_delete, tick;
-    bool night, history_open, holding, release_required, have_state, audio_available;
+    bool night, history_open, recording_requested, have_state, audio_available, pending_cleanup;
 } e_badge_recorder;
 
 static uint32_t e_badge_recorder_faults(void)
@@ -115,10 +116,10 @@ static int e_badge_recorder_start(void)
 }
 static void e_badge_recorder_release(void)
 {
-    if (!e_badge_recorder.holding)
+    if (!e_badge_recorder.recording_requested)
         return;
     const struct audio_recorder_actions *actions = audio_recorder_service_actions();
-    e_badge_recorder.holding = false;
+    e_badge_recorder.recording_requested = false;
     (void)actions->stop(actions->context);
     lv_obj_set_style_border_width(e_badge_recorder.mic, 0, 0);
 }
@@ -126,39 +127,20 @@ static void e_badge_recorder_mic_event(lv_event_t *event)
 {
     lv_event_code_t code = lv_event_get_code(event);
     const struct audio_recorder_actions *actions = audio_recorder_service_actions();
-    if (code == LV_EVENT_PRESSED)
-    {
-        if (e_badge_recorder.release_required)
-            return;
+    if (code == LV_EVENT_PRESSED) {
         e_badge_recorder.hold_faults = e_badge_recorder_faults();
-        if (e_badge_recorder.state.phase == AUDIO_RECORDER_SAVE_ERROR)
-        {
-            e_badge_recorder.release_required = true;
-            if (!e_badge_audio_recorder_begin()) (void)actions->retry_save(actions->context);
-        }
-        else if (audio_recorder_state_can_start(&e_badge_recorder.state))
-        {
-            e_badge_recorder.holding = e_badge_recorder_start() == 0;
-            e_badge_recorder.release_required = e_badge_recorder.holding;
-            if (e_badge_recorder.holding)
-                lv_obj_set_style_border_width(e_badge_recorder.mic, 2, 0);
-        }
+        return;
     }
-    else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST)
-    {
+    if (code != LV_EVENT_CLICKED || e_badge_recorder.hold_faults != e_badge_recorder_faults()) return;
+    enum audio_recorder_phase phase = e_badge_recorder.state.phase;
+    if (e_badge_recorder.recording_requested || phase == AUDIO_RECORDER_RECORDING || phase == AUDIO_RECORDER_STARTING) {
+        e_badge_recorder.recording_requested = true;
         e_badge_recorder_release();
-        e_badge_recorder.release_required = false;
-    }
-    else if (code == LV_EVENT_PRESSING && e_badge_recorder.holding)
-    {
-        lv_point_t point;
-        lv_indev_t *input = lv_indev_get_act();
-        if (!input)
-            return;
-        lv_indev_get_point(input, &point);
-        if (e_badge_recorder.hold_faults != e_badge_recorder_faults() || point.x < 101 || point.x >= 173 ||
-            point.y < 195 || point.y >= 267)
-            e_badge_recorder_release();
+    } else if (phase == AUDIO_RECORDER_SAVE_ERROR) {
+        if (!e_badge_audio_recorder_begin()) (void)actions->retry_save(actions->context);
+    } else if (audio_recorder_state_can_start(&e_badge_recorder.state)) {
+        e_badge_recorder.recording_requested = e_badge_recorder_start() == 0;
+        if (e_badge_recorder.recording_requested) lv_obj_set_style_border_width(e_badge_recorder.mic, 2, 0);
     }
 }
 static void e_badge_recorder_show_history(bool show)
@@ -171,6 +153,7 @@ static void e_badge_recorder_show_history(bool show)
 static void e_badge_recorder_close_modal(void)
 {
     e_badge_recorder.pending_delete = 0;
+    e_badge_recorder.pending_cleanup = false;
     lv_obj_add_flag(e_badge_recorder.modal, LV_OBJ_FLAG_HIDDEN);
 }
 static void e_badge_recorder_click(lv_event_t *event)
@@ -193,9 +176,23 @@ static void e_badge_recorder_click(lv_event_t *event)
     else if (action == REC_CONFIRM)
     {
         uint32_t id = e_badge_recorder.pending_delete;
+        bool cleanup = e_badge_recorder.pending_cleanup;
         e_badge_recorder_close_modal();
-        if (id != 0)
+        if (cleanup) {
+            if (!e_badge_audio_recorder_begin()) (void)actions->reclaim_unknown(actions->context);
+        } else if (id != 0)
             (void)actions->delete_clip(actions->context, id);
+    }
+    else if (action == REC_CLEAN)
+    {
+        if (e_badge_recorder.history_open && e_badge_recorder.audio_available &&
+            audio_recorder_state_can_browse(&e_badge_recorder.state) && e_badge_recorder.state.protected_bytes) {
+            e_badge_recorder.pending_delete = 0;
+            e_badge_recorder.pending_cleanup = true;
+            e_badge_recorder_set_text(e_badge_recorder.question, "清理保留空间？\n未识别旧数据将删除\n保留有效录音和音乐");
+            lv_obj_clear_flag(e_badge_recorder.modal, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_move_foreground(e_badge_recorder.modal);
+        }
     }
     else if (action == REC_BACK)
     {
@@ -255,7 +252,7 @@ static lv_obj_t *e_badge_recorder_button(lv_obj_t *parent, int x, int y, int w, 
     return obj;
 }
 /* Virtualize history: at most five reusable cards cover the viewport, even
- * when all sixteen slots are occupied. Scrolling never allocates new widgets. */
+ * when history spans all available storage blocks. Scrolling never allocates new widgets. */
 static void e_badge_recorder_rows_refresh(void)
 {
     int scroll = lv_obj_get_scroll_y(e_badge_recorder.list);
@@ -326,13 +323,13 @@ static void e_badge_recorder_refresh(void)
     e_badge_recorder_set_text(e_badge_recorder.caption, text);
     snprintf(text, sizeof(text), "历史录音 · %u 条", state->count);
     e_badge_recorder_set_text(e_badge_recorder.history_caption, text);
-    const char *status = e_badge_recorder.history_open ? "点击播放 · 再次点击暂停" : "最多15秒";
+    const char *status = e_badge_recorder.history_open ? "点击播放 · 再次点击暂停" : "单次最多1分钟";
     if (!e_badge_recorder.have_state || state->phase == AUDIO_RECORDER_INITIALIZING)
         status = "初始化中";
     else if (state->phase == AUDIO_RECORDER_STARTING)
         status = "准备中";
     else if (state->phase == AUDIO_RECORDER_RECORDING)
-        status = "松开保存 · 最多15秒";
+        status = "再次点击停止 · 最多1分钟";
     else if (state->phase == AUDIO_RECORDER_STOPPING)
         status = state->playing_id ? "停止播放" : "保存中";
     else if (state->phase == AUDIO_RECORDER_SAVING)
@@ -353,10 +350,40 @@ static void e_badge_recorder_refresh(void)
         status = "已暂停";
     else if (state->phase == AUDIO_RECORDER_DELETING)
         status = "删除中";
+    else if (state->phase == AUDIO_RECORDER_CLEANING)
+        status = "清理中";
+    else if (state->phase == AUDIO_RECORDER_CLEAN_ERROR)
+        status = "清理失败";
     else if (!e_badge_recorder.audio_available)
         status = "音频忙，请稍候";
-    else if (state->free_slots == 0)
-        status = "录音已满 · 请删除";
+    else if (state->storage_full)
+        status = "录音已满 · 请删除历史";
+    else if (state->storage_low && state->phase != AUDIO_RECORDER_DELETING)
+        status = "录音即将存满";
+    /* Capacity warnings stay visible while capture/playback continues. */
+    if (state->ready && !state->error && state->storage_low &&
+        (state->phase == AUDIO_RECORDER_RECORDING || state->phase == AUDIO_RECORDER_IDLE))
+        status = state->storage_full ? "录音已满 · 请删除历史" : "录音即将存满";
+    lv_obj_set_style_text_color(e_badge_recorder.status,
+        state->storage_low ? lv_color_hex(0xff4d8d) : e_badge_recorder_ink(), 0);
+    e_badge_recorder_set_text(e_badge_recorder.hint,
+        state->phase == AUDIO_RECORDER_RECORDING ? "再次点击麦克风停止" : "点击录音 · 右侧查看历史");
+    if (e_badge_recorder.history_open && state->protected_bytes)
+        lv_obj_clear_flag(e_badge_recorder.cleanup, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(e_badge_recorder.cleanup, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_style_text_color(e_badge_recorder.cleanup, lv_color_hex(0xff4d8d), 0);
+    if (state->protected_bytes && state->phase == AUDIO_RECORDER_IDLE) {
+        if (state->storage_full)
+            status = e_badge_recorder.history_open ? "录音已满 · 可清理旧数据" : "录音已满 · 历史页清理";
+        else if (e_badge_recorder.history_open && !state->storage_low)
+            status = "点击上方清理旧数据";
+    }
+    if (!e_badge_recorder.history_open && state->ready && state->phase == AUDIO_RECORDER_IDLE &&
+        state->capture_warning && !state->storage_full) {
+        status = "录音中断 · 已保存";
+        lv_obj_set_style_text_color(e_badge_recorder.status, lv_color_hex(0xff4d8d), 0);
+    }
     if (state->error)
     {
         snprintf(text, sizeof(text), "%s (%d)", status, state->error);
@@ -386,7 +413,7 @@ void e_badge_recorder_set_theme(bool night)
     lv_obj_set_style_border_color(e_badge_recorder.rim, lv_color_hex(night ? 0x25203c : 0xe8e3d8), 0);
     lv_obj_t *labels[] = {e_badge_recorder.caption,    e_badge_recorder.history_caption,
                           e_badge_recorder.hint,       e_badge_recorder.status,
-                          e_badge_recorder.empty,      e_badge_recorder.question,
+                          e_badge_recorder.empty,      e_badge_recorder.cleanup, e_badge_recorder.question,
                           e_badge_recorder.cancel_text};
     for (unsigned i = 0; i < sizeof(labels) / sizeof(labels[0]); ++i)
         lv_obj_set_style_text_color(labels[i], e_badge_recorder_ink(), 0);
@@ -416,15 +443,19 @@ void e_badge_recorder_poll(uint32_t now)
     /* A worker publishes these phases only after joining the Flash writer and
      * closing audio. Never release the ring after stop() alone or on SAVE_ERROR. */
     bool retained = state.phase != AUDIO_RECORDER_IDLE && state.phase != AUDIO_RECORDER_ERROR &&
-                    state.phase != AUDIO_RECORDER_DELETE_ERROR && state.phase != AUDIO_RECORDER_INITIALIZING;
+                    state.phase != AUDIO_RECORDER_DELETE_ERROR && state.phase != AUDIO_RECORDER_CLEAN_ERROR &&
+                    state.phase != AUDIO_RECORDER_INITIALIZING;
     e_badge_audio_recorder_poll(retained);
     const struct audio_recorder_state *previous = &e_badge_recorder.state;
     bool history_changed =
         !e_badge_recorder.have_state || state.history_generation != previous->history_generation;
     bool available = e_badge_audio_recorder_available();
     bool changed = available != e_badge_recorder.audio_available || !e_badge_recorder.have_state || history_changed || state.phase != previous->phase ||
-                   state.error != previous->error || state.ready != previous->ready ||
-                   state.count != previous->count || state.free_slots != previous->free_slots ||
+                   state.error != previous->error || state.capture_warning != previous->capture_warning ||
+                   state.ready != previous->ready ||
+                   state.count != previous->count || state.storage_low != previous->storage_low ||
+                   state.storage_full != previous->storage_full ||
+                   state.protected_bytes != previous->protected_bytes ||
                    state.playing_id != previous->playing_id ||
                    state.recorded_bytes / AUDIO_RECORDER_BYTES_PER_SECOND !=
                        previous->recorded_bytes / AUDIO_RECORDER_BYTES_PER_SECOND;
@@ -435,7 +466,7 @@ void e_badge_recorder_poll(uint32_t now)
         e_badge_recorder_build_rows();
     if (changed)
         e_badge_recorder_refresh();
-    if (e_badge_recorder.holding &&
+    if (e_badge_recorder.recording_requested &&
         (state.phase == AUDIO_RECORDER_IDLE || state.phase == AUDIO_RECORDER_SAVE_ERROR ||
          state.phase == AUDIO_RECORDER_ERROR || e_badge_recorder.hold_faults != e_badge_recorder_faults()))
         e_badge_recorder_release();
@@ -478,7 +509,7 @@ lv_obj_t *e_badge_recorder_create(lv_obj_t *parent, void (*back)(void), uint32_t
     lv_obj_t *history = e_badge_recorder_button(e_badge_recorder.record, 187, 195, 72, 72, REC_HISTORY);
     e_badge_recorder.history_icon = e_badge_recorder_image(history, E_BADGE_ICON_REC_HISTORY);
     e_badge_recorder.hint =
-        e_badge_recorder_label(e_badge_recorder.record, "按住录音 · 右侧查看历史", 52, 271, 256);
+        e_badge_recorder_label(e_badge_recorder.record, "点击录音 · 右侧查看历史", 52, 271, 256);
     e_badge_recorder.list = e_badge_recorder_box(e_badge_recorder.history, 40, 111, 280, 160);
     lv_obj_add_flag(e_badge_recorder.list, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scroll_dir(e_badge_recorder.list, LV_DIR_VER);
@@ -488,6 +519,10 @@ lv_obj_t *e_badge_recorder_create(lv_obj_t *parent, void (*back)(void), uint32_t
     lv_obj_add_event_cb(e_badge_recorder.list, e_badge_recorder_scroll, LV_EVENT_SCROLL, NULL);
     e_badge_recorder.empty = e_badge_recorder_label(e_badge_recorder.history, "暂无录音", 80, 174, 200);
     e_badge_recorder.status = e_badge_recorder_label(e_badge_recorder.root, "初始化中", 48, 294, 264);
+    e_badge_recorder.cleanup = e_badge_recorder_label(e_badge_recorder.root, "清理旧数据", 48, 84, 264);
+    lv_obj_add_flag(e_badge_recorder.cleanup, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(e_badge_recorder.cleanup, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(e_badge_recorder.cleanup, e_badge_recorder_click, LV_EVENT_ALL, (void *)(uintptr_t)REC_CLEAN);
     lv_obj_t *back_button = e_badge_recorder_button(e_badge_recorder.root, 44, 44, 48, 48, REC_BACK);
     e_badge_recorder.back_image = e_badge_recorder_image(back_button, E_BADGE_ICON_NAV_LEFT);
     e_badge_recorder.home = e_badge_recorder_button(e_badge_recorder.root, 132, 322, 96, 30, REC_BACK);
@@ -499,14 +534,14 @@ lv_obj_t *e_badge_recorder_create(lv_obj_t *parent, void (*back)(void), uint32_t
     lv_obj_add_flag(e_badge_recorder.modal, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_bg_color(e_badge_recorder.modal, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(e_badge_recorder.modal, LV_OPA_50, 0);
-    e_badge_recorder.dialog = e_badge_recorder_box(e_badge_recorder.modal, 60, 110, 240, 144);
+    e_badge_recorder.dialog = e_badge_recorder_box(e_badge_recorder.modal, 60, 98, 240, 168);
     lv_obj_set_style_bg_opa(e_badge_recorder.dialog, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(e_badge_recorder.dialog, 20, 0);
     lv_obj_set_style_border_width(e_badge_recorder.dialog, 2, 0);
     lv_obj_set_style_border_color(e_badge_recorder.dialog, lv_color_hex(0xff4d8d), 0);
     e_badge_recorder.question = e_badge_recorder_label(e_badge_recorder.dialog, "", 14, 18, 212);
-    e_badge_recorder.cancel = e_badge_recorder_button(e_badge_recorder.dialog, 16, 88, 96, 40, REC_CANCEL);
-    e_badge_recorder.confirm = e_badge_recorder_button(e_badge_recorder.dialog, 128, 88, 96, 40, REC_CONFIRM);
+    e_badge_recorder.cancel = e_badge_recorder_button(e_badge_recorder.dialog, 16, 112, 96, 40, REC_CANCEL);
+    e_badge_recorder.confirm = e_badge_recorder_button(e_badge_recorder.dialog, 128, 112, 96, 40, REC_CONFIRM);
     lv_obj_t *buttons[] = {e_badge_recorder.cancel, e_badge_recorder.confirm};
     for (unsigned i = 0; i < 2; ++i)
     {

@@ -16,6 +16,7 @@ struct audio_recorder_actions
     int (*stop_play)(void *context);
     int (*pause_play)(void *context);
     int (*delete_clip)(void *context, uint32_t id);
+    int (*reclaim_unknown)(void *context);
 };
 
 /* Single instance; LVGL thread only. Callbacks enqueue work and return quickly.

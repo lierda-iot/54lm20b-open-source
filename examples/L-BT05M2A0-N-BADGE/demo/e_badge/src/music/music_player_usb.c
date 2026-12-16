@@ -1,5 +1,6 @@
 #include "music_player_service.h"
 #include "music_player_store.h"
+#include "e_badge_album_service.h"
 #include "liot_cdc_acm.h"
 #include <errno.h>
 #include <string.h>
@@ -51,7 +52,9 @@ static void usb_worker(void *a, void *b, void *c)
         if (!(have_cached && op==last_op && seq==last_seq && crc==last_crc)) {
             uint32_t arg=0, extra=0;
             int result = op >= MUSIC_INFO && op <= MUSIC_STOP ?
-                music_player_service_import(op,packet+12,n,&arg,&extra) : -ENOTSUP;
+                music_player_service_import(op,packet+12,n,&arg,&extra) :
+                op >= EB_ALBUM_INFO && op <= EB_ALBUM_LAYOUT ?
+                e_badge_album_transfer(op,packet+12,n,&arg,&extra) : -ENOTSUP;
             memcpy(cached,"MMP3",4); cached[4]=1; cached[5]=op|0x80;
             sys_put_le16(12,cached+6); sys_put_le32(seq,cached+8);
             sys_put_le32((uint32_t)result,cached+12);

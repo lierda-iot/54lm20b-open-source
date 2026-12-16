@@ -82,4 +82,6 @@ int audio_recorder_reader_open(struct audio_recorder_store *, uint32_t id, struc
 int audio_recorder_reader_read(struct audio_recorder_reader *, uint32_t offset, void *, size_t);
 int audio_recorder_store_load(struct audio_recorder_store *, uint32_t id, void *, size_t capacity, size_t *size);
 bool audio_recorder_store_is_committed_header(const void *, size_t);
+/* Protect fixed-slot clips and allocated ACR3 blocks during partition changes. */
+bool audio_recorder_store_is_recording_header(const void *, size_t);
 #endif

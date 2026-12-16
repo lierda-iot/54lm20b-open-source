@@ -26,7 +26,7 @@ rsource "../../../../component/thirdparty/mp3/Kconfig"
 
 config MUSIC_PLAYER_STORAGE_BYTES
     int
-    default 2097152
+    default 1048576
 
 config AUDIO_RECORDER_MIC_GAIN_DB
     int "ES8375 microphone digital gain (dB)"

@@ -2,6 +2,7 @@
 #include "e_badge_display.h"
 #include "music_player_mp3.h"
 #include "audio_recorder_state.h"
+#include "audio_recorder_service.h"
 #include <errno.h>
 #include <zephyr/kernel.h>
 
@@ -9,10 +10,13 @@ enum e_badge_audio_owner
 {
     AUDIO_FREE,
     AUDIO_RECORDER,
-    AUDIO_MUSIC
+    AUDIO_MUSIC,
+    AUDIO_ALBUM
 };
 static enum e_badge_audio_owner owner;
-static bool music_pending, music_released;
+static bool music_pending, music_released, album_pending, album_released;
+K_SEM_DEFINE(e_badge_album_grant, 0, 1);
+static int album_result;
 K_MUTEX_DEFINE(e_badge_audio_lock);
 K_SEM_DEFINE(e_badge_music_grant, 0, 1);
 static int music_result;
@@ -36,14 +40,14 @@ static void e_badge_audio_ui_priority(bool active)
 bool e_badge_audio_recorder_available(void)
 {
     k_mutex_lock(&e_badge_audio_lock, K_FOREVER);
-    bool available = owner != AUDIO_MUSIC && !music_pending;
+    bool available = (owner == AUDIO_FREE || owner == AUDIO_RECORDER) && !music_pending && !album_pending;
     k_mutex_unlock(&e_badge_audio_lock);
     return available;
 }
 int e_badge_audio_recorder_begin(void)
 {
     k_mutex_lock(&e_badge_audio_lock, K_FOREVER);
-    int ret = owner == AUDIO_MUSIC || music_pending ? -EBUSY : 0;
+    int ret = (owner != AUDIO_FREE && owner != AUDIO_RECORDER) || music_pending || album_pending ? -EBUSY : 0;
     if (!ret)
     {
         owner = AUDIO_RECORDER;
@@ -64,7 +68,7 @@ int e_badge_audio_music_acquire(void *context)
 {
     (void)context;
     k_mutex_lock(&e_badge_audio_lock, K_FOREVER);
-    if (owner == AUDIO_RECORDER)
+    if (owner == AUDIO_RECORDER || owner == AUDIO_ALBUM || album_pending)
     {
         k_mutex_unlock(&e_badge_audio_lock);
         return -EBUSY;
@@ -81,10 +85,57 @@ void e_badge_audio_music_release(void *context)
     music_released = true;
     k_mutex_unlock(&e_badge_audio_lock);
 }
+int e_badge_audio_album_begin(void)
+{
+    k_mutex_lock(&e_badge_audio_lock, K_FOREVER);
+    int ret = owner != AUDIO_FREE || music_pending || album_pending ? -EBUSY : 0;
+    if (!ret)
+    {
+        owner = AUDIO_ALBUM;
+        e_badge_display_set_audio_active(true);
+    }
+    k_mutex_unlock(&e_badge_audio_lock);
+    return ret;
+}
+int e_badge_audio_album_acquire(void)
+{
+    k_mutex_lock(&e_badge_audio_lock, K_FOREVER);
+    if (owner != AUDIO_FREE || music_pending || album_pending)
+    {
+        k_mutex_unlock(&e_badge_audio_lock);
+        return -EBUSY;
+    }
+    album_pending = true;
+    k_mutex_unlock(&e_badge_audio_lock);
+    k_sem_take(&e_badge_album_grant, K_FOREVER);
+    return album_result;
+}
+void e_badge_audio_album_release(void)
+{
+    k_mutex_lock(&e_badge_audio_lock, K_FOREVER);
+    album_released = true;
+    k_mutex_unlock(&e_badge_audio_lock);
+}
 void e_badge_audio_poll(void)
 {
     /* LVGL thread only. No framebuffer switch is performed by an audio worker. */
     k_mutex_lock(&e_badge_audio_lock, K_FOREVER);
+    if (album_released)
+    {
+        album_released = false;
+        if (owner == AUDIO_ALBUM) { owner = AUDIO_FREE; }
+    }
+    if (album_pending)
+    {
+        album_result = owner == AUDIO_FREE ? 0 : -EBUSY;
+        if (!album_result)
+        {
+            owner = AUDIO_ALBUM;
+            e_badge_display_set_audio_active(true);
+        }
+        album_pending = false;
+        k_sem_give(&e_badge_album_grant);
+    }
     if (music_released)
     {
         music_released = false;
@@ -105,6 +156,7 @@ void e_badge_audio_poll(void)
         music_pending = false;
         k_sem_give(&e_badge_music_grant);
     }
+    audio_recorder_service_idle_prepare(owner == AUDIO_FREE || owner == AUDIO_RECORDER);
     e_badge_display_set_audio_active(owner != AUDIO_FREE);
     bool active = owner != AUDIO_FREE;
     k_mutex_unlock(&e_badge_audio_lock);

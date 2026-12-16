@@ -57,6 +57,7 @@ static void audio_recorder_profile_io(uint64_t begin, uint32_t *maximum)
     if (elapsed > *maximum) *maximum = (uint32_t)elapsed;
 }
 static atomic_t audio_recorder_paused;
+static atomic_t audio_recorder_idle_prepare_allowed = ATOMIC_INIT(1);
 static const struct device *const audio_recorder_mic_supply = DEVICE_DT_GET(DT_ALIAS(mic_power));
 static size_t audio_recorder_cached_bytes;
 static struct audio_recorder_store audio_recorder_storage;
@@ -1003,13 +1004,13 @@ static void audio_recorder_worker(void *a, void *b, void *c)
         /* One small Flash operation between command polls. Start/play/delete
          * never sit behind a whole-slot scan or a 64-sector erase loop. */
         k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
-        bool prepare_idle = audio_recorder_snapshot.ready &&
+        bool prepare_idle = atomic_get(&audio_recorder_idle_prepare_allowed) && audio_recorder_snapshot.ready &&
                             audio_recorder_snapshot.phase == AUDIO_RECORDER_IDLE &&
                             audio_recorder_cached_bytes == 0U && !idle_prepare_failed &&
                             audio_recorder_storage.prepared_slot < 0 &&
                             audio_recorder_store_free_bytes(&audio_recorder_storage) > 0U;
         k_mutex_unlock(&audio_recorder_state_mutex);
-        ret = k_msgq_get(&audio_recorder_commands, &command, prepare_idle ? K_NO_WAIT : K_FOREVER);
+        ret = k_msgq_get(&audio_recorder_commands, &command, prepare_idle ? K_NO_WAIT : K_MSEC(100));
         if (ret != 0)
         {
             if (!prepare_idle)
@@ -1382,4 +1383,9 @@ const struct audio_recorder_actions *audio_recorder_service_actions(void)
     };
 
     return &actions;
+}
+
+void audio_recorder_service_idle_prepare(bool allowed)
+{
+    atomic_set(&audio_recorder_idle_prepare_allowed, allowed);
 }

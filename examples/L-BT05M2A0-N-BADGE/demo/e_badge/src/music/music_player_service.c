@@ -304,6 +304,9 @@ static void worker(void *a, void *b, void *c)
     if (!ret && store.committed) {
         ret = music_player_store_verify(&store);
         if (!ret) ret = validate_song();
+        /* Album/recorder may own the workspace during startup. Validate the
+         * actual MP3 on Play rather than permanently hiding a valid song. */
+        if (ret == -EBUSY) ret = 0;
         if (ret) store.committed = false;
     }
     publish(ret ? MUSIC_ERROR : (store.committed ? MUSIC_READY : MUSIC_EMPTY), ret);

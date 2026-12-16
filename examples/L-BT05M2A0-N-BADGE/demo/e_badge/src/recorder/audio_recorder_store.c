@@ -65,6 +65,11 @@ bool audio_recorder_store_is_committed_header(const void *data, size_t size)
     return h && size >= 32 && (legacy_valid(h, PCM_MAGIC) || legacy_valid(h, OPUS_MAGIC)) &&
         get32(h + 28) == COMMIT;
 }
+bool audio_recorder_store_is_recording_header(const void *data, size_t size)
+{
+    return audio_recorder_store_is_committed_header(data, size) ||
+        (data && size >= AUDIO_RECORDER_BLOCK_HEADER && block_valid(data));
+}
 static bool file_valid(const uint8_t *h, uint32_t id)
 {
     uint32_t pcm = get32(h + 8), length = get32(h + 12);

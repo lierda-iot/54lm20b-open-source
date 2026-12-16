@@ -10,5 +10,10 @@ void e_badge_audio_recorder_poll(bool retained);
 /* Music worker waits for the LVGL thread to release the overlapping draw buffer. */
 int e_badge_audio_music_acquire(void *context);
 void e_badge_audio_music_release(void *context);
+/* Album shares the same workspace. begin is UI-only; acquire is worker-only.
+ * Both release paths defer returning the workspace until the UI poll. */
+int e_badge_audio_album_begin(void);
+int e_badge_audio_album_acquire(void);
+void e_badge_audio_album_release(void);
 void e_badge_audio_poll(void);
 #endif

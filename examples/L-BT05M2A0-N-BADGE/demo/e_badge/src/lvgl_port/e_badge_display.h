@@ -9,3 +9,6 @@ void e_badge_display_register(void);
 void e_badge_display_set_audio_active(bool active);
 uint8_t *e_badge_display_audio_buffer(void);
 size_t e_badge_display_audio_buffer_size(void);
+void e_badge_display_album_wait(bool wait);
+uint32_t e_badge_display_refresh_count(void);
+uint32_t e_badge_display_refresh_time_us(void);

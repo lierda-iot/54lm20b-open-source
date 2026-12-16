@@ -1,6 +1,7 @@
 #include "e_badge_ui.h"
 #include "e_badge_recorder.h"
 #include "e_badge_music.h"
+#include "e_badge_album.h"
 #include "e_badge_image.h"
 #include "e_badge_icons.h"
 #include <stdbool.h>
@@ -24,7 +25,8 @@ enum e_badge_page
     PAGE_SETTINGS,
     PAGE_THEME,
     PAGE_RECORDER,
-    PAGE_MUSIC
+    PAGE_MUSIC,
+    PAGE_ALBUM
 };
 struct e_badge_palette
 {
@@ -58,7 +60,7 @@ enum hit
 };
 static struct
 {
-    lv_obj_t *root, *menu, *function, *settings, *theme_page, *recorder, *music, *rim;
+    lv_obj_t *root, *menu, *function, *settings, *theme_page, *recorder, *music, *album, *rim;
     lv_obj_t *back[3], *page_titles[2], *rows[4], *row_titles[4];
     lv_obj_t *theme_value, *font_value, *row_arrow, *radios[2], *radio_dots[2];
     lv_obj_t *slides[3], *images[3], *titles[3], *dots[MENU_COUNT], *arrows[2];
@@ -204,9 +206,9 @@ static void e_badge_ui_update_drag(lv_point_t point)
 static void e_badge_ui_show_page(enum e_badge_page page)
 {
     lv_obj_t *pages[] = {e_badge_ui_state.menu, e_badge_ui_state.function, e_badge_ui_state.settings,
-                         e_badge_ui_state.theme_page, e_badge_ui_state.recorder, e_badge_ui_state.music};
+                         e_badge_ui_state.theme_page, e_badge_ui_state.recorder, e_badge_ui_state.music, e_badge_ui_state.album};
     e_badge_ui_state.page = page;
-    for (unsigned int i = 0; i < 6; ++i)
+    for (unsigned int i = 0; i < 7; ++i)
     {
         if (i == (unsigned int)page)
             lv_obj_clear_flag(pages[i], LV_OBJ_FLAG_HIDDEN);
@@ -256,6 +258,7 @@ static void e_badge_ui_apply_theme(void)
     lv_obj_set_style_text_color(e_badge_ui_state.row_arrow, lv_color_hex(palette->muted), 0);
     e_badge_recorder_set_theme(e_badge_ui_state.night);
     e_badge_music_set_theme(e_badge_ui_state.night);
+    e_badge_album_set_theme(e_badge_ui_state.night);
     e_badge_ui_refresh_menu();
     lv_obj_invalidate(e_badge_ui_state.root);
 }
@@ -318,7 +321,12 @@ static void e_badge_ui_input_event(lv_event_t *event)
         e_badge_ui_animate_slide(1);
         break;
     case HIT_ENTER:
-        if (e_badge_ui_state.index == 1)
+        if (e_badge_ui_state.index == 0)
+        {
+            e_badge_album_open();
+            e_badge_ui_show_page(PAGE_ALBUM);
+        }
+        else if (e_badge_ui_state.index == 1)
         {
             e_badge_recorder_open();
             e_badge_ui_show_page(PAGE_RECORDER);
@@ -458,6 +466,9 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
         e_badge_recorder_create(e_badge_ui_state.root, e_badge_ui_recorder_back, input_fault_count);
     e_badge_ui_state.music = e_badge_music_create(e_badge_ui_state.root, e_badge_ui_recorder_back,
                                                 input_fault_count);
+    e_badge_ui_state.album = e_badge_album_create(e_badge_ui_state.root, e_badge_ui_recorder_back,
+                                                input_fault_count);
+    if (!e_badge_ui_state.album) { return NULL; }
     e_badge_ui_apply_theme();
     return e_badge_ui_state.root;
 }

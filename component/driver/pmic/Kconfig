@@ -1,0 +1,7 @@
+config OPENSDK_PMIC_NPM1300
+    bool "nPM1300 power key and Ship mode"
+    depends on MFD_NPM13XX
+    help
+      Read the active-low SHPHLD key and VBUS events over the Zephyr
+      nPM13xx MFD. The board must provide a liot-pmic alias and reserve
+      the SHPHLD and VBUS events for the power key poller.

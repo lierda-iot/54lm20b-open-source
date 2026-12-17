@@ -48,6 +48,7 @@ config AUDIO_RECORDER_OPUS_COMPLEXITY
     default 1
     range 0 10
 
+rsource "../../../../component/driver/pmic/Kconfig"
 rsource "../../../../component/driver/codec/Kconfig"
 rsource "../../../../component/driver/lcd/Kconfig"
 rsource "../../../../component/driver/cdc_acm/Kconfig"

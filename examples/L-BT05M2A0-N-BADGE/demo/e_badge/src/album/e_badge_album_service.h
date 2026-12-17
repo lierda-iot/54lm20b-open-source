@@ -18,6 +18,8 @@ void e_badge_album_snapshot(struct eb_album_state *);
 /* UI acquired workspace before open. Close is asynchronous and cancels decode. */
 int e_badge_album_service_open(unsigned index, uint16_t background);
 void e_badge_album_service_close(void);
+/* Cancel viewing and poll until all active imports have completed. */
+bool e_badge_album_service_shutdown(void);
 void e_badge_album_frame_ack(uint32_t serial, uint32_t refresh_us);
 /* UI holds this from snapshot through synchronous LVGL flush. */
 void e_badge_album_frame_lock(void);

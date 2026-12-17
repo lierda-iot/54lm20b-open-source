@@ -40,6 +40,7 @@ static const struct flash_area *eb_album_area;
 static uint8_t eb_album_aux[EB_ALBUM_AUX_BYTES] __aligned(16);
 static struct eb_album_decoder *eb_album_decoder;
 static atomic_t eb_album_close_pending;
+static atomic_t eb_album_shutdown;
 static atomic_t eb_album_generation, eb_album_ack, eb_album_display_claimed;
 static uint32_t eb_album_current_generation;
 static bool eb_album_lease;
@@ -251,6 +252,11 @@ static void eb_album_worker(void *a, void *b, void *c)
     LOG_INF("Album ready: files=%u error=%d; no automatic format", eb_album_store.count, ret);
     for (;;)
     {
+        if (atomic_get(&eb_album_shutdown) && !eb_album_store.active)
+        {
+            eb_album_release();
+            return;
+        }
         if (atomic_cas(&eb_album_close_pending, 1, 0))
         {
             k_mutex_lock(&eb_album_canvas_lock, K_FOREVER);
@@ -313,6 +319,15 @@ static void eb_album_worker(void *a, void *b, void *c)
 }
 K_THREAD_STACK_DEFINE(eb_album_stack, 4096);
 static struct k_thread eb_album_thread;
+bool e_badge_album_service_shutdown(void)
+{
+    if (atomic_cas(&eb_album_shutdown, 0, 1))
+    {
+        atomic_inc(&eb_album_generation);
+    }
+    return k_thread_join(&eb_album_thread, K_NO_WAIT) == 0;
+}
+
 void e_badge_album_service_init(void)
 {
     k_thread_create(&eb_album_thread, eb_album_stack, K_THREAD_STACK_SIZEOF(eb_album_stack),

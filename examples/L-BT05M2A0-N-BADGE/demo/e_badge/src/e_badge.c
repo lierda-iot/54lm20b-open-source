@@ -1,5 +1,6 @@
 #include "user_main.h"
 #include "e_badge_ui.h"
+#include "e_badge_power.h"
 #include "e_badge_recorder.h"
 #include "e_badge_music.h"
 #include "e_badge_audio.h"
@@ -26,11 +27,17 @@ static void e_badge_touch_read(lv_indev_drv_t *driver, lv_indev_data_t *data)
 
 int user_main(void)
 {
+    int ret = e_badge_power_wait();
+    if (ret)
+    {
+        printk("[e_badge] Power key initialization failed: %d\n", ret);
+        return ret;
+    }
     (void)lcd_board_log_init();
     LIOT_LOG_INF("e_badge", "8-item v3 badge menu, initial_theme=%s",
                  IS_ENABLED(CONFIG_E_BADGE_NIGHT_THEME) ? "night" : "day");
     lv_init();
-    int ret = board_lcd_init();
+    ret = board_lcd_init();
     if (ret)
     {
         LIOT_LOG_ERR("e_badge", "LCD init failed: %d", ret);
@@ -73,6 +80,10 @@ int user_main(void)
         e_badge_album_poll(k_uptime_get_32());
         lv_timer_handler();
         e_badge_album_render_done();
+        if (e_badge_power_shutdown_requested())
+        {
+            e_badge_power_shutdown();
+        }
         k_msleep(5);
     }
 }

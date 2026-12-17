@@ -21,6 +21,8 @@ struct music_player_platform {
 };
 void music_player_service_init_with_platform(const struct music_player_platform *);
 void music_player_service_init(void);
+/* Stop audio and poll for completion of the current Flash transaction. */
+bool music_player_service_shutdown(void);
 void music_player_service_snapshot(struct music_player_state *);
 /* UI commands are nonblocking; all Flash/Codec work runs in one owner thread. */
 int music_player_service_action(enum music_player_command);
@@ -28,4 +30,5 @@ int music_player_service_action(enum music_player_command);
 int music_player_service_import(uint8_t command, const uint8_t *data, size_t size,
                                  uint32_t *arg, uint32_t *extra);
 void music_player_usb_start(void);
+void music_player_usb_shutdown(void);
 #endif

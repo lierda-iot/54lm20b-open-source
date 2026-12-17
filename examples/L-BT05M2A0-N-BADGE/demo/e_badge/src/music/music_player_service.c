@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <string.h>
 #include <zephyr/kernel.h>
+#include <zephyr/sys/atomic.h>
 #include <zephyr/drivers/flash.h>
 #include <zephyr/storage/flash_map.h>
 #include <zephyr/sys/byteorder.h>
@@ -46,6 +47,7 @@ static uint8_t tx[1024];
 static size_t tx_used;
 static uint32_t submitted, play_started;
 static int64_t import_activity;
+static atomic_t shutdown_pending;
 
 void music_player_service_snapshot(struct music_player_state *out)
 {
@@ -312,6 +314,10 @@ static void worker(void *a, void *b, void *c)
     publish(ret ? MUSIC_ERROR : (store.committed ? MUSIC_READY : MUSIC_EMPTY), ret);
     LOG_INF("Flash init: error=%d music_owned=%u committed=%u (no automatic format)", ret, store.owned,store.committed);
     for (;;) {
+        if (atomic_get(&shutdown_pending) && !store.active) {
+            (void)close_audio();
+            return;
+        }
         struct command cmd;
         if (!k_msgq_get(&commands, &cmd, playing ? K_NO_WAIT : K_MSEC(100))) {
             int result = handle(&cmd);
@@ -329,6 +335,12 @@ static void worker(void *a, void *b, void *c)
 }
 K_THREAD_STACK_DEFINE(worker_stack, 16384);
 static struct k_thread worker_thread;
+bool music_player_service_shutdown(void)
+{
+    atomic_set(&shutdown_pending, 1);
+    return k_thread_join(&worker_thread, K_NO_WAIT) == 0;
+}
+
 void music_player_service_init_with_platform(const struct music_player_platform *hooks)
 {
     if (hooks) platform = *hooks;

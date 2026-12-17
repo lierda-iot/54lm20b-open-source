@@ -23,6 +23,8 @@ target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c sr
     assets/fonts/e_badge_font_menu.c assets/fonts/e_badge_font_recorder.c assets/fonts/e_badge_font_music.c assets/fonts/e_badge_font_album.c
     "${BADGE_LCD_BOARD}/board_power.c" "${BADGE_LCD_BOARD}/lcd_board.c")
 target_include_directories(app PRIVATE src src/album vendor/miniz assets/icons "${RECORDER_SOURCE}" "${MUSIC_SOURCE}" "${BADGE_LCD_BOARD}" "${APP_LVGL_PORT}")
+target_sources(app PRIVATE src/e_badge_power.c)
+add_subdirectory("${OPENSDK_ROOT}/component/driver/pmic" "${CMAKE_CURRENT_BINARY_DIR}/pmic")
 add_subdirectory("${OPENSDK_ROOT}/component/kernel" "${CMAKE_CURRENT_BINARY_DIR}/kernel")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/cdc_acm" "${CMAKE_CURRENT_BINARY_DIR}/cdc_acm")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/lcd" "${CMAKE_CURRENT_BINARY_DIR}/lcd")

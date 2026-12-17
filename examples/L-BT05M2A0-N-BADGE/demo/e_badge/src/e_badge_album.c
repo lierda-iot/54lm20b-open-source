@@ -183,16 +183,42 @@ void e_badge_album_poll(uint32_t now)
         if ((int32_t)(lv_tick_get() - (uint32_t)s->present_at_ms) < 0)
         { e_badge_display_album_wait(true); return; }
         e_badge_display_album_wait(false);
-        lv_img_cache_invalidate_src(&e_badge_album.descriptor);
-        e_badge_album.source = (struct eb_album_image){.magic = EB_ALBUM_IMAGE_MAGIC, .frame = s->frame};
-        e_badge_album.descriptor = (lv_img_dsc_t){.header = {.cf = LV_IMG_CF_RAW,
-            .w = s->frame.width, .h = s->frame.height},
-            .data_size = sizeof(e_badge_album.source), .data = (const uint8_t *)&e_badge_album.source};
-        lv_img_set_src(e_badge_album.image, &e_badge_album.descriptor);
-        lv_obj_set_pos(e_badge_album.image, (360 - s->frame.width) / 2, (360 - s->frame.height) / 2);
-        lv_obj_clear_flag(e_badge_album.image, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(e_badge_album.message, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_invalidate(e_badge_album.image); e_badge_album.serial = s->serial;
+        if (s->frame.format == EB_ALBUM_DELTA && s->frame.index > 1 && e_badge_album.serial)
+        {
+            /* Reassigning the LVGL source invalidates the entire object. The
+             * line decoder already points to this same locked canvas. */
+            e_badge_album.source.frame = s->frame;
+            if (!s->frame.dirty_count)
+            {
+                e_badge_album.serial = e_badge_album.acked_serial = s->serial;
+                e_badge_album_frame_ack(s->serial, 0);
+                return;
+            }
+            lv_area_t bounds;
+            lv_obj_get_coords(e_badge_album.image, &bounds);
+            for (unsigned i = 0; i < s->frame.dirty_count; ++i)
+            {
+                const struct eb_album_rect *r = &s->frame.dirty[i];
+                lv_area_t area = {.x1 = bounds.x1 + r->x, .y1 = bounds.y1 + r->y};
+                area.x2 = area.x1 + r->width - 1;
+                area.y2 = area.y1 + r->height - 1;
+                lv_obj_invalidate_area(e_badge_album.image, &area);
+            }
+        }
+        else
+        {
+            lv_img_cache_invalidate_src(&e_badge_album.descriptor);
+            e_badge_album.source = (struct eb_album_image){.magic = EB_ALBUM_IMAGE_MAGIC, .frame = s->frame};
+            e_badge_album.descriptor = (lv_img_dsc_t){.header = {.cf = LV_IMG_CF_RAW,
+                .w = s->frame.width, .h = s->frame.height},
+                .data_size = sizeof(e_badge_album.source), .data = (const uint8_t *)&e_badge_album.source};
+            lv_img_set_src(e_badge_album.image, &e_badge_album.descriptor);
+            lv_obj_set_pos(e_badge_album.image, (360 - s->frame.width) / 2, (360 - s->frame.height) / 2);
+            lv_obj_clear_flag(e_badge_album.image, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(e_badge_album.message, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_invalidate(e_badge_album.image);
+        }
+        e_badge_album.serial = s->serial;
         e_badge_album.refresh_before = e_badge_display_refresh_count();
         lv_refr_now(NULL);
     }

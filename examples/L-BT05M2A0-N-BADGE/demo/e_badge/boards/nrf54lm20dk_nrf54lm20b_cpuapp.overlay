@@ -3,6 +3,24 @@
 #include "../../audio_recorder/boards/audio_hardware.overlay"
 / {
     model = "Lierda BADGE e_badge menu";
+    aliases {
+        liot-pmic = &badge_pmic;
+    };
+};
+
+/* K1 shorts U11 SHPHLD to ground. MFD applies and strobes this on boot. */
+&badge_pmic {
+    ship-to-active-time-ms = <3008>;
+};
+
+/* Keep the panel, touch and mic off until the power key is accepted. */
+&badge_lcd_supply {
+    regulator-boot-off;
+};
+
+&recorder_mic_supply {
+    /delete-property/ regulator-boot-on;
+    regulator-boot-off;
 };
 /* Reserve the last 16 KiB for the LCD's FLPR sQSPI program. */
 &cpuapp_sram {

@@ -22,6 +22,7 @@ config OPENSDK_TIME
     bool
     default y if APP_LVGL_TRIAL
 
+rsource "driver/pmic/Kconfig"
 rsource "driver/lcd/Kconfig"
 
 rsource "driver/codec/Kconfig"

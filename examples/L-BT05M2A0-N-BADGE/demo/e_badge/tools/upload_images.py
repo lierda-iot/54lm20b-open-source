@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import original PNG/GIF files into e_badge's dedicated 2 MiB album partition.
+"""Import PNG/GIF files into e_badge's dedicated 2 MiB album partition.
 Requires pyserial only for USB operations. No erasure without explicit consent.
 """
 import argparse
@@ -12,6 +12,7 @@ import time
 MAGIC = b'MMP3'
 INFO, BEGIN, DATA, END, ABORT = range(32, 37)
 LAYOUT = 37
+SUPPORTS_EBD1 = 8
 ALBUM_OFFSET, ALBUM_BYTES = 0x200000, 0x200000
 CAPACITY = ALBUM_BYTES - 4096
 MAX_FILES, MAX_SOURCE, MAX_GIF_SOURCE = 16, 512, 360
@@ -42,7 +43,7 @@ def image_format(data):
         raise ValueError(f'source {width}x{height} exceeds {limit}x{limit}; resize before import')
     return kind,width,height
 
-def build_bundle(paths):
+def build_bundle(paths, gif_lz4=False, report=print):
     if not 1<=len(paths)<=MAX_FILES: raise ValueError(f'select 1..{MAX_FILES} images')
     index=bytearray()
     payload=bytearray()
@@ -52,6 +53,15 @@ def build_bundle(paths):
         kind,w,h=image_format(data)
         while (start+len(payload))%4: payload.append(0)
         offset=start+len(payload)
+        if gif_lz4 and kind == 2:
+            if __package__:
+                from .album_delta import encode_gif
+            else:
+                from album_delta import encode_gif
+            original_size = len(data)
+            data = encode_gif(data, CAPACITY - offset)
+            kind = 3
+            report(f'{path}: {w}x{h}, GIF {original_size} bytes -> EBD1 {len(data)} bytes')
         name=Path(path).name.encode('utf-8')[:47].decode('utf-8','ignore').encode('utf-8')
         if not name or any(c<32 for c in name): raise ValueError('invalid image filename')
         index+=struct.pack('<IIIHH48s',offset,len(data),binascii.crc32(data),kind,0,name)
@@ -110,7 +120,9 @@ def query_layout(link):
         if error.code in (-134,-95,-38):return None
         raise
 
-def validate_target(capacity,layout):
+def validate_target(capacity,layout,flags=0,requires_ebd1=False):
+    if requires_ebd1 and not flags & SUPPORTS_EBD1:
+        raise ValueError('firmware lacks EBD1 support; update firmware or omit --gif-lz4. No erase sent')
     if capacity!=CAPACITY:
         raise ValueError(f'device reports album capacity={capacity}; this tool requires {CAPACITY} '
                          '(2 MiB layout). Reopen and program the latest HEX, then reset the board; '
@@ -119,11 +131,45 @@ def validate_target(capacity,layout):
         raise ValueError(f'device album layout={layout}; expected offset=0x{ALBUM_OFFSET:x}, '
                          f'bytes={ALBUM_BYTES}; no Flash erase command was sent')
 
+def bundle_requires_ebd1(bundle):
+    count = struct.unpack_from('<I', bundle, 8)[0]
+    return any(struct.unpack_from('<H', bundle, 32 + i * 64 + 12)[0] == 3
+               for i in range(count))
+
+
+def transfer(link, begin, payload, flags, *, samples=None, progress=None):
+    """Both protocols use adjacent BEGIN/DATA/END/ABORT commands and 512-byte writes."""
+    header = [len(payload), binascii.crc32(payload)]
+    if samples is not None:
+        header.append(samples)
+    header.append(flags)
+    link.request(begin, struct.pack('<' + 'I' * len(header), *header))
+    committed = False
+    try:
+        for offset in range(0, len(payload), 512):
+            block = payload[offset:offset + 512]
+            cursor, _ = link.request(begin + 1, struct.pack('<I', offset) + block)
+            if cursor != offset + len(block):
+                raise RuntimeError('device cursor mismatch')
+            if progress:
+                progress(cursor, len(payload))
+        link.request(begin + 2)
+        committed = True
+    finally:
+        if not committed:
+            try:
+                link.request(begin + 3)
+            except Exception:
+                pass  # Preserve the original failure if the device disconnected.
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--port',help='CON1 USB CDC, e.g. /dev/ttyACM0')
     ap.add_argument('--list-ports',action='store_true')
     ap.add_argument('--files',nargs='+',type=Path)
+    ap.add_argument('--gif-lz4', action='store_true',
+                    help='convert GIFs to RGB565 delta strips with LZ4 (requires Pillow and lz4)')
     ap.add_argument('--info',action='store_true')
     ap.add_argument('--erase-existing-data',action='store_true',help='CONFIRM replacing ONLY the 2 MiB album partition')
     ap.add_argument('--erase-legacy-data',action='store_true',help='ADDITIONAL CONFIRMATION: allow replacing old audio overlapping the album region')
@@ -132,12 +178,12 @@ def main():
     args=ap.parse_args()
     if args.erase_legacy_data and not args.erase_existing_data:ap.error('--erase-legacy-data requires --erase-existing-data')
     if args.erase_existing_data and not args.files:ap.error('--erase-existing-data requires --files')
-    try:bundle=build_bundle(args.files) if args.files else None
+    try:bundle=build_bundle(args.files, args.gif_lz4) if args.files else None
     except (ValueError,OSError) as e:ap.error(str(e))
     if args.pack_only:
         if bundle is None:ap.error('--pack-only requires --files')
         args.pack_only.write_bytes(bundle)
-        print(f'Pack: {len(args.files)} files, {len(bundle)} bytes; original PNG/GIF data retained')
+        print(f'Pack: {len(args.files)} files, {len(bundle)} / {CAPACITY} bytes')
         return
     try:
         import serial
@@ -153,6 +199,7 @@ def main():
             port.dtr=True;time.sleep(0.3)
             link=Link(port,args.timeout)
             capacity,flags=link.request(INFO)
+            print(f'RGB565 delta/LZ4 (EBD1): {bool(flags & SUPPORTS_EBD1)}')
             print(f'Album capacity={capacity}, files={flags>>8}, owned={bool(flags&1)}, committed={bool(flags&2)}, legacy_overlap={bool(flags&4)}')
             layout=query_layout(link)
             if layout is None:
@@ -162,23 +209,15 @@ def main():
             if capacity!=CAPACITY:
                 print(f'Firmware/tool mismatch: expected album capacity={CAPACITY} (2 MiB layout)')
             if bundle:
-                validate_target(capacity,layout)
+                validate_target(capacity, layout, flags, bundle_requires_ebd1(bundle))
                 if len(bundle)>capacity:raise ValueError(f'pack {len(bundle)} bytes exceeds device capacity {capacity}')
                 print('CONFIRMED: replace album partition 0x200000..0x3fffff only; leave the album screen first.')
-                begun=False
-                try:
-                    link.request(BEGIN,struct.pack('<III',len(bundle),binascii.crc32(bundle),1 | (2 if args.erase_legacy_data else 0)))
-                    begun=True
-                    for offset in range(0,len(bundle),512):
-                        block=bundle[offset:offset+512]
-                        cursor,_=link.request(DATA,struct.pack('<I',offset)+block)
-                        if cursor!=offset+len(block):raise RuntimeError('device cursor mismatch')
-                        if offset%16384==0:print(f'\rImport: {100*cursor//len(bundle)}%',end='',flush=True)
-                    link.request(END);begun=False
-                    print(f'\rImport complete: {len(args.files)} PNG/GIF files, {len(bundle)} bytes. Open Album on the badge.')
-                finally:
-                    if begun:
-                        try:link.request(ABORT)
-                        except Exception:pass
+
+                def report(cursor, total):
+                    if cursor % 16384 == 0:
+                        print(f'\rImport: {100*cursor//total}%', end='', flush=True)
+
+                transfer(link, BEGIN, bundle, 3 if args.erase_legacy_data else 1, progress=report)
+                print(f'\rImport complete: {len(args.files)} PNG/GIF files, {len(bundle)} bytes. Open Album on the badge.')
     except (OSError,ValueError,RuntimeError,TimeoutError) as e:ap.exit(1,f'error: {e}\n')
 if __name__=='__main__':main()

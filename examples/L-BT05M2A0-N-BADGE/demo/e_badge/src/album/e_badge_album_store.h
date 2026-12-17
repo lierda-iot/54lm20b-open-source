@@ -32,5 +32,6 @@ int eb_album_store_append(struct eb_album_store *, uint32_t offset, const void *
 int eb_album_store_finish(struct eb_album_store *);
 void eb_album_store_abort(struct eb_album_store *);
 int eb_album_store_read(struct eb_album_store *, unsigned index, uint32_t offset, void *, size_t);
-int eb_album_store_verify(struct eb_album_store *, unsigned index, bool (*cancel)(void *), void *);
+/* Caller supplies the I/O callbacks and context. Sets size and CRC policy. */
+int eb_album_store_prepare(struct eb_album_store *, unsigned index, struct eb_album_io *);
 #endif

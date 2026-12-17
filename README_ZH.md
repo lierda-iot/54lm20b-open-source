@@ -100,6 +100,7 @@ open_sdk/
 │   │   ├── cdc_acm/                   # USB CDC ACM 收发及队列
 │   │   ├── codec/                     # ES8311、ES8374 驱动
 │   │   ├── lcd/                       # GC9B72 显示驱动
+│   │   ├── pmic/                      # nPM1300 侧键事件与 Ship 模式
 │   │   └── tp/
 │   │       └── bl6178/                # BL6178 触摸驱动
 │   ├── kernel/
@@ -110,9 +111,10 @@ open_sdk/
 │   │   │   ├── liot_codec/            # 音频接口
 │   │   │   ├── liot_lcd/              # 显示接口
 │   │   │   ├── liot_log/              # 日志接口
+│   │   │   ├── liot_pmic/             # 电源管理接口
 │   │   │   └── liot_time/             # 软件时钟
 │   │   └── port/
-│   │       └── zephyr/                # CDC ACM、Codec、LCD 平台适配
+│   │       └── zephyr/                # CDC ACM、Codec、LCD、PMIC 平台适配
 │   ├── thirdparty/
 │   │   ├── lvgl/                      # 图形库
 │   │   └── mp3/

@@ -76,6 +76,7 @@ static uint32_t audio_recorder_active_generation;
 static atomic_t audio_recorder_generation;
 K_MUTEX_DEFINE(audio_recorder_state_mutex);
 K_SEM_DEFINE(audio_recorder_boot, 0, 1);
+K_SEM_DEFINE(audio_recorder_drained, 0, 1);
 
 /* Producer only writes free ring space. Writer returns a block AFTER Flash
  * readback succeeds. Metadata is locked; the immutable peek remains reserved
@@ -90,6 +91,7 @@ K_SEM_DEFINE(audio_recorder_stream_done, 0, 1);
 K_SEM_DEFINE(audio_recorder_stream_space, 0, 1);
 
 enum audio_recorder_operation { AUDIO_RECORDER_COMMAND_RECORD, AUDIO_RECORDER_COMMAND_SAVE,
+                                AUDIO_RECORDER_COMMAND_SHUTDOWN,
                                 AUDIO_RECORDER_COMMAND_PLAY, AUDIO_RECORDER_COMMAND_DELETE, AUDIO_RECORDER_COMMAND_CLEAN };
 struct audio_recorder_command
 {
@@ -1035,6 +1037,20 @@ static void audio_recorder_worker(void *a, void *b, void *c)
             }
             continue;
         }
+        if (command.operation == AUDIO_RECORDER_COMMAND_SHUTDOWN)
+        {
+            /* All earlier work has returned, including the Opus writer join,
+             * commit, deletion, cleanup and idle sector preparation. */
+            k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
+            bool retry = audio_recorder_snapshot.phase == AUDIO_RECORDER_SAVE_ERROR;
+            k_mutex_unlock(&audio_recorder_state_mutex);
+            k_sem_give(&audio_recorder_drained);
+            if (!retry)
+            {
+                return;
+            }
+            continue;
+        }
         idle_prepare_failed = false;
         audio_recorder_active_generation = command.generation;
         if (audio_recorder_cancelled(NULL))
@@ -1388,4 +1404,27 @@ const struct audio_recorder_actions *audio_recorder_service_actions(void)
 void audio_recorder_service_idle_prepare(bool allowed)
 {
     atomic_set(&audio_recorder_idle_prepare_allowed, allowed);
+}
+
+int audio_recorder_service_shutdown(void)
+{
+#ifdef AUDIO_RECORDER_EXTERNAL_BUFFER
+    if (!audio_recorder_ram)
+    {
+        return 0; /* Initialization failed before the worker was started. */
+    }
+#endif
+    audio_recorder_service_idle_prepare(false);
+    (void)audio_recorder_request_stop(NULL);
+    (void)audio_recorder_request_stop_play(NULL);
+    const struct audio_recorder_command drain = {.operation = AUDIO_RECORDER_COMMAND_SHUTDOWN};
+    int ret = k_msgq_put(&audio_recorder_commands, &drain, K_FOREVER);
+    if (!ret)
+    {
+        k_sem_take(&audio_recorder_drained, K_FOREVER);
+        k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
+        ret = audio_recorder_snapshot.phase == AUDIO_RECORDER_SAVE_ERROR ? -EIO : 0;
+        k_mutex_unlock(&audio_recorder_state_mutex);
+    }
+    return ret;
 }

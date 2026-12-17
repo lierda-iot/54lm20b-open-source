@@ -9,7 +9,7 @@ set(MUSIC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/music")
 set(RECORDER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/recorder")
 set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/src/lvgl_port")
 target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c src/e_badge_recorder.c src/e_badge_music.c src/e_badge_music_backend.c src/e_badge_audio.c src/e_badge_mp3_memory.c src/e_badge_album.c
-    src/album/e_badge_album_codec.c src/album/e_badge_album_png.c
+    src/album/e_badge_album_codec.c src/album/e_badge_album_png.c src/album/e_badge_album_delta.c
     src/album/e_badge_album_canvas.c src/album/e_badge_album_image.c
     src/album/e_badge_album_store.c src/album/e_badge_album_service.c
     vendor/miniz/miniz_tinfl.c
@@ -49,4 +49,5 @@ target_link_libraries(app PRIVATE opensdk_opus)
 # Keep GC9B72 RGB mode and zero-copy wire-order writes local to this application.
 zephyr_ld_options("-Wl,--wrap=liot_lcd_init_ex")
 set_source_files_properties(src/album/e_badge_album_codec.c src/album/e_badge_album_canvas.c
+    src/album/e_badge_album_delta.c
     "${APP_LVGL_PORT}/e_badge_panel.c" PROPERTIES COMPILE_OPTIONS "-O2")

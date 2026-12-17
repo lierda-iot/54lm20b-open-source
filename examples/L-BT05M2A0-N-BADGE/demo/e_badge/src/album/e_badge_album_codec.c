@@ -2,15 +2,20 @@
 _Static_assert(sizeof(struct eb_album_decoder) <= EB_ALBUM_AUX_BYTES, "Album auxiliary budget");
 uint32_t eb_album_crc32(uint32_t crc, const void *data, size_t size)
 {
+    /* Reflected IEEE CRC-32, four bits per lookup. */
+    static const uint32_t table[16] = {
+        0x00000000U, 0x1db71064U, 0x3b6e20c8U, 0x26d930acU,
+        0x76dc4190U, 0x6b6b51f4U, 0x4db26158U, 0x5005713cU,
+        0xedb88320U, 0xf00f9344U, 0xd6d6a3e8U, 0xcb61b38cU,
+        0x9b64c2b0U, 0x86d3d2d4U, 0xa00ae278U, 0xbdbdf21cU,
+    };
     const uint8_t *p = data;
     crc = ~crc;
     while (size--)
     {
         crc ^= *p++;
-        for (unsigned i = 0; i < 8; ++i)
-        {
-            crc = (crc >> 1) ^ (0xedb88320U & (0U - (crc & 1U)));
-        }
+        crc = (crc >> 4) ^ table[crc & 15U];
+        crc = (crc >> 4) ^ table[crc & 15U];
     }
     return ~crc;
 }
@@ -42,16 +47,28 @@ int eb_album_read(struct eb_album_decoder *d, void *buffer, size_t size)
         }
         if (d->pos < d->cache_offset || d->pos >= d->cache_offset + d->cache_size)
         {
+            /* Count each flash byte once, including the header that delta_init
+             * revisits in the first cache line. Never accept a gap in the CRC. */
+            bool verify = d->io.verify_delta && !d->loops;
+            if (verify && d->pos != d->cache_offset + d->cache_size)
+            { return d->error = -EBADMSG; }
             d->cache_offset = d->pos;
             d->cache_size = d->io.size - d->pos;
-            if (d->cache_size > sizeof(d->cache))
+            if (d->cache_size > d->cache_capacity)
             {
-                d->cache_size = sizeof(d->cache);
+                d->cache_size = d->cache_capacity;
             }
             int ret = d->io.read(d->io.context, d->pos, d->cache, d->cache_size);
             if (ret)
             {
                 return d->error = ret;
+            }
+            if (verify)
+            {
+                d->stream_crc = eb_album_crc32(d->stream_crc, d->cache, d->cache_size);
+                if (d->cache_offset + d->cache_size == d->io.size &&
+                    d->stream_crc != d->io.expected_crc)
+                { return d->error = -EBADMSG; }
             }
         }
         size_t offset = d->pos - d->cache_offset;
@@ -81,7 +98,7 @@ int eb_album_byte(struct eb_album_decoder *d)
     int ret = eb_album_read(d, &value, 1);
     return ret ? ret : value;
 }
-static uint16_t eb_album_le16(const uint8_t *p)
+uint16_t eb_album_le16(const uint8_t *p)
 {
     return (uint16_t)p[0] | (uint16_t)p[1] << 8;
 }
@@ -163,7 +180,7 @@ static int eb_gif_descriptor(struct eb_album_decoder *d, struct eb_gif_frame *f)
                     uint8_t loop[5];
                     if (eb_album_read(d, loop, 5)) { return d->error; }
                     if (loop[0] != 3 || loop[1] != 1 || loop[4]) { return -EBADMSG; }
-                    d->gif.repeat = eb_album_le16(loop + 2);
+                    d->repeat = eb_album_le16(loop + 2);
                 }
                 else if (eb_gif_blocks(d)) { return d->error ? d->error : -EBADMSG; }
             }
@@ -321,7 +338,7 @@ static int eb_gif_restore(struct eb_album_decoder *d, uint16_t *pixels)
 {
     uint32_t resume = d->pos;
     eb_album_fill(d, pixels, d->background);
-    if (eb_album_seek(d, d->gif.start)) { return d->error; }
+    if (eb_album_seek(d, d->start)) { return d->error; }
     for (uint32_t i = 0; i < d->index; ++i)
     {
         struct eb_gif_frame f;
@@ -351,7 +368,7 @@ static int eb_gif_init(struct eb_album_decoder *d, const uint8_t *h)
     eb_album_dimensions(d);
     d->gif.background_index = h[11];
     d->gif.background_color = d->background;
-    d->gif.repeat = UINT32_MAX; /* No loop extension: play once. */
+    d->repeat = UINT32_MAX; /* No loop extension: play once. */
     d->pos = 13;
     if (h[10] & 0x80)
     {
@@ -361,20 +378,20 @@ static int eb_gif_init(struct eb_album_decoder *d, const uint8_t *h)
         const uint8_t *rgb = d->gif.global + h[11] * 3U;
         d->gif.background_color = eb_album_rgb(rgb[0], rgb[1], rgb[2]);
     }
-    d->gif.start = d->pos;
+    d->start = d->pos;
     for (;;)
     {
         struct eb_gif_frame f;
         int ret = eb_gif_descriptor(d, &f);
         if (ret < 0) { return ret; }
         if (!ret) { break; }
-        if (++d->gif.frames > 4096) { return -E2BIG; }
+        if (++d->frames > 4096) { return -E2BIG; }
         int minimum = eb_album_byte(d);
         if (minimum < 2 || minimum > 8) { return -EBADMSG; }
         if (eb_gif_blocks(d)) { return d->error ? d->error : -EBADMSG; }
     }
-    if (!d->gif.frames) { return -EBADMSG; }
-    return eb_album_seek(d, d->gif.start);
+    if (!d->frames) { return -EBADMSG; }
+    return eb_album_seek(d, d->start);
 }
 int eb_album_codec_open(struct eb_album_decoder **out, const struct eb_album_io *io,
                         void *work, size_t work_size, void *aux, size_t aux_size, uint16_t background)
@@ -388,10 +405,18 @@ int eb_album_codec_open(struct eb_album_decoder **out, const struct eb_album_io 
     d->io = *io; d->background = background;
     d->pixels = work;
     d->scratch = (uint8_t *)work + EB_ALBUM_CANVAS_BYTES;
+    d->cache = d->small_cache;
+    d->cache_capacity = sizeof(d->small_cache);
+    if (io->verify_delta)
+    {
+        d->cache = (uint8_t *)d->scratch + EB_ALBUM_SCRATCH_BYTES - EB_DELTA_CACHE_BYTES;
+        d->cache_capacity = EB_DELTA_CACHE_BYTES;
+    }
     d->gif.prefix = d->scratch;
     d->gif.suffix = (uint8_t *)(d->gif.prefix + 4096);
     uint8_t h[13];
     if (eb_album_read(d, h, sizeof(h))) { return d->error; }
+    if (io->verify_delta && memcmp(h, EB_DELTA_MAGIC, 4)) { return -EBADMSG; }
     int ret;
     if (!memcmp(h, "GIF87a", 6) || !memcmp(h, "GIF89a", 6))
     {
@@ -400,6 +425,11 @@ int eb_album_codec_open(struct eb_album_decoder **out, const struct eb_album_io 
     else if (!memcmp(h, "\x89PNG\r\n\x1a\n", 8))
     {
         d->format = EB_ALBUM_PNG; ret = eb_album_seek(d, 8);
+    }
+    else if (!memcmp(h, EB_DELTA_MAGIC, 4))
+    {
+        d->format = EB_ALBUM_DELTA;
+        ret = eb_album_delta_init(d);
     }
     else { return -ENOTSUP; }
     if (ret) { return ret; }
@@ -410,22 +440,29 @@ int eb_album_codec_next(struct eb_album_decoder *d, struct eb_album_frame *frame
 {
     if (!d || !frame) { return -EINVAL; }
     if (d->io.cancelled && d->io.cancelled(d->io.context)) { return -ECANCELED; }
-    uint32_t delay = 0;
+    if (d->format != EB_ALBUM_PNG && d->index == d->frames)
+    {
+        if (d->frames == 1 || d->repeat == UINT32_MAX ||
+            (d->repeat && d->loops >= d->repeat)) { return 0; }
+        ++d->loops;
+        d->index = 0;
+        if (eb_album_seek(d, d->start)) { return d->error; }
+    }
+    *frame = (struct eb_album_frame){.pixels = d->pixels, .format = d->format,
+        .background = d->background, .animated = d->frames > 1};
     if (d->format == EB_ALBUM_PNG)
     {
         if (d->index) { return 0; }
         int ret = eb_album_png(d);
         if (ret) { return ret; }
     }
+    else if (d->format == EB_ALBUM_DELTA)
+    {
+        int ret = eb_album_delta_next(d, frame);
+        if (ret) { return ret; }
+    }
     else
     {
-        if (d->index == d->gif.frames)
-        {
-            if (d->gif.frames == 1 || d->gif.repeat == UINT32_MAX ||
-                (d->gif.repeat && d->gif.loops >= d->gif.repeat)) { return 0; }
-            ++d->gif.loops; d->index = 0;
-            if (eb_album_seek(d, d->gif.start)) { return d->error; }
-        }
         uint16_t *back = d->pixels;
         if (!d->index) { eb_album_fill(d, back, d->background); }
         else
@@ -445,12 +482,10 @@ int eb_album_codec_next(struct eb_album_decoder *d, struct eb_album_frame *frame
         ret = eb_gif_lzw(d, &f, back);
         if (ret) { return ret; }
         d->gif.last = f;
-        delay = (uint32_t)f.delay * 10U;
-        if (!delay) { delay = 100; } /* No delay specified: use a finite default. */
+        frame->delay_ms = f.delay ? (uint32_t)f.delay * 10U : 100U;
     }
-    *frame = (struct eb_album_frame){.pixels = d->pixels, .width = d->out_width,
-        .height = d->out_height, .delay_ms = delay, .index = ++d->index,
-        .animated = d->format == EB_ALBUM_GIF && d->gif.frames > 1, .format = d->format,
-        .background = d->background};
+    frame->width = d->out_width;
+    frame->height = d->out_height;
+    frame->index = ++d->index;
     return 1;
 }

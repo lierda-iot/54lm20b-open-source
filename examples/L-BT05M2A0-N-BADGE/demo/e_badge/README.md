@@ -94,7 +94,8 @@ ES8375、麦克风 LDO2 1.8 V 和 SPI NOR 接线保持一致。播放时连接�
 
 ### GIF 播放时序与颜色
 
-GIF 由本例程的 LZW 解码器处理，LVGL 负责绘制，不使用 LVGL 自带 GIF 控件。
+原始 GIF 由本例程的 LZW 解码器处理。导入时可加 `--gif-lz4`，改由电脑合成动画，设备解压 RGB565 差分块。
+两种路径均由 LVGL 绘制，共用同一播放时钟。
 上一版在到达帧间隔后才解码下一帧，并以解码完成时间重新设置下一次等待，导致解码/刷新耗时累积到播放时长中。
 当前在整帧发送成功后立即预解码下一帧，按绝对时间安排显示；等待期间 LCD 保留旧画面，输入处理继续运行。
 单画布仍通过互斥锁保护，直到最后一块 LCD 发送成功才确认该帧，发送失败会重试，触摸重绘也不能提前显示未来帧。
@@ -132,6 +133,30 @@ GIF/PNG 的 RGB565 数据保持原有颜色精度；已导入的图片无需重�
   Flash 中位于地址 0 的独立音乐例程旧副本仍作为未知内容保护，可通过录音历史中的“清理旧数据”入口确认清除。
   当前仍使用专用分区格式，尚未引入文件系统。
 
+### Windows 上位机「电子吧唧 · 媒体助手」
+
+双击本例程目录下的 [tools/studio/BadgeStudio.exe](tools/studio/BadgeStudio.exe) 即可启动，无需安装 Python。
+通过 CON1 连接 USB，关闭占用端口的串口监视器，选择串口并点击「读取设备」。
+可在未连接设备时预览、转换和导出相册资源包。
+
+- **相册** 支持拖入或选择最多 16 张 PNG/GIF，选中图片可查看圆屏预览、上移、下移或移除。
+  默认开启 GIF 差分压缩。设备未支持 EBD1 或转码后容量不足时可取消勾选，重新生成原始格式资源包。
+- **音乐** 支持一首 MP3。符合固件要求且容量足够的文件直接导入，其他 MP3 尝试通过 FFmpeg
+  转为 8 kHz、单声道、32 kbps。转换在临时目录完成。「设备播放」和「停止」控制设备上已存的歌曲。
+- 导入前退出设备相册并停止音频。确认后会替换所选分区的全部内容，遇到旧版音频会单独询问。
+  传输时保持连接，进度条走完后等待设备校验成功。如果中断，需重新导入该分区。
+
+从源码运行或重新打包时，在 `e_badge` 目录执行以下 PowerShell 命令。已有虚拟环境可跳过第一行。
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install PySide6-Essentials Pillow lz4 pyserial imageio-ffmpeg
+.\.venv\Scripts\python.exe tools/badge_studio.py
+# 重新生成 tools/studio/BadgeStudio.exe
+.\.venv\Scripts\python.exe -m pip install pyinstaller
+.\tools\build_studio.ps1
+```
+
 ### 导入 PNG/GIF
 
 烧录最新固件，通过 CON1 USB 连接，停止音频并长按退出相册，关闭串口监视器。在 SDK 根目录执行：
@@ -145,7 +170,7 @@ python examples/L-BT05M2A0-N-BADGE/demo/e_badge/tools/upload_images.py \
 ```
 
 `--files` 后可列出多个 PNG/GIF，最多 16 个文件。每次导入替换整个相册；要保留的图片必须一起列出。
-工具只打包原始文件，不做压缩，图片数据、索引与资源包头合计不能超过 **2093056 字节**。
+默认打包原始文件。无论是否转码，图片数据、索引与资源包头合计不能超过 **2093056 字节**。
 相册不再显示标题、计数或控制按钮，360×360 图片覆盖整个可见圆屏；长按 2.5 秒返回。
 
 `--info` 还会查询固件中的分区地址，不擦写 Flash。当前版本应显示：
@@ -158,6 +183,54 @@ Firmware album layout: offset=0x200000, bytes=2097152
 旧固件未实现只读布局命令时会显示 `unsupported (older firmware)`，仍可查看其原有容量。
 工具发现容量或布局不匹配时，会在发送任何擦除命令之前拒绝导入，即使所选文件很小也不会覆盖错误的分区。
 若使用 Programmer，更新固件后重新复位，再用此查询核对实际运行的分区布局。
+
+### 导入 RGB565 差分动画
+
+Windows 下在 `e_badge` 目录用 PowerShell 执行。首次配置时用 Python 启动器指定 3.12，
+避免 PATH 中其他版本的 `python.exe` 干扰。已有可用的 `.venv` 时可跳过此步。
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install Pillow lz4 pyserial
+```
+
+每次新开 PowerShell 后先激活环境，再列出串口。将 `COM5` 和文件名替换为实际值。先用 `--pack-only` 在电脑上检查包大小，
+再通过 `--info` 确认固件报告 `RGB565 delta/LZ4 (EBD1): True`。最后一条命令会替换整个相册。
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python tools/upload_images.py --list-ports
+python tools/upload_images.py --gif-lz4 --files demo.gif still.png --pack-only album.ebal
+python tools/upload_images.py --port COM5 --info
+python tools/upload_images.py --port COM5 --gif-lz4 --files demo.gif still.png --erase-existing-data
+```
+
+`--gif-lz4` 转换本次列出的所有 GIF，PNG 保持原样。旧固件缺少 INFO 标志位 3 时，工具会在擦除前拒绝发送 EBD1。
+已存的原始 GIF 继续使用原解码器，需要重新导入才会走差分路径。
+RGB565 数据有时比原 GIF 大。若超出容量，可减少动画帧数、缩小尺寸或去掉 `--gif-lz4`。
+
+电脑端用 Pillow 处理帧合成、透明和 disposal，再以 RGB565 精度比较相邻画面，忽略圆屏外的变化。
+每轮首帧完整覆盖图像，之后每 16 行仅保存变化像素的包围矩形，最多 23 个矩形。
+固件在原有 50 KiB 工作区内解压，按行写入圆形画布，LVGL 按矩形局部刷新。
+无变化帧只更新时间。循环次数、帧间隔沿用原 GIF，零延时按 100 ms 处理。
+差分动画使用工作区内的 8 KiB 读缓存，打开时只读取首帧所需的数据块。首轮播放随读取累计单文件 CRC32，
+读到文件末尾时核对，失败则停止播放。此前可能已显示部分帧，提前退出则本次未必完成全文件校验。
+导入时的整包校验和写入回读保持不变。PNG 和原始 GIF 仍在打开时先校验完整文件。
+设备日志 `[Album] first frame` 中的 `elapsed` 是从请求打开到首帧刷新确认的时间，
+`decode` 和 `refresh` 分别记录首帧解码和刷新耗时。每轮播放统计见 `[GIF] cycle`。
+
+EBAL 索引类型 3 对应 EBD1。下表按 Python `struct` 小端格式描述文件，外层沿用资源包及单文件 CRC32。
+
+| 结构 | 格式 | 字段 |
+|---|---|---|
+| 文件头 | `<4sHHHI` | EBD1、宽、高、帧数（1～4096）、重复次数（0 无限，0xffffffff 单次） |
+| 帧头 | `<HH` | 延时（10 ms 单位）、矩形数 |
+| 矩形头 | `<6H` | 图内 x、y、宽、高、标志、随后存储的字节数 |
+
+矩形从上到下排列。标志位 0 表示独立 LZ4 原始块（无长度前缀），压缩无收益时直接保存像素。
+解压后依次为逐行小端 RGB565 和可选的透明度平面（标志位 1，每像素 1 字节，0 使用当前主题背景）。
+主机回归测试需要 GCC、Pillow 和 lz4，执行 `python tests/test_album_delta.py -v`。
+测试用模拟 Flash 导入资源包，按固件解出的刷新区域重建屏幕，逐帧比较像素 CRC 和播放时序。
 
 ### 导入歌曲
 
@@ -283,6 +356,27 @@ bash examples/L-BT05M2A0-N-BADGE/demo/e_badge/tests/run_opus.sh
 当前默认白天。此阶段没有将偏好写入 Flash。
 
 ## 编译与下载
+
+### Windows PowerShell
+
+在本例程目录执行。默认使用 NCS `C:\ncs\v3.4.3`、工具链 `C:\ncs\toolchains\5f5ef0cea0`
+和目标板 `nrf54lm20dk/nrf54lm20b/cpuapp`，脚本自动加载工具链环境。
+
+```powershell
+.\build.ps1
+.\flash.ps1 -ShowRunnerHelp
+.\flash.ps1 -SerialNumber 123456789 -DryRun
+# 把示例序列号替换为目标调试器的序列号后执行
+.\flash.ps1 -SerialNumber 123456789
+```
+
+`build.ps1` 使用 `west build --no-sysbuild`，默认增量编译，传入 `-Pristine` 可清理后重编。
+镜像位于仓库根目录下的 `gccout/e_badge/build/zephyr/zephyr.hex`。
+两个脚本均可传入 `-NcsBase`、`-ToolchainBase` 和 `-BuildDir`，编译与烧录应使用同一组路径。
+`flash.ps1` 使用 `west flash --no-rebuild` 和 nrfutil，烧录后复位。`-DryRun` 只打印命令。
+需要全片擦除时显式添加 `-Erase`，这会清除片内已有数据。
+
+### Bash
 
 在工程根目录执行：
 
@@ -430,6 +524,8 @@ GC9B72 的 40/80 行发送均通过主机验证，覆盖数据、行跨度、字
 | [本例程音乐后端](src/music/music_player_service.c) | 音乐服务、工作区互斥与应用控制接口 |
 | [相册页面](src/e_badge_album.c) | PNG/GIF 浏览、空状态、左右滑动、长按返回及主题 |
 | [PNG/GIF 核心](src/album/e_badge_album_codec.c) | 格式识别、GIF 解码及画布调度 |
+| [差分解码](src/album/e_badge_album_delta.c) | EBD1 分块校验、LZ4 解压及圆屏画布更新 |
+| [差分转码](tools/album_delta.py) | GIF 合成、RGB565 量化及差分块压缩 |
 | [GIF 时间轴](src/album/e_badge_album_clock.h) | 绝对显示时刻与首帧刷新校准 |
 | [PNG 扫描行解码](src/album/e_badge_album_png.c) | PNG 校验、inflate、过滤、透明及 Adam7 |
 | [相册存储](src/album/e_badge_album_store.c) | 资源索引、读回校验及提交标记 |

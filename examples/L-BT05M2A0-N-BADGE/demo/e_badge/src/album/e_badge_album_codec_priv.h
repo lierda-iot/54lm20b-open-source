@@ -3,6 +3,7 @@
 #include "e_badge_album_codec.h"
 #include <errno.h>
 #include <string.h>
+#define EB_DELTA_CACHE_BYTES (8U * 1024U)
 struct eb_gif_frame
 {
     uint16_t x, y, width, height, delay;
@@ -15,9 +16,12 @@ struct eb_album_decoder
     uint8_t format;
     int error;
     uint32_t pos, cache_offset, cache_size, index;
-    uint8_t cache[512];
+    uint32_t cache_capacity, stream_crc;
+    uint8_t *cache;
+    uint8_t small_cache[512];
     uint16_t *pixels;
     void *scratch;
+    struct eb_album_rect dirty[EB_DELTA_BLOCKS];
     struct
     {
         uint16_t *prefix;
@@ -27,9 +31,12 @@ struct eb_album_decoder
         uint16_t global_count, local_count, background_color;
         uint8_t background_index;
         struct eb_gif_frame last;
-        uint32_t start, frames, repeat, loops;
     } gif;
+    uint32_t start, frames, repeat, loops;
 };
+int eb_album_delta_init(struct eb_album_decoder *);
+int eb_album_delta_next(struct eb_album_decoder *, struct eb_album_frame *);
+uint16_t eb_album_le16(const uint8_t *);
 int eb_album_read(struct eb_album_decoder *, void *, size_t);
 int eb_album_byte(struct eb_album_decoder *);
 int eb_album_seek(struct eb_album_decoder *, uint32_t);

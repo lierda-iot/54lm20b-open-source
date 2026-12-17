@@ -28,7 +28,8 @@ static int eb_store_index(struct eb_album_store *s)
         e->offset = eb_store_u32(h); e->size = eb_store_u32(h + 4); e->crc = eb_store_u32(h + 8);
         e->format = (uint16_t)h[12] | (uint16_t)h[13] << 8;
         if (e->offset < end || e->offset > s->length || e->size < 13 || e->size > s->length - e->offset ||
-            e->offset % 4 || (e->format != EB_ALBUM_PNG && e->format != EB_ALBUM_GIF) ||
+            e->offset % 4 || (e->format != EB_ALBUM_PNG && e->format != EB_ALBUM_GIF &&
+                              e->format != EB_ALBUM_DELTA) ||
             !h[16] || !memchr(h + 16, 0, 48)) { return -EBADMSG; }
         memcpy(e->name, h + 16, 48);
         end = e->offset + e->size;
@@ -37,7 +38,8 @@ static int eb_store_index(struct eb_album_store *s)
         if (ret) { return ret; }
         bool png = !memcmp(magic, "\x89PNG\r\n\x1a\n", 8);
         bool gif = !memcmp(magic, "GIF87a", 6) || !memcmp(magic, "GIF89a", 6);
-        if ((e->format == EB_ALBUM_PNG && !png) || (e->format == EB_ALBUM_GIF && !gif))
+        if ((e->format == EB_ALBUM_PNG && !png) || (e->format == EB_ALBUM_GIF && !gif) ||
+            (e->format == EB_ALBUM_DELTA && memcmp(magic, EB_DELTA_MAGIC, 4)))
         { return -EBADMSG; }
     }
     s->count = count;
@@ -116,19 +118,26 @@ int eb_album_store_read(struct eb_album_store *s, unsigned index, uint32_t offse
         size > s->entries[index].size - offset) { return -EINVAL; }
     return s->io.read(s->io.context, EB_ALBUM_DATA + s->entries[index].offset + offset, data, size);
 }
-int eb_album_store_verify(struct eb_album_store *s, unsigned index, bool (*cancel)(void *), void *context)
+int eb_album_store_prepare(struct eb_album_store *s, unsigned index, struct eb_album_io *io)
 {
+    if (!io) { return -EINVAL; }
     if (!s || !s->committed || index >= s->count) { return -ENOENT; }
+    io->size = s->entries[index].size;
+    io->expected_crc = s->entries[index].crc;
+    io->verify_delta = s->entries[index].format == EB_ALBUM_DELTA;
+    if (io->verify_delta) { return 0; }
+
+    /* The legacy codecs can seek or skip data, so verify before decoding. */
     uint32_t crc = 0; uint8_t block[512];
-    for (uint32_t pos = 0; pos < s->entries[index].size;)
+    for (uint32_t pos = 0; pos < io->size;)
     {
-        if (cancel && cancel(context)) { return -ECANCELED; }
-        size_t n = s->entries[index].size - pos;
+        if (io->cancelled && io->cancelled(io->context)) { return -ECANCELED; }
+        size_t n = io->size - pos;
         if (n > sizeof(block)) { n = sizeof(block); }
         int ret = eb_album_store_read(s, index, pos, block, n);
         if (ret) { return ret; }
         crc = eb_album_crc32(crc, block, n); pos += n;
         if (s->io.yield) { s->io.yield(s->io.context); }
     }
-    return crc == s->entries[index].crc ? 0 : -EBADMSG;
+    return crc == io->expected_crc ? 0 : -EBADMSG;
 }

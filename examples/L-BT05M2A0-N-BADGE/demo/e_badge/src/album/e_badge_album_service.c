@@ -150,7 +150,7 @@ static int eb_album_handle_transfer(struct eb_album_request *r)
         if (r->size) { return -EINVAL; }
         r->arg = EB_ALBUM_BYTES - EB_ALBUM_DATA;
         r->extra = (eb_album_store.owned ? 1U : 0) | (eb_album_store.committed ? 2U : 0) |
-            (eb_album_state.legacy ? 4U : 0) | (eb_album_store.count << 8);
+            (eb_album_state.legacy ? 4U : 0) | 8U /* EBD1 supported */ | (eb_album_store.count << 8);
         return 0;
     }
     if (r->op == EB_ALBUM_BEGIN)
@@ -280,15 +280,14 @@ static void eb_album_worker(void *a, void *b, void *c)
             {
                 eb_album_current_generation = job.generation;
                 eb_album_lease = true; eb_album_decoder = NULL;
-                ret = eb_album_store_verify(&eb_album_store, job.index, eb_album_cancelled, NULL);
+                struct eb_album_io io = {.context = (void *)(uintptr_t)job.index,
+                    .read = eb_album_read_image, .cancelled = eb_album_cancelled};
+                ret = eb_album_store_prepare(&eb_album_store, job.index, &io);
                 if (eb_album_cancelled(NULL)) { continue; }
                 if (!ret)
                 {
                     /* The UI retires the old image before queuing this job.
                      * Open parses metadata only; canvas writes in next() are locked. */
-                    struct eb_album_io io = {.context = (void *)(uintptr_t)job.index,
-                        .size = eb_album_store.entries[job.index].size,
-                        .read = eb_album_read_image, .cancelled = eb_album_cancelled};
                     ret = eb_album_codec_open(&eb_album_decoder, &io, e_badge_display_audio_buffer(),
                         e_badge_display_audio_buffer_size(), eb_album_aux, sizeof(eb_album_aux), job.background);
                 }
@@ -333,6 +332,7 @@ int e_badge_album_service_open(unsigned index, uint16_t background)
     eb_album_state.error = 0;
     eb_album_clock = (struct eb_album_clock){0};
     memset(&eb_album_profile, 0, sizeof(eb_album_profile));
+    eb_album_profile.start_ms = k_uptime_get();
     memset(&eb_album_state.frame, 0, sizeof(eb_album_state.frame));
     k_mutex_unlock(&eb_album_state_lock);
     int ret = k_msgq_put(&eb_album_jobs, &job, K_NO_WAIT);
@@ -350,6 +350,12 @@ void e_badge_album_frame_ack(uint32_t serial, uint32_t refresh_us)
         serial != (uint32_t)atomic_get(&eb_album_ack))
     {
         int64_t now = k_uptime_get();
+        if (!eb_album_clock.started)
+        {
+            LOG_INF("[Album] first frame format=%u elapsed=%ums decode=%uus refresh=%uus",
+                eb_album_state.frame.format, (unsigned)(now - eb_album_profile.start_ms),
+                eb_album_state.decode_us, refresh_us);
+        }
         eb_album_clock_present(&eb_album_clock, now - (refresh_us + 999U) / 1000U, eb_album_state.frame.delay_ms);
         if (eb_album_state.frame.animated)
         {

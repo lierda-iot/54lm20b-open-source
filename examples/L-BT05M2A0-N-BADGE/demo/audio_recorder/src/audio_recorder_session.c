@@ -108,6 +108,14 @@ int audio_recorder_capture(const struct audio_recorder_session_io *io,
             memcpy(ram + *size + i * 2U, block + i * 4U + (unsigned int)input_slot * 2U, 2);
         }
         *size += mono_bytes;
+        if (io->capture_chunk != NULL)
+        {
+            ret = io->capture_chunk(io->context, ram + *size - mono_bytes, mono_bytes);
+            if (ret != 0)
+            {
+                goto close;
+            }
+        }
         io->progress(io->context, true, (uint32_t)*size);
     }
 close:

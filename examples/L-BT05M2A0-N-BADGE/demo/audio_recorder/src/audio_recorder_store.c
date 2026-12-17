@@ -6,6 +6,8 @@
 #define AUDIO_RECORDER_MAGIC 0x31524341U /* ACR1 */
 #define AUDIO_RECORDER_COMMIT 0x51a7c0deU
 #define AUDIO_RECORDER_HEADER 32U
+#define AUDIO_RECORDER_RESERVATION_MAGIC 0x53524341U /* ACRS */
+#define AUDIO_RECORDER_RESERVATION_OFFSET 32U
 enum audio_recorder_slot_kind { AUDIO_RECORDER_EMPTY, AUDIO_RECORDER_PARTIAL,
                                 AUDIO_RECORDER_VALID, AUDIO_RECORDER_UNKNOWN };
 
@@ -51,15 +53,33 @@ static bool audio_recorder_erased(const uint8_t *data, size_t size)
     return true;
 }
 
-static bool audio_recorder_header_valid(const uint8_t *h)
+static bool audio_recorder_metadata_valid(const uint8_t *h, uint32_t magic)
 {
     uint32_t length = audio_recorder_get32(h + 16);
 
-    return audio_recorder_get32(h) == AUDIO_RECORDER_MAGIC && audio_recorder_get32(h + 4) == 1U &&
+    return audio_recorder_get32(h) == magic && audio_recorder_get32(h + 4) == 1U &&
            audio_recorder_get32(h + 8) != 0U && audio_recorder_get32(h + 8) != UINT32_MAX &&
            audio_recorder_get32(h + 12) == AUDIO_RECORDER_RATE && length > 0U &&
            length <= AUDIO_RECORDER_RAM_BYTES && length % 2U == 0U &&
            audio_recorder_get32(h + 24) == audio_recorder_crc32(0, h, 24);
+}
+
+static bool audio_recorder_header_valid(const uint8_t *h)
+{
+    return audio_recorder_metadata_valid(h, AUDIO_RECORDER_MAGIC);
+}
+
+static void audio_recorder_make_header(uint8_t *h, uint32_t magic, uint32_t id,
+                                       uint32_t length, uint32_t crc)
+{
+    memset(h, 0xff, AUDIO_RECORDER_HEADER);
+    audio_recorder_put32(h, magic);
+    audio_recorder_put32(h + 4, 1);
+    audio_recorder_put32(h + 8, id);
+    audio_recorder_put32(h + 12, AUDIO_RECORDER_RATE);
+    audio_recorder_put32(h + 16, length);
+    audio_recorder_put32(h + 20, crc);
+    audio_recorder_put32(h + 24, audio_recorder_crc32(0, h, 24));
 }
 
 static int audio_recorder_store_scan(struct audio_recorder_store *store)
@@ -68,7 +88,7 @@ static int audio_recorder_store_scan(struct audio_recorder_store *store)
     struct audio_recorder_entry entries[AUDIO_RECORDER_MAX_CLIPS] = {0};
     uint8_t kinds[AUDIO_RECORDER_MAX_CLIPS];
     uint8_t count = 0;
-    uint32_t max_id = 0;
+    uint32_t max_id = store->max_id; /* Keep the live watermark when idle reclaim erases a header. */
 
     for (unsigned int slot = 0; slot < AUDIO_RECORDER_MAX_CLIPS; ++slot)
     {
@@ -78,11 +98,7 @@ static int audio_recorder_store_scan(struct audio_recorder_store *store)
         {
             return ret;
         }
-        if (audio_recorder_erased(header, sizeof(header)))
-        {
-            kinds[slot] = AUDIO_RECORDER_EMPTY;
-        }
-        else if (audio_recorder_header_valid(header))
+        if (audio_recorder_header_valid(header))
         {
             uint32_t marker = audio_recorder_get32(header + 28);
             bool committed = marker == AUDIO_RECORDER_COMMIT;
@@ -117,8 +133,44 @@ static int audio_recorder_store_scan(struct audio_recorder_store *store)
         }
         else
         {
-            kinds[slot] = AUDIO_RECORDER_UNKNOWN;
+            bool empty = audio_recorder_erased(header, sizeof(header));
+            uint8_t reservation[AUDIO_RECORDER_HEADER];
+
+            ret = store->io.read(store->io.context,
+                                 slot * AUDIO_RECORDER_SLOT_BYTES + AUDIO_RECORDER_RESERVATION_OFFSET,
+                                 reservation, sizeof(reservation));
+            if (ret != 0)
+            {
+                return ret;
+            }
+            if (audio_recorder_metadata_valid(reservation, AUDIO_RECORDER_RESERVATION_MAGIC) &&
+                audio_recorder_get32(reservation + 28) == UINT32_MAX)
+            {
+                /* The primary header is intentionally erased during capture.
+                 * A reservation also identifies a torn final-header write. */
+                kinds[slot] = AUDIO_RECORDER_PARTIAL;
+            }
+            else
+            {
+                /* Retain a payload conflict already found by prepare(). A
+                 * header-only rescan cannot establish that its PCM area is empty. */
+                kinds[slot] = empty && audio_recorder_erased(reservation, sizeof(reservation)) &&
+                              store->slot_kind[slot] != AUDIO_RECORDER_UNKNOWN
+                                  ? AUDIO_RECORDER_EMPTY : AUDIO_RECORDER_UNKNOWN;
+            }
         }
+    }
+    /* Prepared slots contain no reservation yet. Any changed header invalidates
+     * the volatile shortcut; never trust preparation across reboot or reuse. */
+    if (store->prepared_slot >= 0 && kinds[store->prepared_slot] != AUDIO_RECORDER_EMPTY)
+    {
+        store->prepared_slot = -1;
+    }
+    if (store->preparing_slot >= 0 &&
+        kinds[store->preparing_slot] != store->slot_kind[store->preparing_slot])
+    {
+        store->preparing_slot = -1;
+        store->prepare_offset = 0;
     }
     /* Publish a complete scan only; a read error must not expose half a list. */
     memcpy(store->entries, entries, sizeof(entries));
@@ -138,6 +190,9 @@ int audio_recorder_store_init(struct audio_recorder_store *store,
     memset(store, 0, sizeof(*store));
     store->io = *io;
     store->pending_slot = -1;
+    store->prepared_slot = -1;
+    store->preparing_slot = -1;
+    store->stream_slot = -1;
     return audio_recorder_store_scan(store);
 }
 
@@ -163,48 +218,87 @@ static void audio_recorder_store_yield(const struct audio_recorder_store *store)
     }
 }
 
-static int audio_recorder_store_prepare(struct audio_recorder_store *store, unsigned int slot)
+int audio_recorder_store_prepare_next(struct audio_recorder_store *store)
 {
+    if (store == NULL)
+    {
+        return -EINVAL;
+    }
+    if (store->stream_slot >= 0 || store->pending_slot >= 0)
+    {
+        /* Resolve an ambiguous commit through save/begin before idle reclaim. */
+        return -EBUSY;
+    }
+    if (store->prepared_slot >= 0)
+    {
+        return 0;
+    }
+    if (store->preparing_slot < 0)
+    {
+        /* Prefer unused slots to avoid recycling a deleted slot while unused
+         * Flash remains. Each step yields ownership back to the command loop. */
+        for (unsigned int kind = AUDIO_RECORDER_EMPTY; kind <= AUDIO_RECORDER_PARTIAL; ++kind)
+        {
+            for (unsigned int slot = 0; slot < AUDIO_RECORDER_MAX_CLIPS; ++slot)
+            {
+                if (store->slot_kind[slot] == kind)
+                {
+                    store->preparing_slot = (int)slot;
+                    store->prepare_offset = 0;
+                    break;
+                }
+            }
+            if (store->preparing_slot >= 0)
+            {
+                break;
+            }
+        }
+        if (store->preparing_slot < 0)
+        {
+            return -ENOSPC;
+        }
+    }
+    unsigned int slot = (unsigned int)store->preparing_slot;
     uint32_t base = slot * AUDIO_RECORDER_SLOT_BYTES;
+    int ret;
 
     if (store->slot_kind[slot] == AUDIO_RECORDER_PARTIAL)
     {
-        /* Reclaim only an incomplete recording recognized by its valid header. */
-        /* Header last: preserve the recognized reclaim marker if power drops
-         * while erasing the PCM area. */
-        for (uint32_t sector = 1; sector <= AUDIO_RECORDER_SLOT_BYTES / 4096U; ++sector)
+        /* Header last: preserve the reclaim marker during an interrupted erase. */
+        uint32_t offset = (store->prepare_offset + 4096U) % AUDIO_RECORDER_SLOT_BYTES;
+        ret = store->io.erase(store->io.context, base + offset, 4096);
+        if (ret != 0)
         {
-            uint32_t offset = (sector % (AUDIO_RECORDER_SLOT_BYTES / 4096U)) * 4096U;
-            int ret = store->io.erase(store->io.context, base + offset, 4096);
-
-            if (ret != 0)
-            {
-                return ret;
-            }
-            audio_recorder_store_yield(store);
+            return ret;
         }
+        store->prepare_offset += 4096U;
     }
     else
     {
         uint8_t check[512];
 
-        /* An erased header does not prove the rest of a slot is unused. */
-        for (uint32_t offset = 0; offset < AUDIO_RECORDER_SLOT_BYTES; offset += sizeof(check))
+        ret = store->io.read(store->io.context, base + store->prepare_offset, check, sizeof(check));
+        if (ret != 0)
         {
-            int ret = store->io.read(store->io.context, base + offset, check, sizeof(check));
-
-            if (ret != 0)
-            {
-                return ret;
-            }
-            if (!audio_recorder_erased(check, sizeof(check)))
-            {
-                store->slot_kind[slot] = AUDIO_RECORDER_UNKNOWN;
-                return -EEXIST;
-            }
-            audio_recorder_store_yield(store);
+            return ret;
         }
+        if (!audio_recorder_erased(check, sizeof(check)))
+        {
+            store->slot_kind[slot] = AUDIO_RECORDER_UNKNOWN;
+            store->preparing_slot = -1;
+            store->prepare_offset = 0;
+            return -EAGAIN;
+        }
+        store->prepare_offset += sizeof(check);
     }
+    if (store->prepare_offset < AUDIO_RECORDER_SLOT_BYTES)
+    {
+        return -EAGAIN;
+    }
+    store->slot_kind[slot] = AUDIO_RECORDER_EMPTY;
+    store->prepared_slot = (int)slot;
+    store->preparing_slot = -1;
+    store->prepare_offset = 0;
     return 0;
 }
 
@@ -212,14 +306,16 @@ int audio_recorder_store_save(struct audio_recorder_store *store, const void *pc
                               size_t size, uint32_t *id)
 {
     uint8_t header[AUDIO_RECORDER_HEADER];
-    uint8_t check[512];
-    const uint8_t *data = pcm;
     int ret;
 
     if (store == NULL || pcm == NULL || id == NULL || size == 0U ||
         size > AUDIO_RECORDER_RAM_BYTES || size % 2U != 0U)
     {
         return -EINVAL;
+    }
+    if (store->stream_slot >= 0)
+    {
+        return -EBUSY;
     }
     *id = 0;
     uint32_t crc = audio_recorder_crc32(0, pcm, size);
@@ -254,57 +350,103 @@ int audio_recorder_store_save(struct audio_recorder_store *store, const void *pc
             return ret;
         }
     }
-    unsigned int slot;
+    ret = audio_recorder_store_begin(store);
+    if (ret == 0)
+    {
+        ret = audio_recorder_store_append(store, pcm, size);
+    }
+    if (ret == 0)
+    {
+        ret = audio_recorder_store_finish(store, id);
+    }
+    if (ret != 0)
+    {
+        audio_recorder_store_abort(store);
+    }
+    return ret;
+}
 
-    for (slot = 0; slot < AUDIO_RECORDER_MAX_CLIPS; ++slot)
+int audio_recorder_store_begin(struct audio_recorder_store *store)
+{
+    if (store == NULL)
     {
-        if (store->slot_kind[slot] != AUDIO_RECORDER_EMPTY &&
-            store->slot_kind[slot] != AUDIO_RECORDER_PARTIAL)
-        {
-            continue;
-        }
-        ret = audio_recorder_store_prepare(store, slot);
-        if (ret == -EEXIST)
-        {
-            continue;
-        }
-        if (ret != 0)
-        {
-            return ret;
-        }
-        break;
+        return -EINVAL;
     }
-    if (slot == AUDIO_RECORDER_MAX_CLIPS)
+    if (store->stream_slot >= 0)
     {
-        return -ENOSPC;
+        return -EBUSY;
     }
+    /* Recheck persistent state before reclaiming: a prior commit can have
+     * succeeded physically even when its transport or directory scan failed. */
+    int ret = audio_recorder_store_scan(store);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    /* The scan resolved any previous physical commit before a new transaction.
+     * Same-image Retry is handled by save() before it calls begin(). */
+    store->pending_slot = -1;
     uint32_t sequence = store->max_id + 1U;
 
     if (sequence == UINT32_MAX || sequence == 0U)
     {
         return -EOVERFLOW;
     }
-    uint32_t base = slot * AUDIO_RECORDER_SLOT_BYTES;
-
-    memset(header, 0xff, sizeof(header));
-    audio_recorder_put32(header, AUDIO_RECORDER_MAGIC);
-    audio_recorder_put32(header + 4, 1);
-    audio_recorder_put32(header + 8, sequence);
-    audio_recorder_put32(header + 12, AUDIO_RECORDER_RATE);
-    audio_recorder_put32(header + 16, (uint32_t)size);
-    audio_recorder_put32(header + 20, crc);
-    audio_recorder_put32(header + 24, audio_recorder_crc32(0, header, 24));
-    store->pending_id = sequence;
-    store->pending_length = (uint32_t)size;
-    store->pending_crc = crc;
-    store->pending_slot = (int)slot;
-    store->slot_kind[slot] = AUDIO_RECORDER_PARTIAL;
-    ret = store->io.write(store->io.context, base, header, 28);
+    while ((ret = audio_recorder_store_prepare_next(store)) == -EAGAIN)
+    {
+        audio_recorder_store_yield(store);
+    }
     if (ret != 0)
     {
         return ret;
     }
-    uint32_t verified_crc = 0;
+    unsigned int slot = (unsigned int)store->prepared_slot;
+    store->prepared_slot = -1;
+    uint8_t reservation[AUDIO_RECORDER_HEADER];
+    uint8_t check[AUDIO_RECORDER_HEADER];
+    uint32_t offset = slot * AUDIO_RECORDER_SLOT_BYTES + AUDIO_RECORDER_RESERVATION_OFFSET;
+
+    audio_recorder_make_header(reservation, AUDIO_RECORDER_RESERVATION_MAGIC, sequence,
+                               AUDIO_RECORDER_RAM_BYTES, 0);
+    /* Keep the legacy primary header erased until length and CRC are known.
+     * The reservation lives in unused header space and makes reset recovery safe. */
+    store->slot_kind[slot] = AUDIO_RECORDER_UNKNOWN;
+    ret = store->io.write(store->io.context, offset, reservation, sizeof(reservation));
+    if (ret == 0)
+    {
+        ret = store->io.read(store->io.context, offset, check, sizeof(check));
+    }
+    if (ret == 0 && memcmp(reservation, check, sizeof(check)) != 0)
+    {
+        ret = -EBADMSG;
+    }
+    if (ret != 0)
+    {
+        return ret;
+    }
+    store->slot_kind[slot] = AUDIO_RECORDER_PARTIAL;
+    store->stream_slot = (int)slot;
+    store->stream_id = sequence;
+    store->stream_length = 0;
+    store->stream_crc = 0;
+    store->stream_error = 0;
+    return 0;
+}
+
+int audio_recorder_store_append(struct audio_recorder_store *store, const void *pcm, size_t size)
+{
+    if (store == NULL || store->stream_slot < 0 || pcm == NULL || size == 0U || size % 2U != 0U ||
+        size > AUDIO_RECORDER_RAM_BYTES - store->stream_length)
+    {
+        return -EINVAL;
+    }
+    if (store->stream_error != 0)
+    {
+        return store->stream_error;
+    }
+    const uint8_t *data = pcm;
+    uint8_t check[512];
+    uint32_t base = (uint32_t)store->stream_slot * AUDIO_RECORDER_SLOT_BYTES + AUDIO_RECORDER_DATA_OFFSET;
 
     for (size_t offset = 0; offset < size;)
     {
@@ -314,34 +456,60 @@ int audio_recorder_store_save(struct audio_recorder_store *store, const void *pc
         {
             count = sizeof(check);
         }
-        ret = store->io.write(store->io.context, base + AUDIO_RECORDER_DATA_OFFSET + offset,
-                              data + offset, count);
+        int ret = store->io.write(store->io.context, base + store->stream_length, data + offset, count);
         if (ret == 0)
         {
-            ret = store->io.read(store->io.context, base + AUDIO_RECORDER_DATA_OFFSET + offset,
-                                 check, count);
+            ret = store->io.read(store->io.context, base + store->stream_length, check, count);
+        }
+        if (ret == 0 && memcmp(check, data + offset, count) != 0)
+        {
+            ret = -EBADMSG;
         }
         if (ret != 0)
         {
+            store->stream_error = ret;
             return ret;
         }
-        if (memcmp(check, data + offset, count) != 0)
-        {
-            return -EBADMSG;
-        }
-        verified_crc = audio_recorder_crc32(verified_crc, check, count);
+        store->stream_crc = audio_recorder_crc32(store->stream_crc, check, count);
+        store->stream_length += (uint32_t)count;
         offset += count;
         audio_recorder_store_yield(store);
     }
-    if (verified_crc != crc)
+    return 0;
+}
+
+int audio_recorder_store_finish(struct audio_recorder_store *store, uint32_t *id)
+{
+    if (store == NULL || id == NULL || store->stream_slot < 0 || store->stream_length == 0U)
     {
-        return -EBADMSG;
+        return -EINVAL;
     }
-    audio_recorder_put32(header + 28, AUDIO_RECORDER_COMMIT);
-    ret = store->io.write(store->io.context, base + 28U, header + 28, 4);
+    *id = 0;
+    if (store->stream_error != 0)
+    {
+        return store->stream_error;
+    }
+    uint8_t header[AUDIO_RECORDER_HEADER];
+    uint8_t check[AUDIO_RECORDER_HEADER];
+    uint32_t sequence = store->stream_id;
+    uint32_t base = (uint32_t)store->stream_slot * AUDIO_RECORDER_SLOT_BYTES;
+
+    audio_recorder_make_header(header, AUDIO_RECORDER_MAGIC, sequence,
+                               store->stream_length, store->stream_crc);
+    store->pending_id = sequence;
+    store->pending_length = store->stream_length;
+    store->pending_crc = store->stream_crc;
+    store->pending_slot = store->stream_slot;
+    int ret = store->io.write(store->io.context, base, header, 28);
+
     if (ret == 0)
     {
-        ret = store->io.read(store->io.context, base, check, sizeof(header));
+        audio_recorder_put32(header + 28, AUDIO_RECORDER_COMMIT);
+        ret = store->io.write(store->io.context, base + 28U, header + 28, 4);
+    }
+    if (ret == 0)
+    {
+        ret = store->io.read(store->io.context, base, check, sizeof(check));
     }
     if (ret == 0 && memcmp(header, check, sizeof(header)) != 0)
     {
@@ -355,8 +523,17 @@ int audio_recorder_store_save(struct audio_recorder_store *store, const void *pc
     {
         *id = sequence;
         store->pending_slot = -1;
+        store->stream_slot = -1;
     }
     return ret;
+}
+
+void audio_recorder_store_abort(struct audio_recorder_store *store)
+{
+    if (store != NULL)
+    {
+        store->stream_slot = -1;
+    }
 }
 
 int audio_recorder_store_delete(struct audio_recorder_store *store, uint32_t id)

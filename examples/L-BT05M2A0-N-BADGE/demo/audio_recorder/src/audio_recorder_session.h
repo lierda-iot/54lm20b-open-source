@@ -4,8 +4,9 @@
 #include "audio_recorder_state.h"
 
 /* One worker owns these synchronous callbacks. Stereo transport is always
- * LE16 I2S; the retained RAM/Flash data is LE16 mono. No storage I/O occurs
- * anywhere in capture(). open() must unwind a failed initialization.
+ * LE16 I2S; retained RAM/Flash data is LE16 mono. capture_chunk() may
+ * publish immutable PCM to a separate writer; it must not block on Flash.
+ * open() must unwind a failed initialization.
  */
 struct audio_recorder_session_io
 {
@@ -19,6 +20,11 @@ struct audio_recorder_session_io
     void (*progress)(void *context, bool record, uint32_t bytes);
     /* Optional, once after the first retained frame resolves the input slot. */
     void (*capture_slot)(void *context, unsigned int slot);
+    /* Optional: called once per retained mono block, before progress(). RAM
+     * stays unchanged until capture and any asynchronous consumer have ended.
+     * A negative return stops capture; *size still includes this RAM block.
+     */
+    int (*capture_chunk)(void *context, const uint8_t *pcm, size_t size);
 };
 
 /* input_slot: -1 selects the higher AC-energy slot after a 128 ms warmup;

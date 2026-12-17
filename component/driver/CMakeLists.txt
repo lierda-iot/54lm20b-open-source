@@ -1,3 +1,6 @@
+if(CONFIG_OPENSDK_PMIC_NPM1300)
+    add_subdirectory(pmic)
+endif()
 if(CONFIG_OPENSDK_DISPLAY)
     add_subdirectory(lcd)
 endif()

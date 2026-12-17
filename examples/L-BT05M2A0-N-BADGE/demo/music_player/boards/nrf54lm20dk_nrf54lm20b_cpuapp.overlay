@@ -1,0 +1,6 @@
+/* Shared BADGE GC9B72 display and nPM1300 power wiring. */
+#include "../../lcd/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay"
+/ {
+    model = "Lierda BADGE music player";
+};
+#include "audio_hardware.overlay"

@@ -1,0 +1,37 @@
+QWidget { color: #222337; font-size: 14px; }
+#studio, QMessageBox { background: #f6f6fa; }
+#brand { font-size: 24px; font-weight: 700; }
+#subtitle { color: #646477; padding-left: 4px; font-size: 16px; }
+#muted { color: #686b81; font-size: 13px; }
+#heading { font-size: 16px; font-weight: 600; }
+QFrame#panel { background: white; border: 1px solid #e4e4ed; border-radius: 16px; }
+QPushButton, QComboBox {
+    background: white; border: 1px solid #dcdce7; border-radius: 8px;
+    padding: 8px 13px; min-height: 18px;
+}
+QComboBox { padding-right: 25px; }
+QComboBox QAbstractItemView { background: white; selection-background-color: #ece9ff; selection-color: #30236d; }
+QPushButton:hover, QComboBox:hover { background: #f3f1ff; border-color: #bcb3f5; }
+QPushButton:pressed { background: #e8e3ff; }
+QPushButton#accent { color: #5835c0; background: #f0edff; border-color: #f0edff; font-weight: 600; }
+QPushButton#accent:hover { background: #e4ddff; }
+QPushButton#primary { color: white; background: #603ed3; border-color: #603ed3; padding: 11px 26px; font-weight: 600; }
+QPushButton#primary:hover { background: #4e2db8; }
+QPushButton:disabled, QPushButton#primary:disabled, QPushButton#accent:disabled {
+    color: #9193a7; background: #eeeef4; border-color: #eeeef4;
+}
+QTabBar::tab { margin-right: 8px; padding: 8px 18px; color: #67677d; border-bottom: 3px solid transparent; }
+QTabBar::tab:selected { color: #4930a4; border-bottom: 3px solid #6949d9; font-weight: 600; }
+QTabBar::tab:hover { background: #edebf8; }
+QPushButton#drop {
+    background: #faf9ff; color: #62588b; font-size: 15px;
+    border: 2px dashed #d8d2f1; border-radius: 12px;
+}
+QPushButton#drop:hover { background: #f3efff; border-color: #a494ec; }
+QListWidget { border: 1px solid #e7e6ee; border-radius: 10px; background: #fff; padding: 4px; outline: none; }
+QListWidget::item { padding: 7px; border-radius: 6px; }
+QListWidget::item:selected { color: #352567; background: #efeaff; }
+QListWidget::item:hover:!selected { background: #f7f6fb; }
+QCheckBox { spacing: 7px; }
+QProgressBar { background: #ebe9f4; border: none; border-radius: 3px; }
+QProgressBar::chunk { background: #6844d6; border-radius: 3px; }

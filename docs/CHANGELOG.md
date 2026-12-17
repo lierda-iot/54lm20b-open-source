@@ -45,6 +45,10 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 
 ### Added
 
+- **BADGE electronic badge menu**: Add the [e_badge example](../examples/L-BT05M2A0-N-BADGE/demo/e_badge/README.md) with eight user-provided v3 icons, circular swipe navigation, arrow buttons and return navigation. Settings provide immediate day/night theme switching and a font-size placeholder. The recorder includes v3 day/night recording and history pages, hold-to-record/release-to-save (15 seconds), streamed Flash saving, playback/pause/resume, scrollable history and confirmed deletion. Reuse the standalone recorder backend and share its PCM workspace with the menu draw buffer; the remaining five feature pages contain only a return button. Preserve selection on return and cancel actions after touch faults. Theme preferences currently last until reboot. Losslessly compress both icon sets with row RLE; the menu-only RLE stage reduced Flash from 1348992 to 521584 bytes while keeping UI behavior and pixel values; audio integration adds its own code and resources.
+
+- **BADGE music player**: Add the [circular music player](../examples/L-BT05M2A0-N-BADGE/demo/music_player/README.md) with USB MP3 import, confirmed first-use erasure of its independent 4 MiB Flash area, streamed libmad decoding, and ES8375 8 kHz mono playback. Keep the cover empty; wire play/stop, single-track restart, elapsed time, and frame-derived duration. Include local transcoding/import tools. MP3 import and playback have been confirmed on hardware with the battery connected; ID3 display and seeking remain pending.
+
 - **BADGE audio recorder**: Add the standalone [15-second recorder](../examples/L-BT05M2A0-N-BADGE/demo/audio_recorder/README.md), with RAM capture, Flash history, playback, scrolling, and confirmed deletion. Include the ES8375 driver with source/license notes and microphone LDO2 power configuration.
 
 - **Target platform**: Add the nRF54LM20B SDK framework based on NCS `v3.4.0` and Zephyr, with an external NCS workspace and matching Nordic toolchain.
@@ -61,6 +65,12 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 - **Optional display/touch devices**: Integrate the [CO5300 466 × 466 display profile](../component/driver/lcd/README.md) and [CST820 input driver](../component/driver/tp/cst820/README.md) as common components; preserve GC9B72 as the default display driver.
 
 ### Changed
+
+- Keep libmad vendor sources and build/configuration files unchanged; e_badge wraps the existing allocator ABI in its own application layer to bind the shared audio workspace.
+
+- Integrate Flash-streamed MP3 playback into e_badge with the v3 day/night music page, pause/resume, single-track restart/repeat and USB import. Split the 4 MiB NOR into 2 MiB recording (8 clips) and 2 MiB music, reject imports over committed legacy recordings by default; permit music-partition-only cleanup with separate explicit legacy-erasure consent, and serialize recorder/music use of Codec and the shared draw/PCM/decoder/heap workspace. Standalone demo layouts remain unchanged; songs from the former whole-chip layout require reimport. Board playback verification is pending.
+
+- Set the e_badge pixel sQSPI clock to 64 MHz while retaining 8 MHz register commands. Increase its LVGL draw buffer and GC9B72 transfer chunk, tighten carousel invalidation bounds, and cache image decoder state to reduce refresh gaps. Other applications retain the 40-line GC9B72 default. The badge LCD TE pin is unconnected; physical tearing and 64 MHz operation still require board validation.
 
 - Make the audio recorder independent of the removed DK example: keep its LVGL display port locally and reuse `tools/build/environment.sh` plus the shared NCS cache helper.
 
@@ -79,6 +89,8 @@ Initial SDK source baseline integrated into `main` on **2026-12-08**, based on c
 - Remove the CDC ACM and LCD component host-test harnesses and unused directory placeholders. The BADGE nine-point state-machine test remains in its example directory.
 
 ### Fixed
+
+- Keep MP3 INFO queries independent of the Flash/audio worker, return explicit initialization/storage status, report USB protocol startup and control requests, and add port enumeration plus host timeout diagnostics to the importer.
 
 - Correct GC9B72 command/address framing, RAMWR transaction continuity, and RGB565 byte ordering to address incorrect display output.
 - Improve BL6178 release-event handling and invalid-frame/read-error recovery to prevent stale pressed states; preserve the final press sample before delivering a short-touch release.

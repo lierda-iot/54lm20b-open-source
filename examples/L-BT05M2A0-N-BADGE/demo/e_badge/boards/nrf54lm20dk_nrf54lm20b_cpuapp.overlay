@@ -1,0 +1,49 @@
+/* Shared GC9B72 360x360 display, BL6178 touch and nPM1300 power wiring. */
+#include "../../lcd/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay"
+#include "../../audio_recorder/boards/audio_hardware.overlay"
+/ {
+    model = "Lierda BADGE e_badge menu";
+    aliases {
+        liot-pmic = &badge_pmic;
+    };
+};
+
+/* K1 shorts U11 SHPHLD to ground. MFD applies and strobes this on boot. */
+&badge_pmic {
+    ship-to-active-time-ms = <3008>;
+};
+
+/* Keep the panel, touch and mic off until the power key is accepted. */
+&badge_lcd_supply {
+    regulator-boot-off;
+};
+
+&recorder_mic_supply {
+    /delete-property/ regulator-boot-on;
+    regulator-boot-off;
+};
+/* Reserve the last 16 KiB for the LCD's FLPR sQSPI program. */
+&cpuapp_sram {
+    reg = <0x20000000 0x7c000>;
+    ranges = <0 0x20000000 0x7c000>;
+};
+
+/* Match the requested high-speed pixel clock. Commands remain at 8 MHz. */
+&panel0 {
+    mspi-max-frequency = <DT_FREQ_M(64)>;
+};
+
+/* Recording 0..1 MiB, music 1..2 MiB, album 2..4 MiB. No boot-time erasure. */
+&recorder_storage { reg = <0x0 0x100000>; };
+&recorder_flash {
+    partitions {
+        album_storage: partition@200000 {
+            label = "badge-album";
+            reg = <0x200000 0x200000>;
+        };
+        music_storage: partition@100000 {
+            label = "badge-music";
+            reg = <0x100000 0x100000>;
+        };
+    };
+};

@@ -1,0 +1,5 @@
+#ifndef BADGE_MODEM_H
+#define BADGE_MODEM_H
+int modem_link_open(void *ctx);
+void modem_link_close(void *ctx);
+#endif

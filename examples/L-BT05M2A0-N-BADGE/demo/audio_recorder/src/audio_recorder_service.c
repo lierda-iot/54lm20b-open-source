@@ -31,16 +31,30 @@ static struct audio_recorder_store audio_recorder_storage;
 static struct audio_recorder_state audio_recorder_snapshot;
 static liot_codec_handle_t audio_recorder_codec;
 static bool audio_recorder_codec_fault;
+static bool audio_recorder_capture_fault;
 static bool audio_recorder_record;
 static uint32_t audio_recorder_tx_accepted;
 static uint32_t audio_recorder_rx_accepted;
 static uint32_t audio_recorder_logged_second;
 static uint32_t audio_recorder_processed_bytes;
 static int64_t audio_recorder_last_tx_publish;
+static int64_t audio_recorder_capture_begin_ms;
 static uint32_t audio_recorder_active_generation;
 static atomic_t audio_recorder_generation;
 K_MUTEX_DEFINE(audio_recorder_state_mutex);
 K_SEM_DEFINE(audio_recorder_boot, 0, 1);
+
+/* Capture publishes immutable prefixes of the existing RAM buffer. The Flash
+ * writer may lag without blocking codec reads; atomics publish payload memory.
+ * The command worker joins the writer before reusing RAM or accessing storage.
+ */
+static atomic_t audio_recorder_stream_available;
+static atomic_t audio_recorder_stream_written;
+static atomic_t audio_recorder_stream_error;
+static atomic_t audio_recorder_stream_closed;
+K_SEM_DEFINE(audio_recorder_stream_start, 0, 1);
+K_SEM_DEFINE(audio_recorder_stream_wake, 0, 1);
+K_SEM_DEFINE(audio_recorder_stream_done, 0, 1);
 
 enum audio_recorder_operation { AUDIO_RECORDER_COMMAND_RECORD, AUDIO_RECORDER_COMMAND_SAVE,
                                 AUDIO_RECORDER_COMMAND_PLAY, AUDIO_RECORDER_COMMAND_DELETE };
@@ -103,6 +117,101 @@ static void audio_recorder_worker_yield(void *context)
 {
     (void)context;
     k_yield();
+}
+
+static void audio_recorder_flash_worker(void *a, void *b, void *c)
+{
+    ARG_UNUSED(a);
+    ARG_UNUSED(b);
+    ARG_UNUSED(c);
+    for (;;)
+    {
+        k_sem_take(&audio_recorder_stream_start, K_FOREVER);
+        uint32_t offset = 0;
+        int64_t prepare_begin = k_uptime_get();
+        int prepared = audio_recorder_store_begin(&audio_recorder_storage);
+
+        if (prepared != 0)
+        {
+            LOG_ERR("[SAVE] background prepare failed: ret=%d", prepared);
+            atomic_set(&audio_recorder_stream_error, prepared);
+            k_sem_give(&audio_recorder_stream_done);
+            continue;
+        }
+        LOG_INF("[SAVE] streaming slot=%d ready: prepare_ms=%u (capture runs independently)",
+            audio_recorder_storage.stream_slot, (unsigned int)(k_uptime_get() - prepare_begin));
+        for (;;)
+        {
+            uint32_t available = (uint32_t)atomic_get(&audio_recorder_stream_available);
+            if (offset < available)
+            {
+                size_t count = available - offset;
+                if (count > 512U)
+                {
+                    count = 512U;
+                }
+                int ret = audio_recorder_store_append(&audio_recorder_storage,
+                                                       audio_recorder_ram + offset, count);
+                if (ret != 0)
+                {
+                    LOG_ERR("[SAVE] streaming write failed: offset=%u ret=%d", offset, ret);
+                    atomic_set(&audio_recorder_stream_error, ret);
+                    break;
+                }
+                offset += (uint32_t)count;
+                atomic_set(&audio_recorder_stream_written, (atomic_val_t)offset);
+                continue;
+            }
+            /* Re-read after observing closed: the last block may have been
+             * published between the first available read and this flag. */
+            if (atomic_get(&audio_recorder_stream_closed) != 0 &&
+                offset == (uint32_t)atomic_get(&audio_recorder_stream_available))
+            {
+                break;
+            }
+            k_sem_take(&audio_recorder_stream_wake, K_FOREVER);
+        }
+        k_sem_give(&audio_recorder_stream_done);
+    }
+}
+K_THREAD_DEFINE(audio_recorder_flash_thread, 2048, audio_recorder_flash_worker,
+                NULL, NULL, NULL, 8, 0, 0);
+
+static void audio_recorder_stream_begin(void)
+{
+    k_sem_reset(&audio_recorder_stream_wake);
+    atomic_set(&audio_recorder_stream_available, 0);
+    atomic_set(&audio_recorder_stream_written, 0);
+    atomic_set(&audio_recorder_stream_error, 0);
+    atomic_set(&audio_recorder_stream_closed, 0);
+    k_sem_give(&audio_recorder_stream_start);
+}
+
+static int audio_recorder_stream_end(void)
+{
+    atomic_set(&audio_recorder_stream_closed, 1);
+    k_sem_give(&audio_recorder_stream_wake);
+    k_sem_take(&audio_recorder_stream_done, K_FOREVER);
+    return (int)atomic_get(&audio_recorder_stream_error);
+}
+
+static int audio_recorder_capture_chunk(void *context, const uint8_t *pcm, size_t size)
+{
+    ARG_UNUSED(context);
+    int ret = (int)atomic_get(&audio_recorder_stream_error);
+    uint32_t available = (uint32_t)atomic_get(&audio_recorder_stream_available);
+
+    if (ret != 0)
+    {
+        return ret;
+    }
+    if (size > sizeof(audio_recorder_ram) - available || pcm != audio_recorder_ram + available)
+    {
+        return -EINVAL;
+    }
+    atomic_set(&audio_recorder_stream_available, (atomic_val_t)(available + size));
+    k_sem_give(&audio_recorder_stream_wake);
+    return 0;
 }
 
 /* The NOR driver can fail before USB logging is connected. Repeat only the
@@ -324,6 +433,10 @@ static int audio_recorder_codec_close(void *context)
     else
     {
         audio_recorder_codec_fault = true;
+        if (audio_recorder_record)
+        {
+            audio_recorder_capture_fault = true;
+        }
         LOG_ERR("Codec cleanup failed: %d; reset required before reuse", ret);
     }
     return ret;
@@ -353,6 +466,7 @@ static int audio_recorder_codec_open(void *context, bool record)
     {
         return -EBUSY;
     }
+    int64_t open_begin = k_uptime_get();
     const liot_codec_config_t config = {
         .codecDev = &liot_codecDev_ES8375,
         .mode = record ? LIOT_CODEC_RECORD : LIOT_CODEC_PLAYBACK,
@@ -409,7 +523,8 @@ static int audio_recorder_codec_open(void *context, bool record)
         ret = audio_recorder_check_codec(record, volume);
     }
     if (ret == 0)
-        LOG_INF("[A2] %s ready: register readback passed", record ? "capture" : "playback");
+        LOG_INF("[A2] %s ready: register readback passed open_ms=%u", record ? "capture" : "playback",
+            (unsigned int)(k_uptime_get() - open_begin));
     else
         LOG_ERR("[A2] %s failed: stage=%s ret=%d", record ? "capture" : "playback", stage, ret);
     k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
@@ -429,7 +544,10 @@ static int audio_recorder_codec_read(void *context, void *pcm, size_t size, size
 
     audio_recorder_rx_accepted += (uint32_t)*done;
     if (ret != 0 || *done != size)
+    {
+        audio_recorder_capture_fault = true;
         LOG_ERR("[REC] RX transfer: requested=%u completed=%u ret=%d", (unsigned int)size, (unsigned int)*done, ret);
+    }
     return ret;
 }
 
@@ -467,6 +585,11 @@ static void audio_recorder_progress(void *context, bool record, uint32_t bytes)
         audio_recorder_snapshot.phase = AUDIO_RECORDER_PLAYING;
     }
     k_mutex_unlock(&audio_recorder_state_mutex);
+    if (record && bytes == 512U)
+    {
+        LOG_INF("[REC] first PCM: session=%u start_ms=%u", audio_recorder_active_generation,
+            (unsigned int)(k_uptime_get() - audio_recorder_capture_begin_ms));
+    }
     uint32_t second = bytes / AUDIO_RECORDER_BYTES_PER_SECOND;
     uint32_t interval = record ? 1U : 2U;
 
@@ -476,6 +599,11 @@ static void audio_recorder_progress(void *context, bool record, uint32_t bytes)
         LOG_INF("[%s] session=%u PCM_%s=%u ms bytes=%u", record ? "REC" : "PLAY",
             audio_recorder_active_generation, record ? "recorded" : "queued",
             bytes * 1000U / AUDIO_RECORDER_BYTES_PER_SECOND, bytes);
+        if (record)
+        {
+            uint32_t written = (uint32_t)atomic_get(&audio_recorder_stream_written);
+            LOG_INF("[SAVE] streaming: verified=%u backlog=%u", written, bytes - written);
+        }
     }
 }
 
@@ -494,7 +622,30 @@ static const struct audio_recorder_session_io audio_recorder_audio_io = {
     .sleep_ms = audio_recorder_worker_sleep,
     .progress = audio_recorder_progress,
     .capture_slot = audio_recorder_capture_slot,
+    .capture_chunk = audio_recorder_capture_chunk,
 };
+
+static void audio_recorder_saved(uint32_t id, int64_t begin)
+{
+    for (unsigned int i = 0; i < audio_recorder_storage.count; ++i)
+    {
+        const struct audio_recorder_entry *entry = &audio_recorder_storage.entries[i];
+
+        if (entry->clip.id == id)
+        {
+            LOG_INF("[SAVE] committed: id=%u slot=%u bytes=%u CRC32=0x%08x readback=OK finish_ms=%u free_slots=%u",
+                id, entry->slot, entry->length, entry->crc, (unsigned int)(k_uptime_get() - begin),
+                audio_recorder_store_free(&audio_recorder_storage));
+            break;
+        }
+    }
+    audio_recorder_cached_bytes = 0;
+    k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
+    audio_recorder_snapshot.audio.clip_id = id;
+    k_mutex_unlock(&audio_recorder_state_mutex);
+    audio_recorder_publish_history();
+    audio_recorder_publish_phase(AUDIO_RECORDER_IDLE, 0);
+}
 
 static void audio_recorder_save_cache(void)
 {
@@ -514,30 +665,83 @@ static void audio_recorder_save_cache(void)
 
     if (ret == 0)
     {
-        for (unsigned int i = 0; i < audio_recorder_storage.count; ++i)
-        {
-            const struct audio_recorder_entry *entry = &audio_recorder_storage.entries[i];
-
-            if (entry->clip.id == id)
-            {
-                LOG_INF("[SAVE] committed: id=%u slot=%u bytes=%u CRC32=0x%08x readback=OK elapsed_ms=%u free_slots=%u",
-                    id, entry->slot, entry->length, entry->crc, (unsigned int)(k_uptime_get() - begin),
-                    audio_recorder_store_free(&audio_recorder_storage));
-                break;
-            }
-        }
-        audio_recorder_cached_bytes = 0;
-        k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
-        audio_recorder_snapshot.audio.clip_id = id;
-        k_mutex_unlock(&audio_recorder_state_mutex);
-        audio_recorder_publish_history();
-        audio_recorder_publish_phase(AUDIO_RECORDER_IDLE, 0);
+        audio_recorder_saved(id, begin);
     }
     else
     {
         LOG_ERR("[SAVE] failed: ret=%d bytes=%u elapsed_ms=%u pending_slot=%d; RAM retained for Retry",
             ret, (unsigned int)audio_recorder_cached_bytes, (unsigned int)(k_uptime_get() - begin),
             audio_recorder_storage.pending_slot);
+        audio_recorder_publish_phase(AUDIO_RECORDER_SAVE_ERROR, ret);
+    }
+}
+
+static void audio_recorder_record_stream(uint32_t generation)
+{
+    int64_t begin = k_uptime_get();
+    audio_recorder_cached_bytes = 0;
+    audio_recorder_capture_fault = false;
+    audio_recorder_capture_begin_ms = begin;
+    LOG_INF("[REC] begin: session=%u; capture starts without waiting for Flash preparation", generation);
+    /* Each byte is overwritten by capture before it is published to Flash.
+     * No full-buffer memset or second PCM copy is needed. */
+    audio_recorder_stream_begin();
+    int ret = audio_recorder_capture(&audio_recorder_audio_io, audio_recorder_ram,
+                                 sizeof(audio_recorder_ram), CONFIG_AUDIO_RECORDER_INPUT_SLOT,
+                                 &audio_recorder_cached_bytes);
+    audio_recorder_publish_phase(AUDIO_RECORDER_STOPPING, 0);
+    if (ret == 0 && audio_recorder_cached_bytes != 0U)
+    {
+        audio_recorder_publish_pcm(AUDIO_RECORDER_AUDIO_CAPTURE, 0, audio_recorder_cached_bytes);
+    }
+    int64_t tail_begin = k_uptime_get();
+    uint32_t queued = (uint32_t)atomic_get(&audio_recorder_stream_available) -
+                      (uint32_t)atomic_get(&audio_recorder_stream_written);
+    int storage_error = audio_recorder_stream_end();
+    uint32_t written = (uint32_t)atomic_get(&audio_recorder_stream_written);
+
+    if (ret != 0 && (storage_error == 0 || audio_recorder_capture_fault))
+    {
+        audio_recorder_store_abort(&audio_recorder_storage);
+        LOG_ERR("[REC] failed: session=%u ret=%d; incomplete audio not committed", generation, ret);
+        audio_recorder_cached_bytes = 0;
+        audio_recorder_publish_phase(AUDIO_RECORDER_ERROR, ret);
+        return;
+    }
+    if (storage_error == 0 && written != audio_recorder_cached_bytes)
+    {
+        storage_error = -EIO;
+        LOG_ERR("[SAVE] stream length mismatch: verified=%u RAM=%u", written,
+            (unsigned int)audio_recorder_cached_bytes);
+    }
+    if (storage_error != 0)
+    {
+        audio_recorder_store_abort(&audio_recorder_storage);
+        LOG_ERR("[SAVE] stream failed: ret=%d RAM=%u bytes retained for Retry", storage_error,
+            (unsigned int)audio_recorder_cached_bytes);
+        audio_recorder_publish_history();
+        audio_recorder_publish_phase(AUDIO_RECORDER_SAVE_ERROR, storage_error);
+        return;
+    }
+    if (audio_recorder_cached_bytes == 0U)
+    {
+        audio_recorder_store_abort(&audio_recorder_storage);
+        audio_recorder_publish_phase(AUDIO_RECORDER_IDLE, 0);
+        return;
+    }
+    LOG_INF("[REC] end: session=%u reason=%s bytes=%u wall_ms=%u tail_bytes=%u", generation,
+        audio_recorder_cached_bytes >= AUDIO_RECORDER_RAM_BYTES ? "15s_limit" : "user_stop",
+        (unsigned int)audio_recorder_cached_bytes, (unsigned int)(k_uptime_get() - begin), queued);
+    uint32_t id;
+    ret = audio_recorder_store_finish(&audio_recorder_storage, &id);
+    if (ret == 0)
+    {
+        audio_recorder_saved(id, tail_begin);
+    }
+    else
+    {
+        audio_recorder_store_abort(&audio_recorder_storage);
+        LOG_ERR("[SAVE] commit failed: ret=%d; RAM retained for Retry", ret);
         audio_recorder_publish_phase(AUDIO_RECORDER_SAVE_ERROR, ret);
     }
 }
@@ -566,11 +770,46 @@ static void audio_recorder_worker(void *a, void *b, void *c)
         LOG_ERR("Recorder Flash init failed: stage=%u error=%d", (unsigned int)stage, ret);
     }
     audio_recorder_publish_phase(ret == 0 ? AUDIO_RECORDER_IDLE : AUDIO_RECORDER_ERROR, ret);
+    bool idle_prepare_failed = false;
     for (;;)
     {
         struct audio_recorder_command command;
 
-        k_msgq_get(&audio_recorder_commands, &command, K_FOREVER);
+        /* One small Flash operation between command polls. Start/play/delete
+         * never sit behind a whole-slot scan or a 64-sector erase loop. */
+        k_mutex_lock(&audio_recorder_state_mutex, K_FOREVER);
+        bool prepare_idle = audio_recorder_snapshot.ready &&
+                            audio_recorder_snapshot.phase == AUDIO_RECORDER_IDLE &&
+                            audio_recorder_cached_bytes == 0U && !idle_prepare_failed &&
+                            audio_recorder_storage.prepared_slot < 0 &&
+                            audio_recorder_store_free(&audio_recorder_storage) > 0U;
+        k_mutex_unlock(&audio_recorder_state_mutex);
+        ret = k_msgq_get(&audio_recorder_commands, &command, prepare_idle ? K_NO_WAIT : K_FOREVER);
+        if (ret != 0)
+        {
+            if (!prepare_idle)
+            {
+                continue;
+            }
+            uint8_t free_before = audio_recorder_store_free(&audio_recorder_storage);
+            ret = audio_recorder_store_prepare_next(&audio_recorder_storage);
+            if (free_before != audio_recorder_store_free(&audio_recorder_storage))
+            {
+                audio_recorder_publish_history();
+            }
+            if (ret == 0)
+            {
+                LOG_INF("[SAVE] idle slot=%d prepared; Start skips whole-slot preparation",
+                    audio_recorder_storage.prepared_slot);
+            }
+            else if (ret != -EAGAIN)
+            {
+                idle_prepare_failed = true;
+                LOG_WRN("[SAVE] idle preparation deferred: %d", ret);
+            }
+            continue;
+        }
+        idle_prepare_failed = false;
         audio_recorder_active_generation = command.generation;
         if (audio_recorder_cancelled(NULL))
         {
@@ -580,31 +819,7 @@ static void audio_recorder_worker(void *a, void *b, void *c)
         audio_recorder_processed_bytes = 0;
         if (command.operation == AUDIO_RECORDER_COMMAND_RECORD)
         {
-            LOG_INF("[REC] begin: session=%u; capture to RAM, save after stop", command.generation);
-            audio_recorder_cached_bytes = 0;
-            memset(audio_recorder_ram, 0, sizeof(audio_recorder_ram));
-            ret = audio_recorder_capture(&audio_recorder_audio_io, audio_recorder_ram,
-                                         sizeof(audio_recorder_ram), CONFIG_AUDIO_RECORDER_INPUT_SLOT,
-                                         &audio_recorder_cached_bytes);
-            if (ret == 0)
-            {
-                LOG_INF("[REC] end: session=%u reason=%s bytes=%u audio_ms=%u wall_ms=%u",
-                    command.generation,
-                    audio_recorder_cached_bytes >= AUDIO_RECORDER_RAM_BYTES ? "15s_limit" : "user_stop",
-                    (unsigned int)audio_recorder_cached_bytes,
-                    (unsigned int)(audio_recorder_cached_bytes * 1000U / AUDIO_RECORDER_BYTES_PER_SECOND),
-                    (unsigned int)(k_uptime_get() - command_begin));
-                audio_recorder_publish_pcm(AUDIO_RECORDER_AUDIO_CAPTURE, 0, audio_recorder_cached_bytes);
-                audio_recorder_save_cache();
-            }
-            else
-            {
-                LOG_ERR("[REC] failed: session=%u ret=%d bytes=%u wall_ms=%u; incomplete audio not committed",
-                    command.generation, ret, (unsigned int)audio_recorder_cached_bytes,
-                    (unsigned int)(k_uptime_get() - command_begin));
-                audio_recorder_cached_bytes = 0;
-                audio_recorder_publish_phase(AUDIO_RECORDER_ERROR, ret);
-            }
+            audio_recorder_record_stream(command.generation);
         }
         else if (command.operation == AUDIO_RECORDER_COMMAND_SAVE)
         {

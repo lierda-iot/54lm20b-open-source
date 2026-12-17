@@ -1,0 +1,26 @@
+mainmenu "BADGE music player"
+
+config BADGE_LCD_BRIGHTNESS
+    int "BADGE backlight brightness (percent)"
+    default 30
+    range 0 100
+
+config MUSIC_PLAYER_VOLUME
+    int "ES8375 playback volume (percent)"
+    default 100
+    range 0 100
+
+config APP_TOUCH_POLL_TEST
+    bool "Supplement touch IRQ with polling"
+    default y
+
+config APP_TOUCH_QUIET_LOG
+    bool "Suppress periodic touch logs"
+    default y
+
+rsource "../../../../component/driver/codec/Kconfig"
+rsource "../../../../component/thirdparty/mp3/Kconfig"
+rsource "../../../../component/driver/lcd/Kconfig"
+rsource "../../../../component/driver/cdc_acm/Kconfig"
+rsource "../../../../component/kernel/lierda_api/liot_log/Kconfig"
+source "Kconfig.zephyr"

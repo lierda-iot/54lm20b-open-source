@@ -1,0 +1,5 @@
+mainmenu "BADGE 手势训练"
+
+rsource "../../../../../component/driver/lcd/Kconfig"
+
+source "Kconfig.zephyr"

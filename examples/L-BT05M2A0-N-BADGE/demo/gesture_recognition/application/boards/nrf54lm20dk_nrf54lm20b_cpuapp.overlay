@@ -1,0 +1,9 @@
+#include "../../../accel_monitor/boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay"
+
+/ {
+    model = "Lierda BADGE gesture recognition";
+};
+
+&badge_cdc_acm {
+    label = "BADGE Gesture Recognition";
+};

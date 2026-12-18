@@ -23,7 +23,7 @@ static const struct gpio_dt_spec inactive_outputs[] = {
 static const struct gpio_dt_spec touch_reset =
     GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), touch_reset_gpios);
 
-int board_lcd_power_init(void)
+int board_lcd_hold_reset(void)
 {
     LIOT_LOG_INF("board_power", "power preparation: disable modem/codec, hold LCD/TP reset");
     for (size_t i = 0; i < ARRAY_SIZE(inactive_outputs); ++i)
@@ -66,6 +66,16 @@ int board_lcd_power_init(void)
     if (ret < 0)
     {
         LIOT_LOG_ERR("board_power", "backlight off failed: %d", ret);
+        return ret;
+    }
+    return 0;
+}
+
+int board_lcd_power_init(void)
+{
+    int ret = board_lcd_hold_reset();
+    if (ret < 0)
+    {
         return ret;
     }
 

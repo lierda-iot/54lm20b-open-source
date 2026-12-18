@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20.0)
 get_filename_component(OPENSDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
-include("${OPENSDK_ROOT}/rules/ncs_kconfig_cache.cmake")
+include("${OPENSDK_ROOT}/tools/build/ncs_kconfig_cache.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(demo_badge_lcd)
 
@@ -14,8 +14,8 @@ target_include_directories(app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/lcd" "${CMAKE_CURRENT_BINARY_DIR}/lcd")
 
 if(CONFIG_BADGE_LCD_TOUCH_TEST)
-    # Reuse existing UI/resources and the external LVGL port with BADGE wiring.
-    set(WATCH_APP "${OPENSDK_ROOT}/examples/nrf54LM20B/demo/dzbj")
+    # Keep the watch UI/resources and LVGL port with this application.
+    set(WATCH_APP "${CMAKE_CURRENT_SOURCE_DIR}")
     set(APP_LVGL_PORT "${WATCH_APP}/src/lvgl_port")
     target_sources(app PRIVATE src/badge_watch.c src/nine_point.c
         "${APP_LVGL_PORT}/sdk_lvgl_display.c"

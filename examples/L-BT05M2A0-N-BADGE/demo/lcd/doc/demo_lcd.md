@@ -2,7 +2,7 @@
 
 路径：`examples/L-BT05M2A0-N-BADGE/demo/lcd/`。
 
-默认启动流程为 **九点触摸位置测试 → 全部通过 → 时钟主页**。显示、供电和接线使用 BADGE 板配置；时钟、时间设置、亮度及图片菜单的原始依赖位于 `examples/nrf54LM20B/demo/dzbj`。该目录已移除，所需适配、页面和资源仍待迁移，详见下文构建限制。面板仍暂按 GC9B72、360×360、RGB565 驱动。
+默认启动流程为 **九点触摸位置测试 → 全部通过 → 时钟主页**。显示、供电和接线使用 BADGE 板配置；时钟、时间设置、亮度及图片菜单使用本例程内的 LVGL 适配、页面和图片资源。面板仍暂按 GC9B72、360×360、RGB565 驱动。
 
 本板接线依据 BADGE V01 原理图，当前源码包保留的引脚资料见 [pinout](../../../board_doc/LM20B_PERIPHERAL_PINOUT.md)。
 
@@ -12,6 +12,9 @@
 examples/L-BT05M2A0-N-BADGE/demo/lcd/
 ├── boards/                         # BADGE overlay 与引脚配置
 ├── src/                            # 板级供电、显示、九点测试及应用源码
+│   ├── lvgl_port/                  # LVGL 配置与显示适配
+│   └── ui/                         # 时钟、设置与图片菜单
+├── assets/generated/               # 界面使用的图片 C 数组
 ├── doc/demo_lcd.md                  # 例程说明和历史验证记录
 ├── tests/                          # 当前仍保留的九点状态机主机测试
 ├── CMakeLists.txt
@@ -24,21 +27,17 @@ examples/L-BT05M2A0-N-BADGE/demo/lcd/
 └── download_touch.sh
 ```
 
-## 当前构建限制
+## 构建依赖
 
-当前工作区正在移除历史目录，构建依赖尚未全部迁移：
+`build.sh`、`download.sh` 直接使用 `tools/build/environment.sh` 选择 NCS 和工具链，不再调用已删除的 `examples/nrf54LM20B/demo/dzbj/` 脚本。默认界面所需的 `src/lvgl_port/`、`src/ui/` 和六个图片 C 数组从 Git 历史提交 `bcb737d` 中的该目录迁入本例程，保留原有配置、显示与交互行为；仅迁入当前 CMake 使用的文件。LVGL、触摸驱动和软件时钟仍使用 `component/` 下的实现。
 
-| 位置 | 当前情况 | 需要完成的整理 |
-| --- | --- | --- |
-| BADGE `build.sh`、`download.sh` | 调用已删除的 `examples/nrf54LM20B/demo/dzbj/` 脚本 | 将公共构建和烧录逻辑迁入 `tools/`，更新入口 |
-| BADGE `CMakeLists.txt` | 默认九点/时钟模式引用上述目录内的 LVGL 适配、UI 和图片资源 | 将所需源码及资源迁入保留目录，更新源码和头文件路径 |
-| 根目录 `Makefile` | 构建、测试目标仍引用已删除的 DK、Aliro 或组件测试文件 | 更新为当前例程对应的快捷入口 |
+根目录 `Makefile` 仍有指向已删除例程的旧目标；本例程请使用下面的目录内脚本。
 
-**当前不能将 `./build.sh`、`./download.sh` 或根目录 `make build` 视为可直接使用的完整流程。** 仅移动公共脚本还不足以恢复默认界面的构建；界面源码和资源依赖也必须同时处理。已有 `gccout/` 缓存或旧镜像不能证明整理后的源码可以重新构建。
+2026-12-17 验证：使用本机 NCS v3.4.0 和工具链 `fbf7391cab`，在全新输出目录完成 `./build.sh` 和 `./build_touch.sh` 构建，均生成 `zephyr.hex`；默认入口再次运行时 Ninja 无需重建。两个下载入口的 `--dry-run` 均通过，未执行实板烧录或运行验证。
 
 ## 编译与烧录
 
-先按 [SDK 环境与依赖](../../../../../README_ZH.md#61-环境与依赖)设置 `OPENSDK_ROOT`、NCS 和工具链路径。下列命令需在 [当前构建限制](#当前构建限制) 中的依赖迁移完成后使用。
+先按 [SDK 环境与依赖](../../../../../README_ZH.md#61-环境与依赖)设置 `OPENSDK_ROOT`、NCS 和工具链路径。
 
 ```bash
 cd "$OPENSDK_ROOT/examples/L-BT05M2A0-N-BADGE/demo/lcd"
@@ -49,7 +48,7 @@ cd "$OPENSDK_ROOT/examples/L-BT05M2A0-N-BADGE/demo/lcd"
 
 默认镜像：`gccout/demo_badge_lcd/v3.4.0/build/zephyr/zephyr.hex`。
 
-`./build_touch.sh` / `./download_touch.sh` 是兼容入口，同样依赖上述公共脚本；恢复后输出同一启动流程到独立的 `gccout/demo_badge_lcd/v3.4.0/touch/` 目录。两个入口不再包含旧版仅显示坐标十字的循环。
+`./build_touch.sh` / `./download_touch.sh` 是兼容入口，调用本目录的构建和烧录脚本，输出同一启动流程到独立的 `gccout/demo_badge_lcd/v3.4.0/touch/` 目录。两个入口不再包含旧版仅显示坐标十字的循环。
 
 使用 NCS v3.4.0、`nrf54lm20dk/nrf54lm20b/cpuapp` 构建目标和 BADGE overlay。下载默认 runner 为 nrfutil；也可 `RUNNER=jlink ./download.sh`，多个设备时向 runner 传入 `-- --dev-id <序列号>`。本程序不擦写触摸芯片固件。
 
@@ -57,7 +56,7 @@ J-Link 接 GND、TP7/SWCLK、TP8/SWDIO、1.8V VTref，可另接 TP5/nRESET。目
 
 ## 构建输出
 
-现有 BADGE 脚本约定的默认输出目录为 `gccout/demo_badge_lcd/v3.4.0/build/`。构建恢复后，普通单镜像工程主要生成：
+默认输出目录为 `gccout/demo_badge_lcd/v3.4.0/build/`。普通单镜像工程主要生成：
 
 ```text
 gccout/demo_badge_lcd/v3.4.0/build/
@@ -95,7 +94,7 @@ gccout/demo_badge_lcd/v3.4.0/build/
 
 ## 运行模式与验证范围
 
-本例程通过配置选择以下运行模式，默认界面构建仍受上文依赖缺失影响。
+本例程通过配置选择以下运行模式。
 
 | 模式 | 介绍与主要验证点 |
 | --- | --- |

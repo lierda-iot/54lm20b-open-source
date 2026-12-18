@@ -26,6 +26,13 @@
 #include <zephyr/sys/util.h>
 
 #include "modem.h"
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+#include "badge_power.h"
+#define MODEM_SHUTDOWN_MS 65000
+static bool s_ppp_started;
+static bool s_data_mode;
+#endif
+static int s_close_error;
 LOG_MODULE_REGISTER(badge_ppp, LOG_LEVEL_INF);
 #define CAT1_UART_NODE DT_CHOSEN(zephyr_ppp_uart)
 #define CAT1_UART_RUNTIME_BAUDRATE CONFIG_BADGE_MODEM_BAUDRATE
@@ -573,6 +580,9 @@ static int app_modem_enter_ppp_mode(void)
 	}
 
 	LOG_INF("CAT1 dial entered PPP data mode");
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+	s_data_mode = true;
+#endif
 	return 0;
 }
 
@@ -688,24 +698,39 @@ static int bring_up_ppp_link(void)
 	}
 
 	conn_mgr_mon_resend_status();
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+	s_ppp_started = true;
+#endif
 	return wait_for_l4_connected();
 }
 
-#if defined(CONFIG_BADGE_MODEM_POWER_CONTROL)
-static const struct gpio_dt_spec modem_power =
-    GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), modem_power_gpios);
-
-static int modem_power_enable(void *ctx)
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+/* 只有 PPP 已交还串口才允许切回 AT。Q 系列手册 11.1：OK 仅表示受理。 */
+static int request_modem_shutdown(void)
 {
-    ARG_UNUSED(ctx);
-    if (!gpio_is_ready_dt(&modem_power)) { return -ENODEV; }
-    return gpio_pin_configure_dt(&modem_power, GPIO_OUTPUT_ACTIVE);
-}
-
-static void modem_power_wait(void *ctx, unsigned milliseconds)
-{
-    ARG_UNUSED(ctx);
-    k_msleep(milliseconds);
+    char response[MODEM_RX_BUF_SIZE] = {0};
+    int err = 0;
+    if (!device_is_ready(s_cat1_uart)) { return -ENODEV; }
+    if (s_ppp_started) {
+        err = net_if_down(s_ppp_iface);
+        if (err && err != -EALREADY) { return err; }
+        /* 等待 PPP 异步 RX 停止及可能已排队的恢复工作。 */
+        k_msleep(MODEM_ESCAPE_GUARD_MS);
+        if (uart_rx_disable(s_cat1_uart) != -EFAULT) { return -EBUSY; }
+        err = modem_uart_start_async_rx();
+        if (err) { return err; }
+    }
+    if (!s_modem_rx_active) { return -EBUSY; }
+    if (s_data_mode) {
+        if (!s_ppp_started) { k_msleep(MODEM_ESCAPE_GUARD_MS); }
+        modem_uart_flush_rx();
+        (void)modem_uart_send_text("+++");
+        k_msleep(MODEM_ESCAPE_GUARD_MS);
+    }
+    err = at_command_expect("AT", "\r\nOK\r\n", response, sizeof(response), MODEM_AT_TIMEOUT_MS);
+    if (err) { return err; }
+    return at_command_expect("AT+QPOWD=1", "POWERED DOWN", response, sizeof(response),
+                             MODEM_SHUTDOWN_MS);
 }
 #endif
 
@@ -714,12 +739,9 @@ int modem_link_open(void *ctx)
     ARG_UNUSED(ctx);
     s_ppp_iface = get_ppp_iface();
     if (s_ppp_iface == NULL) { return -ENODEV; }
-#if defined(CONFIG_BADGE_MODEM_POWER_CONTROL)
-    const struct session_power_ops power_ops = {modem_power_enable, modem_power_wait};
-    int power_err = session_power_start(&power_ops, NULL, CONFIG_BADGE_MODEM_POWER_SETTLE_MS);
-    if (power_err < 0) { LOG_ERR("蜂窝EN使能失败: %d", power_err); return power_err; }
-    LOG_INF("蜂窝电源EN=P0.04已使能，已等待%u ms；不驱动POWERKEY/RESET",
-            CONFIG_BADGE_MODEM_POWER_SETTLE_MS);
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+    int power_err = badge_power_start();
+    if (power_err) { return power_err; }
 #else
     LOG_INF("外部模组供电模式");
 #endif
@@ -736,7 +758,25 @@ int modem_link_open(void *ctx)
 void modem_link_close(void *ctx)
 {
     ARG_UNUSED(ctx);
+#if defined(CONFIG_BADGE_REFERENCE_DK)
     if (s_ppp_iface != NULL) { (void)net_if_down(s_ppp_iface); }
     if (s_modem_rx_active) { (void)modem_uart_stop_async_rx(); }
+#else
+    if (!badge_power_active()) { return; }
+    int shutdown = request_modem_shutdown();
+    int rx = s_modem_rx_active ? modem_uart_stop_async_rx() : 0;
+    int off = badge_power_finish(!shutdown && !rx);
+    s_close_error = shutdown ? shutdown : (rx ? rx : off);
+    if (s_close_error) {
+        LOG_ERR("关机异常 AT=%d RX=%d EN/保护锁=%d，请检查实物及供电", shutdown, rx, off);
+    } else {
+        LOG_INF("模组关机已确认，蜂窝电源已释放，上电锁已解除");
+    }
+#endif
+}
+
+int modem_close_error(void)
+{
+    return s_close_error;
 }
 

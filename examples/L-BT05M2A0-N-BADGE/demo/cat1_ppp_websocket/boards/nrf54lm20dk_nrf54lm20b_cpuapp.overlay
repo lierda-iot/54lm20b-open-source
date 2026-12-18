@@ -1,5 +1,6 @@
 #include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
 #include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/i2c/i2c.h>
 
 /* MCU侧依据现有IO表40路分配!E9:G10；NT21单页图没有MCU侧，须实板核验。
  * 无RTS/CTS；蜂窝电源EN复用LCD的P0.04，不猜测POWERKEY/RESET的极性或脉宽。 */
@@ -17,6 +18,15 @@
     };
 };
 &pinctrl {
+    badge_pmic_default: badge_pmic_default {
+        group1 { psels = <NRF_PSEL(TWIM_SCL, 0, 6)>, <NRF_PSEL(TWIM_SDA, 0, 7)>; };
+    };
+    badge_pmic_sleep: badge_pmic_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SCL, 0, 6)>, <NRF_PSEL(TWIM_SDA, 0, 7)>;
+            low-power-enable;
+        };
+    };
     badge_ppp_default: badge_ppp_default {
         group1 { psels = <NRF_PSEL(UART_TX, 1, 26)>; };
         group2 { psels = <NRF_PSEL(UART_RX, 1, 25)>; bias-pull-up; };
@@ -30,6 +40,7 @@
 };
 &uart21 {
     status = "okay";
+    zephyr,deferred-init;
     /* 本板 AT 实测在 115200 baud 应答。 */
     current-speed = <115200>;
     pinctrl-0 = <&badge_ppp_default>;
@@ -38,6 +49,25 @@
 };
 &uart20 { status = "disabled"; };
 &uart30 { status = "disabled"; };
+&i2c30 {
+    status = "okay";
+    pinctrl-0 = <&badge_pmic_default>;
+    pinctrl-1 = <&badge_pmic_sleep>;
+    pinctrl-names = "default", "sleep";
+    clock-frequency = <I2C_BITRATE_STANDARD>;
+};
+
+/* 从 BADGE 存储区末端单独划出一页，不擦除已有数据。 */
+&storage_partition { reg = <0x1f4000 0x8000>; };
+&cpuapp_rram {
+    partitions {
+        cat1_guard: partition@1fc000 {
+            compatible = "zephyr,mapped-partition";
+            label = "cat1-guard";
+            reg = <0x1fc000 0x1000>;
+        };
+    };
+};
 &spi00 { status = "disabled"; };
 &lfxo { status = "disabled"; };
 &led0 { status = "disabled"; };

@@ -4,6 +4,12 @@ include("${OPENSDK_ROOT}/tools/build/ncs_kconfig_cache.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(badge_cat1_ppp_websocket)
 target_sources(app PRIVATE src/main.c src/modem.c src/session.c)
+if(NOT CONFIG_BADGE_REFERENCE_DK)
+  if(NOT CONFIG_BADGE_MODEM_POWER_CONTROL)
+    message(FATAL_ERROR "BADGE 必须启用蜂窝电源保护")
+  endif()
+  target_sources(app PRIVATE src/badge_power.c)
+endif()
 target_include_directories(app PRIVATE src)
 
 # 在本demo构建目录复制并适配参考补丁，不修改已安装SDK。

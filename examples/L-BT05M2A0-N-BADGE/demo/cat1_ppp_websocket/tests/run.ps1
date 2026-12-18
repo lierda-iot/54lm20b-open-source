@@ -3,6 +3,16 @@ $appDir = Split-Path $PSScriptRoot -Parent
 $outputDir = Join-Path $appDir 'build-host'
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 $compiler = (Get-Command clang -ErrorAction Stop).Source
+$pmicTest = Join-Path $outputDir 'pmic_test.exe'
+& $compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $appDir 'src') (Join-Path $PSScriptRoot 'pmic_test.c') -o $pmicTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& $pmicTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$resetTest = Join-Path $outputDir 'reset_test.exe'
+& $compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $appDir 'src') (Join-Path $PSScriptRoot 'reset_test.c') -o $resetTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& $resetTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $configDefines = @(Get-Content -LiteralPath (Join-Path $appDir 'prj.conf') |
     Where-Object { $_ -match '^CONFIG_(CLOCK_CONTROL_NRF_K32SRC_RC|NRF_GRTC_TIMER_SOURCE_LFLPRC|WEBSOCKET_CLIENT|PSA_WANT_ALG_SHA_1)=y$' } |
     ForEach-Object { '-D' + ($_ -split '=')[0] + '=1' })

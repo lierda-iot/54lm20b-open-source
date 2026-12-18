@@ -112,6 +112,10 @@ int main(void)
     LOG_INF("启动PPP与WebSocket单次文本发送");
     int result = session_run(&ops, NULL, CONFIG_BADGE_WS_TEXT);
     if (result == 0) {
+        if (modem_close_error()) {
+            LOG_ERR("固定文本已完整发送，但关机异常 (%d)，请检查保护日志", modem_close_error());
+            return modem_close_error();
+        }
         LOG_INF("固定文本已完整发送，会话结束；服务端接收需单独核验");
     } else {
         LOG_ERR("会话失败: %d；不自动重拨，请检查对应阶段日志", result);

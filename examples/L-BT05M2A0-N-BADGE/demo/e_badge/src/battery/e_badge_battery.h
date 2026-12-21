@@ -1,0 +1,13 @@
+#pragma once
+
+#include "battery_power.h"
+
+struct e_badge_battery_view {
+    uint16_t mv;
+    uint8_t percent, mode, seconds, error;
+    enum power_level level;
+};
+
+void e_badge_battery_start(void);
+void e_badge_battery_stop(void);
+bool e_badge_battery_next(struct e_badge_battery_view *out);

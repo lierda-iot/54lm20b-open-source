@@ -1,6 +1,7 @@
 #include "user_main.h"
 #include "e_badge_ui.h"
 #include "e_badge_power.h"
+#include "battery/e_badge_battery.h"
 #include "e_badge_recorder.h"
 #include "e_badge_music.h"
 #include "e_badge_audio.h"
@@ -74,6 +75,8 @@ int user_main(void)
     e_badge_music_init();
     for (;;)
     {
+        struct e_badge_battery_view battery;
+        if (e_badge_battery_next(&battery)) e_badge_ui_battery(&battery);
         e_badge_audio_poll();
         e_badge_music_poll(k_uptime_get_32());
         e_badge_recorder_poll(k_uptime_get_32());

@@ -1,5 +1,14 @@
 mainmenu "e_badge electronic badge menu"
 
+config E_BADGE_CY572829_VERIFIED
+    bool "CON3 verified as CY572829-1S1P with 10 kOhm B3435 NTC"
+    default n
+
+config E_BADGE_AUTO_CHARGE
+    bool "Automatic charging on USB, including dark standby"
+    depends on E_BADGE_CY572829_VERIFIED
+    default n
+
 config BADGE_LCD_BRIGHTNESS
     int "BADGE backlight brightness (percent)"
     default 30

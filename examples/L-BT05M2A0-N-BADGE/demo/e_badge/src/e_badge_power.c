@@ -1,4 +1,5 @@
 #include "e_badge_power.h"
+#include "battery/e_badge_battery.h"
 #include "e_badge_power_key.h"
 #include "e_badge_audio.h"
 #include "e_badge_album_service.h"
@@ -88,6 +89,10 @@ int e_badge_power_wait(void)
             k_msleep(250);
             continue;
         }
+        if (inputs.vbus_present || action == E_BADGE_START)
+        {
+            e_badge_battery_start();
+        }
         if (action == E_BADGE_START)
         {
             LOG_INF("K1 accepted, vbus=%d uptime=%u ms", inputs.vbus_present, k_uptime_get_32());
@@ -97,6 +102,7 @@ int e_badge_power_wait(void)
         }
         if (action == E_BADGE_SHIP)
         {
+            e_badge_battery_stop();
             ret = liot_pmic_enter_ship();
             /* A successful command normally removes MCU power. If USB or
              * a key raced the command, sample again instead of starting. */
@@ -147,6 +153,7 @@ void e_badge_power_shutdown(void)
     }
 
     music_player_usb_shutdown();
+    e_badge_battery_stop();
     for (;;)
     {
         struct liot_pmic_inputs inputs;

@@ -2,6 +2,8 @@
 #define E_BADGE_UI_H
 #include "lvgl.h"
 #include <stdint.h>
+struct e_badge_battery_view;
+void e_badge_ui_battery(const struct e_badge_battery_view *view);
 /**
  * @brief Create the 360x360 menu, theme settings, recorder and placeholder pages.
  * @param[in] input_fault_count Optional monotonic touch fault counter. NULL

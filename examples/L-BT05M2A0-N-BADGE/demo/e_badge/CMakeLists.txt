@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.20.0)
 get_filename_component(OPENSDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
 include("${OPENSDK_ROOT}/tools/build/ncs_kconfig_cache.cmake")
+include("${OPENSDK_ROOT}/tools/build/pmic_battery.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(e_badge)
 
@@ -23,7 +24,11 @@ target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c sr
     assets/fonts/e_badge_font_menu.c assets/fonts/e_badge_font_recorder.c assets/fonts/e_badge_font_music.c assets/fonts/e_badge_font_album.c
     "${BADGE_LCD_BOARD}/board_power.c" "${BADGE_LCD_BOARD}/lcd_board.c")
 target_include_directories(app PRIVATE src src/album vendor/miniz assets/icons "${RECORDER_SOURCE}" "${MUSIC_SOURCE}" "${BADGE_LCD_BOARD}" "${APP_LVGL_PORT}")
-target_sources(app PRIVATE src/e_badge_power.c)
+if(CONFIG_NRF_FUEL_GAUGE AND NOT CONFIG_E_BADGE_CY572829_VERIFIED)
+    message(FATAL_ERROR "Confirm CON3 pack and NTC before using a battery model")
+endif()
+opensdk_battery()
+target_sources(app PRIVATE src/e_badge_power.c src/battery/e_badge_battery.c)
 add_subdirectory("${OPENSDK_ROOT}/component/driver/pmic" "${CMAKE_CURRENT_BINARY_DIR}/pmic")
 add_subdirectory("${OPENSDK_ROOT}/component/kernel" "${CMAKE_CURRENT_BINARY_DIR}/kernel")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/cdc_acm" "${CMAKE_CURRENT_BINARY_DIR}/cdc_acm")

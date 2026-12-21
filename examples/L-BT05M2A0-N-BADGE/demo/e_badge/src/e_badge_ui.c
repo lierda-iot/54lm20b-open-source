@@ -1,4 +1,6 @@
 #include "e_badge_ui.h"
+#include "battery/e_badge_battery.h"
+#include "battery_diagnostics.h"
 #include "e_badge_recorder.h"
 #include "e_badge_music.h"
 #include "e_badge_album.h"
@@ -61,6 +63,8 @@ enum hit
 static struct
 {
     lv_obj_t *root, *menu, *function, *settings, *theme_page, *recorder, *music, *album, *rim;
+    lv_obj_t *battery, *battery_icon, *supply, *alert, *alert_icon, *alert_text;
+    struct e_badge_battery_view reading;
     lv_obj_t *back[3], *page_titles[2], *rows[4], *row_titles[4];
     lv_obj_t *theme_value, *font_value, *row_arrow, *radios[2], *radio_dots[2];
     lv_obj_t *slides[3], *images[3], *titles[3], *dots[MENU_COUNT], *arrows[2];
@@ -77,6 +81,86 @@ static struct
 static const struct e_badge_palette *e_badge_ui_palette(void)
 {
     return &e_badge_ui_palettes[e_badge_ui_state.night ? 1 : 0];
+}
+
+static const char *battery_state(uint8_t mode)
+{
+    switch (mode) {
+    case LIOT_CHARGE_BATTERY: return "";
+    case LIOT_CHARGE_USB_IDLE: return "USB";
+    case LIOT_CHARGE_TRICKLE: return "PRE";
+    case LIOT_CHARGE_CC: return "CC";
+    case LIOT_CHARGE_CV: return "CV";
+    case LIOT_CHARGE_COMPLETE: return "DONE";
+    case LIOT_CHARGE_PAUSED: return "PAUSE";
+    case LIOT_CHARGE_SUPPLEMENT: return "USB + BAT";
+    case LIOT_CHARGE_FAULT: return LV_SYMBOL_WARNING " ERR";
+    case DIAG_DISABLED: return "USB / OFF";
+    case DIAG_LOCKED: return LV_SYMBOL_WARNING " LOCK";
+    default: return "--";
+    }
+}
+
+static enum e_badge_icon_id battery_icon_id(const struct e_badge_battery_view *v)
+{
+    if (v->mode == LIOT_CHARGE_TRICKLE || v->mode == LIOT_CHARGE_CC || v->mode == LIOT_CHARGE_CV)
+        return E_BADGE_ICON_SYS_BATTERY_CHARGING;
+    if (!v->mv || v->percent > 100 || !v->percent) return E_BADGE_ICON_SYS_BATTERY_0;
+    if (v->percent <= 10) return E_BADGE_ICON_SYS_BATTERY_LOW;
+    if (v->percent <= 20) return E_BADGE_ICON_SYS_BATTERY_YELLOW;
+    if (v->percent <= 47) return E_BADGE_ICON_SYS_BATTERY_1;
+    if (v->percent <= 73) return E_BADGE_ICON_SYS_BATTERY_2;
+    return E_BADGE_ICON_SYS_BATTERY;
+}
+
+static void battery_colors(void)
+{
+    const struct e_badge_palette *palette = e_badge_ui_palette();
+    uint8_t mode = e_badge_ui_state.reading.mode;
+    enum e_badge_icon_id id = battery_icon_id(&e_badge_ui_state.reading);
+    lv_img_set_src(e_badge_ui_state.battery_icon, palette->icons[id]);
+    lv_img_set_src(e_badge_ui_state.alert_icon, palette->icons[E_BADGE_ICON_SYS_BATTERY_LOW]);
+    bool error = mode == LIOT_CHARGE_FAULT || mode == DIAG_LOCKED;
+    uint32_t color = error ? (e_badge_ui_state.night ? 0xff8989 : 0xba2435) : palette->muted;
+    lv_obj_set_style_text_color(e_badge_ui_state.battery, lv_color_hex(palette->ink), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.supply, lv_color_hex(color), 0);
+}
+
+void e_badge_ui_battery(const struct e_badge_battery_view *v)
+{
+    struct e_badge_battery_view *old = &e_badge_ui_state.reading;
+    lv_obj_t *alert = e_badge_ui_state.alert;
+    unsigned int cv = (v->mv + 5U) / 10U;
+    if (old->percent != v->percent || (old->mv + 5U) / 10U != cv) {
+        if (!v->mv || v->percent > 100) {
+            lv_label_set_text_static(e_badge_ui_state.battery, "--%   -.-- V");
+        } else {
+            lv_label_set_text_fmt(e_badge_ui_state.battery, "%u%%   %u.%02u V",
+                                  (unsigned)v->percent, cv / 100U, cv % 100U);
+        }
+    }
+    if (old->level != v->level || old->seconds != v->seconds) {
+        lv_obj_add_flag(alert, LV_OBJ_FLAG_HIDDEN);
+        if (v->level == POWER_COUNTDOWN || v->level == POWER_SIMULATED || v->level == POWER_LOW) {
+            if (v->level == POWER_COUNTDOWN)
+                lv_label_set_text_fmt(e_badge_ui_state.alert_text, "SIM %us", (unsigned)v->seconds);
+            else
+                lv_label_set_text_static(e_badge_ui_state.alert_text,
+                                         v->level == POWER_LOW ? "LOW" : "SIM / USB");
+            lv_obj_set_style_bg_color(alert, lv_color_hex(v->level == POWER_LOW ? 0x994900 : 0xb7213c), 0);
+            lv_obj_clear_flag(alert, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+    bool changed = old->mode != v->mode || old->error != v->error ||
+                   battery_icon_id(old) != battery_icon_id(v);
+    *old = *v;
+    if (changed) {
+        if (v->mode == LIOT_CHARGE_FAULT && v->error)
+            lv_label_set_text_fmt(e_badge_ui_state.supply, LV_SYMBOL_WARNING " ERR %02X", (unsigned)v->error);
+        else
+            lv_label_set_text_static(e_badge_ui_state.supply, battery_state(v->mode));
+        battery_colors();
+    }
 }
 
 static lv_obj_t *e_badge_ui_box(lv_obj_t *parent, int width, int height)
@@ -208,6 +292,13 @@ static void e_badge_ui_show_page(enum e_badge_page page)
     lv_obj_t *pages[] = {e_badge_ui_state.menu, e_badge_ui_state.function, e_badge_ui_state.settings,
                          e_badge_ui_state.theme_page, e_badge_ui_state.recorder, e_badge_ui_state.music, e_badge_ui_state.album};
     e_badge_ui_state.page = page;
+    /* The menu has its own battery icon above the warning text. */
+    bool menu = page == PAGE_MENU;
+    lv_obj_align(e_badge_ui_state.alert, LV_ALIGN_TOP_MID, 0, menu ? 50 : 20);
+    lv_obj_set_width(e_badge_ui_state.alert, menu ? 100 : 144);
+    lv_obj_align(e_badge_ui_state.alert_text, LV_ALIGN_CENTER, menu ? 0 : 20, 0);
+    if (menu) lv_obj_add_flag(e_badge_ui_state.alert_icon, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_clear_flag(e_badge_ui_state.alert_icon, LV_OBJ_FLAG_HIDDEN);
     for (unsigned int i = 0; i < 7; ++i)
     {
         if (i == (unsigned int)page)
@@ -220,6 +311,7 @@ static void e_badge_ui_apply_theme(void)
 {
     const struct e_badge_palette *palette = e_badge_ui_palette();
     lv_obj_set_style_bg_color(e_badge_ui_state.root, lv_color_hex(palette->bg), 0);
+    battery_colors();
     lv_obj_set_style_border_color(e_badge_ui_state.rim, lv_color_hex(palette->border), 0);
     for (int i = 0; i < 3; ++i)
     {
@@ -385,6 +477,19 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     lv_obj_set_style_radius(e_badge_ui_state.rim, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_border_width(e_badge_ui_state.rim, 1, 0);
 
+    lv_obj_t *level = e_badge_ui_state.battery = lv_label_create(e_badge_ui_state.menu);
+    lv_obj_t *supply = e_badge_ui_state.supply = lv_label_create(e_badge_ui_state.menu);
+    e_badge_ui_state.battery_icon = lv_img_create(e_badge_ui_state.menu);
+    if (!level || !supply || !e_badge_ui_state.battery_icon) return NULL;
+    lv_obj_align(e_badge_ui_state.battery_icon, LV_ALIGN_TOP_MID, -51, 13);
+    lv_obj_set_style_text_font(level, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(supply, &lv_font_montserrat_14, 0);
+    lv_label_set_text_static(level, "--%   -.-- V");
+    lv_label_set_text_static(supply, "");
+    lv_obj_align(level, LV_ALIGN_TOP_MID, 20, 28);
+    lv_obj_align(supply, LV_ALIGN_TOP_MID, 0, 53);
+    e_badge_ui_state.reading.percent = BATTERY_SOC_UNKNOWN;
+    e_badge_ui_state.reading.mode = UINT8_MAX;
     lv_obj_t *viewport = e_badge_ui_box(e_badge_ui_state.menu, SIZE, 224);
     lv_obj_set_pos(viewport, 0, 76);
     for (int i = 0; i < 3; ++i)
@@ -469,6 +574,20 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     e_badge_ui_state.album = e_badge_album_create(e_badge_ui_state.root, e_badge_ui_recorder_back,
                                                 input_fault_count);
     if (!e_badge_ui_state.album) { return NULL; }
+    lv_obj_t *alert = e_badge_ui_state.alert = e_badge_ui_box(e_badge_ui_state.root, 100, 26);
+    if (!alert) return NULL;
+    lv_obj_add_flag(alert, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *text = e_badge_ui_state.alert_text = lv_label_create(alert);
+    lv_obj_t *icon = e_badge_ui_state.alert_icon = lv_img_create(alert);
+    if (!text || !icon) return NULL;
+    lv_obj_align(icon, LV_ALIGN_LEFT_MID, 5, 0);
+    lv_obj_add_flag(icon, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_center(text);
+    lv_obj_set_style_text_font(text, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(text, lv_color_white(), 0);
+    lv_obj_set_style_bg_opa(alert, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(alert, 12, 0);
+    lv_obj_align(alert, LV_ALIGN_TOP_MID, 0, 50);
     e_badge_ui_apply_theme();
     return e_badge_ui_state.root;
 }

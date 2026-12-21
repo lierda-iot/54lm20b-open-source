@@ -6,6 +6,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* WS 终端使用 ASCII，独立电源自检保留现有中文说明。 */
+#ifdef CONFIG_BADGE_MODEM_POWER_CONTROL
+#define PMIC_REASON(code, description) code
+#else
+#define PMIC_REASON(code, description) description
+#endif
+
 #define VBUS_PRESENT       (1U << 0)
 #define VBUS_OVERVOLT      (1U << 2)
 #define VBUS_UNDERVOLT     (1U << 3)
@@ -61,31 +68,33 @@ static inline int assess_supply(struct measurement *const m, const bool startup)
     const bool under = (m->vbus & VBUS_UNDERVOLT) != 0U;
     const bool high = (m->die & 1U) != 0U;
     if (m->battery_mv < (startup ? VBAT_START_MIN : RUN_MIN) || m->battery_mv > VBAT_MAX) {
-        return reject_supply(m, "VBAT越界", -ERANGE);
+        return reject_supply(m, PMIC_REASON("VBAT_RANGE", "VBAT越界"), -ERANGE);
     }
     if (m->system_mv < (startup ? VSYS_START_MIN : RUN_MIN) || m->system_mv > VSYS_MAX) {
-        return reject_supply(m, "VSYS越界", -ERANGE);
+        return reject_supply(m, PMIC_REASON("VSYS_RANGE", "VSYS越界"), -ERANGE);
     }
-    if (m->error) { return reject_supply(m, "充电故障", -EIO); }
-    if (m->charge & CHARGE_OVERHEAT) { return reject_supply(m, "过热暂停充电", -EIO); }
+    if (m->error) { return reject_supply(m, PMIC_REASON("CHARGER_FAULT", "充电故障"), -EIO); }
+    if (m->charge & CHARGE_OVERHEAT) { return reject_supply(m, PMIC_REASON("CHARGE_OVERHEAT", "过热暂停充电"), -EIO); }
     if (m->die_mc < DIE_MIN_MC || m->stop_mc < DIE_MIN_MC || m->stop_mc > DIE_MAX_MC ||
         (m->die & ~1U)) {
-        return reject_supply(m, "芯片温度或门限无效", -EIO);
+        return reject_supply(m, PMIC_REASON("INVALID_DIE_TEMP_OR_LIMIT", "芯片温度或门限无效"), -EIO);
     }
     if (m->die_mc >= m->stop_mc || m->die_mc >= DIE_STOP_MC) {
-        return reject_supply(m, "芯片温度达到关断门限", -ERANGE);
+        return reject_supply(m, PMIC_REASON("DIE_OVERHEAT", "芯片温度达到关断门限"), -ERANGE);
     }
-    if (m->vbus_mv >= USB_OVP_MV) { return reject_supply(m, "VBUS实测过压", -ERANGE); }
+    if (m->vbus_mv >= USB_OVP_MV) { return reject_supply(m, PMIC_REASON("VBUS_OVERVOLTAGE", "VBUS实测过压"), -ERANGE); }
     if (present && m->vbus_mv < USB_MIN_MV) {
-        return reject_supply(m, "VBUS在场但实测欠压", -ERANGE);
+        return reject_supply(m, PMIC_REASON("VBUS_UNDERVOLTAGE", "VBUS在场但实测欠压"), -ERANGE);
     }
-    /* 未检测到 VBUS 时可有欠压位。过压、输出激活或实测有电仍需复核。 */
+    /* 纯电池实测 VBUS 为零时，允许仅过压和欠压两位置位（0x0C）。 */
+    const bool battery_only = m->vbus_mv == 0 &&
+                              m->vbus == (VBUS_OVERVOLT | VBUS_UNDERVOLT);
     const bool conflict = present ? (over || under) :
-        (over || (m->vbus & VBUS_OUT_ACTIVE) || m->vbus_mv >= USB_MIN_MV);
-    if (high && conflict) { return reject_supply(m, "温度及VBUS状态矛盾", -EAGAIN); }
-    if (high) { return reject_supply(m, "芯片测温与过热标志矛盾", -EAGAIN); }
-    if (conflict) { return reject_supply(m, "VBUS实测与状态矛盾", -EAGAIN); }
-    m->reason = "正常";
+        ((over && !battery_only) || (m->vbus & VBUS_OUT_ACTIVE) || m->vbus_mv >= USB_MIN_MV);
+    if (high && conflict) { return reject_supply(m, PMIC_REASON("TEMP_VBUS_CONFLICT", "温度及VBUS状态矛盾"), -EAGAIN); }
+    if (high) { return reject_supply(m, PMIC_REASON("TEMP_CONFLICT", "芯片测温与过热标志矛盾"), -EAGAIN); }
+    if (conflict) { return reject_supply(m, PMIC_REASON("VBUS_CONFLICT", "VBUS实测与状态矛盾"), -EAGAIN); }
+    m->reason = PMIC_REASON("OK", "正常");
     return 0;
 }
 
@@ -155,29 +164,29 @@ static inline int sample_supply(const struct pmic_io *const io, struct measureme
                                 const bool startup)
 {
     if (!m || !io || !io->read || !io->write || !io->now || !io->wait) { return -EINVAL; }
-    *m = (struct measurement){.reason = "读取ADC模式"};
+    *m = (struct measurement){.reason = PMIC_REASON("READ_ADC_MODE", "读取ADC模式")};
     uint8_t mode = 0, msb = 0, lsb = 0;
     int err = io->read(ADC_CONFIG, &mode);
     if (err) { return err; }
-    if (mode != ADC_SINGLE_MODE) { return reject_supply(m, "ADC模式冲突", -EBUSY); }
-    m->reason = "测量VBAT";
+    if (mode != ADC_SINGLE_MODE) { return reject_supply(m, PMIC_REASON("ADC_MODE_CONFLICT", "ADC模式冲突"), -EBUSY); }
+    m->reason = PMIC_REASON("READ_VBAT", "测量VBAT");
     err = measure_channel(io, &s_vbat, &m->battery_mv);
     if (err) { return err; }
-    m->reason = "测量VSYS";
+    m->reason = PMIC_REASON("READ_VSYS", "测量VSYS");
     err = measure_channel(io, &s_vsys, &m->system_mv);
     if (err) { return err; }
-    m->reason = "测量芯片温度";
+    m->reason = PMIC_REASON("READ_DIE_TEMP", "测量芯片温度");
     err = measure_channel(io, &s_temp, &m->die_mc);
     if (err) { return err; }
-    m->reason = "测量VBUS";
+    m->reason = PMIC_REASON("READ_VBUS", "测量VBUS");
     err = measure_channel(io, &s_usb, &m->vbus_mv);
     if (err) { return err; }
-    m->reason = "读取温度门限";
+    m->reason = PMIC_REASON("READ_TEMP_LIMIT", "读取温度门限");
     err = io->read(DIE_STOP_MSB, &msb);
     if (!err) { err = io->read(DIE_STOP_LSB, &lsb); }
     if (err) { return err; }
     m->stop_mc = die_temperature_mc((msb << ADC_LOW_BITS) | (lsb & ADC_LOW_MASK));
-    m->reason = "读取PMIC状态";
+    m->reason = PMIC_REASON("READ_PMIC_STATUS", "读取PMIC状态");
     err = io->read(VBUS_STATUS, &m->vbus);
     if (!err) { err = io->read(DIE_STATUS, &m->die); }
     if (!err) { err = io->read(CHARGE_STATUS, &m->charge); }

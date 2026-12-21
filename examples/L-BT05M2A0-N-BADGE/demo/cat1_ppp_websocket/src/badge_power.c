@@ -1,20 +1,18 @@
 /* BADGE V01：只控制蜂窝支路，不改写充电参数、输入限流或主控电源。 */
 #include "badge_power.h"
 #include "badge_reset.h"
-#include "badge_pmic.h"
+#include "ws_supply.h"
+#include <string.h>
 #include <cmsis_core.h>
 #include <errno.h>
-#include <string.h>
-#include <limits.h>
 #include <zephyr/device.h>
-#include <zephyr/drivers/flash.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/hwinfo.h>
 #include <zephyr/drivers/i2c.h>
 #include <zephyr/init.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
-#include <zephyr/sys/reboot.h>
+#include <zephyr/sys/atomic.h>
 #include <hal/nrf_gpio.h>
 #include <hal/nrf_uarte.h>
 
@@ -23,34 +21,35 @@ LOG_MODULE_REGISTER(badge_power, LOG_LEVEL_INF);
 #define MODEM_NODE DT_CHOSEN(zephyr_ppp_uart)
 #define MODEM_TX NRF_GPIO_PIN_MAP(1, 26)
 #define MODEM_RX NRF_GPIO_PIN_MAP(1, 25)
-#define GUARD_OFFSET DT_REG_ADDR(DT_NODELABEL(cat1_guard))
-#define GUARD_LINE_BYTES DT_PROP(DT_NODELABEL(cpuapp_rram), write_block_size)
-#define GUARD_EMPTY 0xff
-#define GUARD_BUSY  0x5a
-
 #define PMIC_ADDR          0x6b
-#define START_SPREAD_MAX   100
+#define START_WINDOW_MS    5000U
 #define START_WAIT_MS      2000
-#define STABLE_SAMPLES     5
+#define RAIL_INTERVAL_MS   15
 #define SAMPLE_PAUSE_MS    100
-#define MAX_ON_MS          (10 * 60 * 1000)
+#define INPUT_SETTLE_MS    500U
+#define AUX_INTERVAL_MS    100
+#define MAX_ON_MS          (CONFIG_BADGE_MODEM_MAX_ON_S * 1000LL)
 #define REPORT_MS          5000
 #define MONITOR_STACK_SIZE 3072
 
 BUILD_ASSERT(DT_SAME_NODE(MODEM_NODE, DT_NODELABEL(uart21)));
 BUILD_ASSERT(DT_PROP(MODEM_NODE, zephyr_deferred_init));
-BUILD_ASSERT(GUARD_LINE_BYTES == 16 && GUARD_OFFSET % GUARD_LINE_BYTES == 0);
 
 static const struct gpio_dt_spec s_en =
     GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), modem_power_gpios);
 static const struct device *const s_bus = DEVICE_DT_GET(DT_NODELABEL(i2c30));
-static const struct device *const s_rram = DEVICE_DT_GET(DT_CHOSEN(zephyr_flash_controller));
 static struct k_thread s_monitor;
 static K_THREAD_STACK_DEFINE(s_stack, MONITOR_STACK_SIZE);
 static K_SEM_DEFINE(s_stop, 0, 1);
 static int s_init_error = -ENODEV;
 static bool s_active;
 static bool s_attempted;
+static atomic_t s_fault;
+
+int badge_power_fault(void)
+{
+    return (int)atomic_get(&s_fault);
+}
 
 /* 采样参数与判定逻辑见 badge_pmic.h。 */
 
@@ -84,77 +83,84 @@ static void wait_adc_tick(void)
     k_msleep(1);
 }
 
+static const struct pmic_io s_io = {read_pmic, write_pmic, k_uptime_get, wait_adc_tick};
+
 static int check_supply(struct measurement *const m, const bool startup)
 {
-    static const struct pmic_io io = {read_pmic, write_pmic, k_uptime_get, wait_adc_tick};
-    return sample_supply(&io, m, startup);
+    return ws_sample_supply(&s_io, m, startup);
 }
 
 static void log_supply(const struct measurement *const m, const int status)
 {
     if (!m->complete) {
-        LOG_ERR("PMIC 采样未完成：%s rc=%d", m->reason ? m->reason : "参数无效", status);
+        LOG_ERR("Power check stopped: %s rc=%d", m->reason ? m->reason : "INVALID_ARGUMENT", status);
+        if (m->reason && !strcmp(m->reason, "VSYS_RANGE")) {
+            LOG_ERR("VSYS=%d mV", m->system_mv);
+        } else if (m->reason && !strcmp(m->reason, "VBAT_RANGE")) {
+            LOG_ERR("VSYS=%d mV VBAT=%d mV", m->system_mv, m->battery_mv);
+        } else if (m->error || m->charge || m->die || m->stop_mc) {
+            LOG_ERR("DIE=%u temp=%d mC limit=%d mC CHG=0x%02x ERR=0x%02x",
+                    m->die, m->die_mc, m->stop_mc, m->charge, m->error);
+        }
         return;
     }
-    LOG_INF("VBAT=%d mV VSYS=%d mV VBUS=%d mV 状态=0x%02x 输入=%s",
+    LOG_INF("VBAT=%d mV VSYS=%d mV VBUS=%d mV status=0x%02x input=%s",
             m->battery_mv, m->system_mv, m->vbus_mv, m->vbus,
-            (m->vbus & VBUS_PRESENT) ? "VBUS在场" : "未检测到VBUS");
-    LOG_INF("芯片温度=%d m°C 停充门限=%d m°C DIE=%u CHG=0x%02x ERR=0x%02x 判定=%s rc=%d",
+            (m->vbus & VBUS_PRESENT) ? "PRESENT" : "ABSENT");
+    LOG_INF("temp=%d mC limit=%d mC DIE=%u CHG=0x%02x ERR=0x%02x reason=%s rc=%d",
             m->die_mc, m->stop_mc, m->die, m->charge, m->error, m->reason, status);
 }
 
 static int preflight(void)
 {
-    int bat_min = INT_MAX, sys_min = INT_MAX, bat_max = 0, sys_max = 0;
+    struct ws_voltage_window sys = {0}, bat = {0};
+    unsigned int retries = 0, valid = 0;
+    bool have_input = false, last_present = false;
     k_msleep(START_WAIT_MS);
-    unsigned int retries = 0;
-    int valid = 0;
-    while (valid < STABLE_SAMPLES) {
-        struct measurement m = {0};
+    const int64_t deadline = k_uptime_get() + START_WINDOW_MS;
+    while (k_uptime_get() < deadline) {
+        struct measurement m;
         int err = check_supply(&m, true);
         log_supply(&m, err);
         if (should_recheck(&m, err, retries)) {
-            retries++;
-            LOG_WRN("EN 保持关闭，状态复测 %u/%u", retries, MAX_RECHECKS);
+            ++retries;
+            LOG_WRN("CAT1 off, rechecking power %u/%u", retries, MAX_RECHECKS);
             valid = 0;
-            bat_min = sys_min = INT_MAX;
-            bat_max = sys_max = 0;
             k_msleep(SAMPLE_PAUSE_MS);
             continue;
         }
         if (err) { return err; }
-        valid++;
-        bat_min = MIN(bat_min, m.battery_mv);
-        bat_max = MAX(bat_max, m.battery_mv);
-        sys_min = MIN(sys_min, m.system_mv);
-        sys_max = MAX(sys_max, m.system_mv);
-        if (bat_max - bat_min > START_SPREAD_MAX || sys_max - sys_min > START_SPREAD_MAX) {
-            LOG_ERR("电源波动超限 VBAT=%d mV VSYS=%d mV", bat_max - bat_min, sys_max - sys_min);
+        if (k_uptime_get() >= deadline) { break; }
+
+        const bool present = (m.vbus & VBUS_PRESENT) != 0U;
+        const bool changed = have_input && present != last_present;
+        have_input = true;
+        last_present = present;
+        if (changed) {
+            LOG_WRN("USB input changed to %s, CAT1 off, settling %u ms",
+                    present ? "PRESENT" : "ABSENT", INPUT_SETTLE_MS);
+            valid = 0;
+            k_msleep(INPUT_SETTLE_MS);
+            continue;
+        }
+        const enum ws_window_step vs = ws_track_voltage(&sys, m.system_mv, valid);
+        const enum ws_window_step vb = ws_track_voltage(&bat, m.battery_mv, valid);
+        if (vs == WS_FALLING || vb == WS_FALLING) {
+            LOG_ERR("Supply falling: VSYS peak=%d now=%d VBAT peak=%d now=%d",
+                    sys.max, m.system_mv, bat.max, m.battery_mv);
             return -EAGAIN;
         }
-        if (valid < STABLE_SAMPLES) { k_msleep(SAMPLE_PAUSE_MS); }
+        if (vs == WS_SETTLE || vb == WS_SETTLE) {
+            LOG_WRN("Supply rising, CAT1 off, settling %u ms", INPUT_SETTLE_MS);
+            valid = 0;
+            k_msleep(INPUT_SETTLE_MS);
+            continue;
+        }
+        if (++valid == WS_STABLE_COUNT) { return 0; }
+        k_msleep(SAMPLE_PAUSE_MS);
     }
-    return 0;
-}
-
-/* nRF54LM20B RRAM 可逐行重写。只改专用页首行，非空或读回不符一律闭锁。 */
-static int check_marker(const uint8_t expected)
-{
-    uint8_t line[GUARD_LINE_BYTES] = {0};
-    int err = flash_read(s_rram, GUARD_OFFSET, line, sizeof(line));
-    if (err) { return err; }
-    for (size_t i = 0; i < sizeof(line); i++) {
-        if (line[i] != expected) { return -EACCES; }
-    }
-    return 0;
-}
-
-static int write_marker(const uint8_t value)
-{
-    uint8_t line[GUARD_LINE_BYTES] __aligned(GUARD_LINE_BYTES);
-    memset(line, value, sizeof(line));
-    int err = flash_write(s_rram, GUARD_OFFSET, line, sizeof(line));
-    return err ? err : check_marker(value);
+    LOG_ERR("Power did not stabilize in %u ms, CAT1 off", START_WINDOW_MS);
+    return -ETIMEDOUT;
 }
 
 /* 本次会话的终点。屏蔽迟到的异步回调，再隔离 TX/RX，最后关闭 U12。 */
@@ -179,25 +185,57 @@ static void monitor_supply(void *a, void *b, void *c)
     ARG_UNUSED(c);
     const int64_t start = k_uptime_get();
     int64_t report = start + REPORT_MS;
+    int64_t next_full = start;
+    unsigned int conflicts = 0;
+    bool weak = false, charge_timeout = false;
+    int previous_sys = 0;
     do {
-        struct measurement m = {0};
-        int err = check_supply(&m, false);
+        struct measurement m;
+        const int64_t tick = k_uptime_get();
+        const bool full = tick >= next_full;
+        int err = full ? check_supply(&m, false) : ws_read_rails(&s_io, &m, false);
         const int64_t now = k_uptime_get();
+        /* 只允许完整样本的 USB 状态矛盾短暂复核。温度、主电源与测量失败立即保护。 */
+        if (should_recheck(&m, err, conflicts) && !m.die) {
+            ++conflicts;
+            LOG_WRN("VBUS recheck %u/%u: %d mV status=0x%02x VSYS=%d mV",
+                    conflicts, MAX_RECHECKS, m.vbus_mv, m.vbus, m.system_mv);
+            next_full = now;
+            err = 0;
+        } else if (full && !err) {
+            conflicts = 0;
+            next_full = tick + AUX_INTERVAL_MS;
+            const bool low_input = (m.vbus & VBUS_PRESENT) && m.vbus_mv < USB_MIN_MV;
+            const bool timeout = m.error == WS_CHARGE_TIMEOUT;
+            if ((low_input && !weak) || (timeout && !charge_timeout)) {
+                LOG_WRN("Power advisory: VBUS=%d mV status=0x%02x ERR=0x%02x, checking rails",
+                        m.vbus_mv, m.vbus, m.error);
+                next_full = now;
+            }
+            weak = low_input;
+            charge_timeout = timeout;
+        }
         if (!err && now - start >= MAX_ON_MS) {
-            err = reject_supply(&m, "连续上电时间超限", -ETIME);
+            err = reject_supply(&m, "CAT1_ON_TIMEOUT", -ETIME);
         }
         if (err) {
-            /* 不等待 PPP/AT 或闪存写入。复位后由持久标记禁止再次上电。 */
+            atomic_set(&s_fault, err);
             int off = cut_supply();
-            LOG_ERR("供电保护触发 rc=%d，紧急关闭 EN rc=%d，保留上电锁", err, off);
+            LOG_ERR("POWER TRIP rc=%d CAT1 EN off rc=%d, M20B running, no retry", err, off);
             log_supply(&m, err);
-            sys_reboot(SYS_REBOOT_COLD);
+            return;
         }
-        if (now >= report) {
+        if (full && !conflicts && now >= report) {
             log_supply(&m, 0);
             report = now + REPORT_MS;
         }
-    } while (k_sem_take(&s_stop, K_MSEC(SAMPLE_PAUSE_MS)) != 0);
+        /* 以采样开始时间为基准。明显下跌或状态冲突时尽快复核，至少让出 1 ms。 */
+        const bool falling = previous_sys - m.system_mv > WS_SPREAD_MV;
+        previous_sys = m.system_mv;
+        const int64_t left = tick + RAIL_INTERVAL_MS - k_uptime_get();
+        const int delay = falling || conflicts || left < 1 ? 1 : (int)left;
+        if (k_sem_take(&s_stop, K_MSEC(delay)) == 0) { return; }
+    } while (true);
 }
 
 int badge_power_start(void)
@@ -206,53 +244,56 @@ int badge_power_start(void)
     s_attempted = true;
     uint32_t cause = 0;
     int err = hwinfo_get_reset_cause(&cause);
-    /* 调试使能只反映当前状态，不能仅凭软件复位位判断发起者。 */
+    /* 调试使能仅供日志诊断，不参与 CAT1 上电判定。 */
     const bool debug_enabled = (DCB->DHCSR & DCB_DHCSR_C_DEBUGEN_Msk) != 0U;
-    LOG_INF("复位原因=0x%08x 读取=%d 初始关断=%d 调试使能=%d",
+    LOG_INF("Reset=0x%08x read_rc=%d EN_init=%d debug=%d",
             cause, err, s_init_error, debug_enabled);
-    if (err || s_init_error || !device_is_ready(s_rram) || !device_is_ready(s_bus)) {
-        LOG_ERR("电源自检失败，检查 EN、I2C30、RRAM 及复位信息");
-        return -ENODEV;
+    if (s_init_error || !device_is_ready(s_bus)) {
+        LOG_ERR("Unsafe EN or I2C30 unavailable, CAT1 inhibited");
+        return s_init_error ? s_init_error : -ENODEV;
     }
-    err = hwinfo_clear_reset_cause();
-    if (err) { return err; }
-    const int marker_status = check_marker(GUARD_EMPTY);
-    err = badge_reset_check(cause, debug_enabled, marker_status);
+    if (!err) { err = hwinfo_clear_reset_cause(); }
     if (err) {
-        if (marker_status) {
-            LOG_ERR("上次未确认安全关机或保护区异常，禁止使能 CAT1 (%d)", err);
-        } else {
-            LOG_ERR("异常复位，禁止本轮上电");
-        }
+        LOG_ERR("Reset info unavailable rc=%d, diagnostics only", err);
+        (void)preflight();
         return err;
     }
-    if ((cause & RESET_SOFTWARE) != 0U) {
-        LOG_INF("调试已启用，允许软件复位进入电源自检");
-    }
-    err = preflight();
+    err = badge_start_check(cause, preflight);
     if (err) {
-        LOG_ERR("电源自检失败 (%d)，EN 保持关闭", err);
+        LOG_ERR("CAT1 inhibited: %s rc=%d, M20B running",
+                err == -ECANCELED ? "RESET_BLOCKED" : "POWER_CHECK_FAILED", err);
         return err;
     }
-    err = write_marker(GUARD_BUSY);
-    if (err) {
-        LOG_ERR("无法持久化上电锁 (%d)，拒绝上电", err);
-        return err;
-    }
-    LOG_INF("电源自检通过，申请一次蜂窝上电");
+    LOG_INF("Power check passed, enabling CAT1 once");
     err = gpio_pin_set_dt(&s_en, 1);
     if (err) {
         int off = cut_supply();
-        LOG_ERR("EN 使能失败 (%d)，回退=%d", err, off);
+        LOG_ERR("CAT1 EN failed (%d), off rc=%d", err, off);
         return err;
     }
     s_active = true;
     k_thread_create(&s_monitor, s_stack, K_THREAD_STACK_SIZEOF(s_stack), monitor_supply,
                     NULL, NULL, NULL, K_PRIO_COOP(1), 0, K_NO_WAIT);
-    LOG_INF("蜂窝 EN 已使能，监测中，等待 %u ms", CONFIG_BADGE_MODEM_POWER_SETTLE_MS);
-    k_msleep(CONFIG_BADGE_MODEM_POWER_SETTLE_MS);
-    err = device_init(DEVICE_DT_GET(MODEM_NODE));
-    if (err) { LOG_ERR("UARTE21 初始化失败 (%d)", err); }
+    if (badge_power_fault()) { return badge_power_fault(); }
+    LOG_INF("CAT1 EN on, monitoring, settling %u ms, max_on_s=%d rails_ms=%d",
+            CONFIG_BADGE_MODEM_POWER_SETTLE_MS, CONFIG_BADGE_MODEM_MAX_ON_S, RAIL_INTERVAL_MS);
+    const int64_t settled = k_uptime_get() + CONFIG_BADGE_MODEM_POWER_SETTLE_MS;
+    while (!badge_power_fault()) {
+        const int64_t left = settled - k_uptime_get();
+        if (left <= 0) { break; }
+        k_msleep((int32_t)MIN(left, 20));
+    }
+    if (badge_power_fault()) { return badge_power_fault(); }
+    /* 初始化会应用默认引脚配置，避免监测线程在应用期间切走。 */
+    k_sched_lock();
+    err = badge_power_fault();
+    if (!err) { err = device_init(DEVICE_DT_GET(MODEM_NODE)); }
+    k_sched_unlock();
+    if (badge_power_fault()) {
+        (void)cut_supply();
+        return badge_power_fault();
+    }
+    if (err) { LOG_ERR("UARTE21 init failed (%d)", err); }
     return err;
 }
 
@@ -268,12 +309,13 @@ int badge_power_finish(const bool shutdown_confirmed)
     int err = k_thread_join(&s_monitor, K_FOREVER);
     int off = cut_supply();
     s_active = false;
-    LOG_INF("蜂窝 UART 已隔离，EN 关断 rc=%d，模组关机确认=%d", off, shutdown_confirmed);
+    LOG_INF("CAT1 UART isolated, EN off rc=%d, module shutdown confirmed=%d",
+            off, shutdown_confirmed);
+    if (badge_power_fault()) { return badge_power_fault(); }
     if (err || off || !shutdown_confirmed) { return -EIO; }
-    /* 关断后再次确认 PMIC 正常，避免欠压时清除跨掉电保护。 */
+    /* 正常释放蜂窝支路后仍复查电压，不操作主控电源。 */
     struct measurement m = {0};
     err = check_supply(&m, false);
-    if (err) { log_supply(&m, err); }
-    if (!err) { err = write_marker(GUARD_EMPTY); }
+    log_supply(&m, err);
     return err;
 }

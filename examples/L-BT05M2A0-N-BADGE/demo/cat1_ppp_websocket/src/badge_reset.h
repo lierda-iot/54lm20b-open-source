@@ -2,20 +2,19 @@
 #define BADGE_RESET_H
 
 #include <errno.h>
-#include <stdbool.h>
 #include <stdint.h>
 
 #ifdef __ZEPHYR__
 #include <zephyr/drivers/hwinfo.h>
 #endif
 
-/* 只决定是否进入电源自检，绝不解除持久上电锁。 */
-static inline int badge_reset_check(const uint32_t cause, const bool debug_enabled,
-                                    const int marker_status)
+/* EN 保持低电平时，即便复位原因不允许发起业务，也读取本次供电状态。 */
+static inline int badge_start_check(uint32_t cause, int (*preflight)(void))
 {
-    if (marker_status != 0) { return marker_status; }
-    uint32_t allowed = RESET_PIN | RESET_POR | RESET_DEBUG;
-    if (debug_enabled) { allowed |= RESET_SOFTWARE; }
+    const uint32_t allowed = RESET_PIN | RESET_POR | RESET_DEBUG |
+                             RESET_SOFTWARE | RESET_LOW_POWER_WAKE;
+    const int supply = preflight();
+    if (supply) { return supply; }
     return (cause & ~allowed) != 0U ? -ECANCELED : 0;
 }
 

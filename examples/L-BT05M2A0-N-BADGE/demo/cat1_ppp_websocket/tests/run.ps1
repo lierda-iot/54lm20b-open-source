@@ -3,8 +3,13 @@ $appDir = Split-Path $PSScriptRoot -Parent
 $outputDir = Join-Path $appDir 'build-host'
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 $compiler = (Get-Command clang -ErrorAction Stop).Source
+$usbTest = Join-Path $outputDir 'usb_log_test.exe'
+& $compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $appDir 'src') (Join-Path $PSScriptRoot 'usb_log_test.c') -o $usbTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& $usbTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $pmicTest = Join-Path $outputDir 'pmic_test.exe'
-& $compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $appDir 'src') (Join-Path $PSScriptRoot 'pmic_test.c') -o $pmicTest
+& $compiler -std=c11 -Wall -Wextra -Werror -DCONFIG_BADGE_MODEM_POWER_CONTROL=1 -I (Join-Path $appDir 'src') (Join-Path $PSScriptRoot 'pmic_test.c') -o $pmicTest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $pmicTest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

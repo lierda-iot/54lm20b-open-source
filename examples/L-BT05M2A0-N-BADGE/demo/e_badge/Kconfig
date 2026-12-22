@@ -32,8 +32,8 @@ config APP_TOUCH_QUIET_LOG
     bool "Suppress periodic touch logs"
     default y
 
-config MUSIC_PLAYER_VOLUME
-    int "MP3 playback volume (percent)"
+config E_BADGE_PLAYBACK_VOLUME
+    int "Initial music and recording playback volume (percent)"
     default 100
     range 0 100
 
@@ -47,11 +47,6 @@ config AUDIO_RECORDER_MIC_GAIN_DB
     int "ES8375 microphone digital gain (dB)"
     default 24
     range -31 32
-
-config AUDIO_RECORDER_PLAYBACK_VOLUME
-    int "Recording playback volume (percent)"
-    default 100
-    range 0 100
 
 config AUDIO_RECORDER_INPUT_SLOT
     int "Microphone I2S slot (-1 auto, 0 left, 1 right)"

@@ -5,6 +5,20 @@
 #include "audio_recorder_service.h"
 #include <errno.h>
 #include <zephyr/kernel.h>
+#include <zephyr/sys/atomic.h>
+
+/* UI writes the setting; each playback worker snapshots it before codec start. */
+static atomic_t playback_volume = ATOMIC_INIT(CONFIG_E_BADGE_PLAYBACK_VOLUME);
+
+uint8_t e_badge_audio_volume(void)
+{
+    return (uint8_t)atomic_get(&playback_volume);
+}
+
+void e_badge_audio_set_volume(uint8_t percent)
+{
+    atomic_set(&playback_volume, percent > 100U ? 100U : percent);
+}
 
 enum e_badge_audio_owner
 {

@@ -1,4 +1,5 @@
 #include "e_badge_ui.h"
+#include "e_badge_audio.h"
 #include "lcd_board.h"
 #include "battery/e_badge_battery.h"
 #include "battery_diagnostics.h"
@@ -33,6 +34,7 @@ enum e_badge_page
     PAGE_SETTINGS,
     PAGE_THEME,
     PAGE_CHARGE,
+    PAGE_VOLUME,
     PAGE_RECORDER,
     PAGE_MUSIC,
     PAGE_ALBUM
@@ -65,16 +67,44 @@ enum hit
     HIT_BACK,
     HIT_THEME_SETTING,
     HIT_CHARGE,
+    HIT_VOLUME,
     HIT_DAY,
     HIT_NIGHT
 };
+enum setting_row
+{
+    ROW_DISPLAY, ROW_VOLUME, ROW_BATTERY, ROW_FONT, ROW_DAY, ROW_NIGHT, SETTING_COUNT
+};
+
+/* Keep the circular settings layout and its touch targets in sync. */
+static const struct
+{
+    const char *title;
+    enum hit action;
+    int x, y, width, height;
+} settings_rows[SETTING_COUNT] = {
+    [ROW_DISPLAY] = {"显示与亮度", HIT_THEME_SETTING, 58, 89, 244, 43},
+    [ROW_VOLUME] = {"音量", HIT_VOLUME, 58, 138, 244, 43},
+    [ROW_BATTERY] = {"电池", HIT_CHARGE, 58, 187, 244, 43},
+    [ROW_FONT] = {"字号设置", HIT_NONE, 58, 236, 244, 43},
+    [ROW_DAY] = {"白天", HIT_DAY, THEME_LEFT, THEME_TOP, THEME_WIDTH, THEME_HEIGHT},
+    [ROW_NIGHT] = {"黑夜", HIT_NIGHT, THEME_RIGHT, THEME_TOP, THEME_WIDTH, THEME_HEIGHT},
+};
+
+static bool is_theme_option(unsigned i)
+{
+    return settings_rows[i].action == HIT_DAY || settings_rows[i].action == HIT_NIGHT;
+}
+
 static struct
 {
     lv_obj_t *root, *menu, *function, *settings, *theme_page, *recorder, *music, *album, *rim;
     lv_obj_t *charge_page, *charge_labels[4], *charge_values[4], *charge_arrow;
     lv_obj_t *battery_icon, *alert, *alert_icon, *alert_text;
     struct e_badge_battery_view reading;
-    lv_obj_t *back[4], *page_titles[3], *rows[5], *row_titles[5];
+    lv_obj_t *back[5], *page_titles[4], *rows[SETTING_COUNT], *row_titles[SETTING_COUNT];
+    lv_obj_t *volume_page, *volume_slider, *volume_value, *volume_summary, *volume_arrow;
+    lv_obj_t *volume_min, *volume_max, *speaker;
     lv_obj_t *brightness, *brightness_title, *brightness_value, *sun;
     lv_obj_t *theme_value, *font_value, *row_arrow, *radios[2], *radio_dots[2];
     lv_obj_t *slides[3], *images[3], *titles[3], *dots[MENU_COUNT], *arrows[2];
@@ -190,6 +220,7 @@ void e_badge_ui_battery(const struct e_badge_battery_view *v)
 static lv_obj_t *e_badge_ui_box(lv_obj_t *parent, int width, int height)
 {
     lv_obj_t *obj = lv_obj_create(parent);
+    if (!obj) return NULL;
     lv_obj_remove_style_all(obj);
     lv_obj_set_size(obj, width, height);
     lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
@@ -271,16 +302,15 @@ static enum hit e_badge_ui_hit_test(lv_point_t point)
     {
         if (e_badge_ui_inside(point, 44, 44, 48, 48))
             return HIT_BACK;
-        if (e_badge_ui_state.page == PAGE_SETTINGS && e_badge_ui_inside(point, 58, 96, 244, 54))
-            return HIT_THEME_SETTING;
-        if (e_badge_ui_state.page == PAGE_SETTINGS && e_badge_ui_inside(point, 58, 160, 244, 54))
-            return HIT_CHARGE;
-        if (e_badge_ui_state.page == PAGE_THEME)
+        if (e_badge_ui_state.page == PAGE_SETTINGS || e_badge_ui_state.page == PAGE_THEME)
         {
-            if (e_badge_ui_inside(point, THEME_LEFT, THEME_TOP, THEME_WIDTH, THEME_HEIGHT))
-                return HIT_DAY;
-            if (e_badge_ui_inside(point, THEME_RIGHT, THEME_TOP, THEME_WIDTH, THEME_HEIGHT))
-                return HIT_NIGHT;
+            for (unsigned i = 0; i < SETTING_COUNT; ++i)
+            {
+                if (is_theme_option(i) != (e_badge_ui_state.page == PAGE_THEME)) continue;
+                if (e_badge_ui_inside(point, settings_rows[i].x, settings_rows[i].y,
+                                     settings_rows[i].width, settings_rows[i].height))
+                    return settings_rows[i].action;
+            }
         }
         return HIT_NONE;
     }
@@ -331,6 +361,25 @@ static void brightness_changed(lv_event_t *event)
     lv_label_set_text_fmt(e_badge_ui_state.brightness_value, "%u%%", (unsigned)level);
 }
 
+static void slider_style(lv_obj_t *slider, uint32_t color)
+{
+    /* Keep the touch target taller than the visible track. */
+    lv_obj_remove_style_all(slider);
+    lv_obj_set_ext_click_area(slider, 16);
+    lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+    lv_obj_set_style_border_width(slider, 1, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(slider, lv_color_hex(color), LV_PART_INDICATOR);
+    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(slider, lv_color_white(), LV_PART_KNOB);
+    lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_KNOB);
+    lv_obj_set_style_border_width(slider, 3, LV_PART_KNOB);
+    lv_obj_set_style_border_color(slider, lv_color_hex(color), LV_PART_KNOB);
+    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+    lv_obj_set_style_pad_all(slider, 5, LV_PART_KNOB);
+}
+
 static bool brightness_create(lv_obj_t *parent)
 {
     lv_obj_t *title = e_badge_ui_state.brightness_title = lv_label_create(parent);
@@ -348,32 +397,104 @@ static bool brightness_create(lv_obj_t *parent)
     lv_obj_align(value, LV_ALIGN_RIGHT_MID, -54, 25);
     lv_obj_align(sun, LV_ALIGN_LEFT_MID, 56, 73);
 
-    /* Keep the touch target taller than the visible track. */
-    lv_obj_remove_style_all(slider);
+    slider_style(slider, 0x087ff5);
     lv_obj_set_size(slider, 204, 12);
     lv_obj_set_pos(slider, 94, 247);
-    lv_obj_set_ext_click_area(slider, 16);
     lv_slider_set_range(slider, 1, 100);
-    lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_MAIN);
-    lv_obj_set_style_border_width(slider, 1, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(slider, lv_color_hex(0x087ff5), LV_PART_INDICATOR);
-    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(slider, lv_color_white(), LV_PART_KNOB);
-    lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_KNOB);
-    lv_obj_set_style_border_width(slider, 3, LV_PART_KNOB);
-    lv_obj_set_style_border_color(slider, lv_color_hex(0x087ff5), LV_PART_KNOB);
-    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_KNOB);
-    lv_obj_set_style_pad_all(slider, 5, LV_PART_KNOB);
     lv_obj_add_event_cb(slider, brightness_changed, LV_EVENT_VALUE_CHANGED, NULL);
+    return true;
+}
+
+static void speaker_draw(lv_event_t *event)
+{
+    lv_area_t bounds;
+    lv_obj_get_coords(lv_event_get_target(event), &bounds);
+    lv_draw_ctx_t *ctx = lv_event_get_draw_ctx(event);
+    lv_coord_t x = bounds.x1, y = bounds.y1 + 16;
+    lv_draw_rect_dsc_t fill;
+    lv_draw_rect_dsc_init(&fill);
+    fill.bg_color = lv_color_hex(0x078aff);
+    lv_area_t base = {x + 1, y - 5, x + 9, y + 5};
+    lv_draw_rect(ctx, &fill, &base);
+    const lv_point_t cone[] = {{x + 8, y - 5}, {x + 17, y - 12}, {x + 17, y + 12}, {x + 8, y + 5}};
+    lv_draw_polygon(ctx, &fill, cone, 4);
+
+    if (e_badge_audio_volume() == 0)
+    {
+        lv_draw_line_dsc_t line;
+        lv_draw_line_dsc_init(&line);
+        line.color = lv_color_hex(0xff4d8d);
+        line.width = 3;
+        const lv_point_t cross[] = {{x + 23, y - 5}, {x + 33, y + 5}, {x + 23, y + 5}, {x + 33, y - 5}};
+        lv_draw_line(ctx, &line, &cross[0], &cross[1]);
+        lv_draw_line(ctx, &line, &cross[2], &cross[3]);
+        return;
+    }
+    lv_draw_arc_dsc_t wave;
+    lv_draw_arc_dsc_init(&wave);
+    wave.width = 4;
+    wave.rounded = true;
+    const lv_point_t center = {x + 17, y};
+    wave.color = lv_color_hex(0xff4d75);
+    lv_draw_arc(ctx, &wave, &center, 10, 315, 45);
+    wave.color = lv_color_hex(0xffbf00);
+    lv_draw_arc(ctx, &wave, &center, 17, 315, 45);
+}
+
+static void volume_refresh(void)
+{
+    unsigned level = e_badge_audio_volume();
+    lv_label_set_text_fmt(e_badge_ui_state.volume_value, "%u%%", level);
+    lv_label_set_text_fmt(e_badge_ui_state.volume_summary, "%u%%", level);
+    lv_obj_invalidate(e_badge_ui_state.speaker);
+}
+
+static void volume_changed(lv_event_t *event)
+{
+    e_badge_audio_set_volume((uint8_t)lv_slider_get_value(lv_event_get_target(event)));
+    volume_refresh();
+}
+
+static bool volume_create(void)
+{
+    lv_obj_t *page = e_badge_ui_state.volume_page;
+    lv_obj_t *value = e_badge_ui_state.volume_value = lv_label_create(page);
+    lv_obj_t *slider = e_badge_ui_state.volume_slider = lv_slider_create(page);
+    lv_obj_t *low = e_badge_ui_state.volume_min = lv_label_create(page);
+    lv_obj_t *high = e_badge_ui_state.volume_max = lv_label_create(page);
+    lv_obj_t *speaker = e_badge_ui_state.speaker = e_badge_ui_box(page, 36, 32);
+    lv_obj_t *row = e_badge_ui_state.rows[ROW_VOLUME];
+    lv_obj_t *summary = e_badge_ui_state.volume_summary = lv_label_create(row);
+    lv_obj_t *arrow = e_badge_ui_state.volume_arrow = lv_label_create(row);
+    if (!value || !slider || !low || !high || !speaker || !summary || !arrow) return false;
+    lv_obj_set_style_text_font(value, &lv_font_montserrat_32, 0);
+    lv_obj_align(value, LV_ALIGN_TOP_MID, 0, 132);
+    lv_obj_set_style_text_font(summary, &lv_font_montserrat_16, 0);
+    lv_obj_align(summary, LV_ALIGN_RIGHT_MID, -34, 0);
+    lv_obj_set_style_text_font(arrow, &lv_font_montserrat_16, 0);
+    lv_label_set_text_static(arrow, LV_SYMBOL_RIGHT);
+    lv_obj_align(arrow, LV_ALIGN_RIGHT_MID, -12, 0);
+    lv_obj_set_pos(speaker, 43, 197);
+    lv_obj_add_event_cb(speaker, speaker_draw, LV_EVENT_DRAW_MAIN, NULL);
+    slider_style(slider, 0xff4d8d);
+    lv_obj_set_size(slider, 220, 12);
+    lv_obj_set_pos(slider, 91, 207);
+    lv_slider_set_range(slider, 0, 100);
+    lv_slider_set_value(slider, e_badge_audio_volume(), LV_ANIM_OFF);
+    lv_obj_add_event_cb(slider, volume_changed, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_label_set_text_static(low, "0");
+    lv_label_set_text_static(high, "100");
+    lv_obj_set_pos(low, 91, 232);
+    lv_obj_align(high, LV_ALIGN_TOP_RIGHT, -49, 232);
+    volume_refresh();
     return true;
 }
 
 static void e_badge_ui_show_page(enum e_badge_page page)
 {
     lv_obj_t *pages[] = {e_badge_ui_state.menu, e_badge_ui_state.function, e_badge_ui_state.settings,
-                         e_badge_ui_state.theme_page, e_badge_ui_state.charge_page, e_badge_ui_state.recorder, e_badge_ui_state.music, e_badge_ui_state.album};
+                         e_badge_ui_state.theme_page, e_badge_ui_state.charge_page, e_badge_ui_state.volume_page,
+                         e_badge_ui_state.recorder, e_badge_ui_state.music, e_badge_ui_state.album};
     e_badge_ui_state.page = page;
     if (page == PAGE_THEME) brightness_sync();
     if (page == PAGE_CHARGE) charge_details(&e_badge_ui_state.reading);
@@ -402,14 +523,13 @@ static void e_badge_ui_apply_theme(void)
     {
         lv_obj_set_style_text_color(e_badge_ui_state.titles[i], lv_color_hex(palette->ink), 0);
     }
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 5; ++i) {
         lv_img_set_src(e_badge_ui_state.back[i], palette->icons[E_BADGE_ICON_NAV_LEFT]);
     }
     lv_img_set_src(e_badge_ui_state.arrows[0], palette->icons[E_BADGE_ICON_NAV_LEFT]);
     lv_img_set_src(e_badge_ui_state.arrows[1], palette->icons[E_BADGE_ICON_NAV_RIGHT]);
     for (int i = 0; i < 2; ++i)
     {
-        lv_obj_set_style_text_color(e_badge_ui_state.page_titles[i], lv_color_hex(palette->ink), 0);
         bool selected = e_badge_ui_state.night == (i == 1);
         lv_obj_set_style_border_color(e_badge_ui_state.radios[i],
                                       lv_color_hex(selected ? palette->accent : palette->muted), 0);
@@ -419,18 +539,27 @@ static void e_badge_ui_apply_theme(void)
         else
             lv_obj_add_flag(e_badge_ui_state.radio_dots[i], LV_OBJ_FLAG_HIDDEN);
     }
-    lv_obj_set_style_text_color(e_badge_ui_state.page_titles[2], lv_color_hex(palette->ink), 0);
+    for (int i = 0; i < 4; ++i)
+        lv_obj_set_style_text_color(e_badge_ui_state.page_titles[i], lv_color_hex(palette->ink), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.volume_value, lv_color_hex(palette->ink), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.volume_summary, lv_color_hex(palette->muted), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.volume_arrow, lv_color_hex(palette->muted), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.volume_min, lv_color_hex(palette->muted), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.volume_max, lv_color_hex(palette->muted), 0);
+    lv_obj_set_style_bg_color(e_badge_ui_state.volume_slider,
+                              lv_color_hex(e_badge_ui_state.night ? 0x82869a : 0xffffff), 0);
+    lv_obj_set_style_border_color(e_badge_ui_state.volume_slider, lv_color_hex(palette->ink), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.charge_arrow, lv_color_hex(palette->muted), 0);
-    for (int i = 0; i < 5; ++i)
+    for (unsigned i = 0; i < SETTING_COUNT; ++i)
     {
-        bool selected = (i == 2 || i == 3) && e_badge_ui_state.night == (i == 3);
+        bool selected = is_theme_option(i) && e_badge_ui_state.night == (settings_rows[i].action == HIT_NIGHT);
         lv_obj_set_style_bg_color(e_badge_ui_state.rows[i],
                                   lv_color_hex(selected ? palette->selected : palette->card), 0);
         lv_obj_set_style_border_color(e_badge_ui_state.rows[i],
                                       lv_color_hex(selected ? palette->accent : palette->border), 0);
         lv_obj_set_style_border_width(e_badge_ui_state.rows[i], selected ? 2 : 1, 0);
         lv_obj_set_style_text_color(e_badge_ui_state.row_titles[i],
-                                    lv_color_hex(i == 1 ? palette->muted : palette->ink), 0);
+                                    lv_color_hex(settings_rows[i].action == HIT_NONE ? palette->muted : palette->ink), 0);
     }
     lv_obj_set_style_text_color(e_badge_ui_state.brightness_title, lv_color_hex(palette->ink), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.brightness_value, lv_color_hex(palette->ink), 0);
@@ -528,8 +657,12 @@ static void e_badge_ui_input_event(lv_event_t *event)
             e_badge_ui_show_page(e_badge_ui_state.index == 4 ? PAGE_SETTINGS : PAGE_FUNCTION);
         break;
     case HIT_BACK:
-        e_badge_ui_show_page((e_badge_ui_state.page == PAGE_THEME || e_badge_ui_state.page == PAGE_CHARGE)
+        e_badge_ui_show_page((e_badge_ui_state.page == PAGE_THEME || e_badge_ui_state.page == PAGE_CHARGE ||
+                              e_badge_ui_state.page == PAGE_VOLUME)
                                  ? PAGE_SETTINGS : PAGE_MENU);
+        break;
+    case HIT_VOLUME:
+        e_badge_ui_show_page(PAGE_VOLUME);
         break;
     case HIT_CHARGE:
         e_badge_ui_show_page(PAGE_CHARGE);
@@ -609,17 +742,19 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     e_badge_ui_state.settings = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
     e_badge_ui_state.theme_page = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
     e_badge_ui_state.charge_page = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
+    e_badge_ui_state.volume_page = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
+    if (!e_badge_ui_state.volume_page) return NULL;
     lv_obj_t *pages[] = {e_badge_ui_state.function, e_badge_ui_state.settings,
-                         e_badge_ui_state.theme_page, e_badge_ui_state.charge_page};
-    for (int i = 0; i < 4; ++i)
+                         e_badge_ui_state.theme_page, e_badge_ui_state.charge_page, e_badge_ui_state.volume_page};
+    for (unsigned i = 0; i < sizeof(pages) / sizeof(pages[0]); ++i)
     {
         lv_obj_add_flag(pages[i], LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_event_cb(pages[i], e_badge_ui_input_event, LV_EVENT_ALL, NULL);
         e_badge_ui_state.back[i] =
             e_badge_ui_image(pages[i], e_badge_ui_palette()->icons[E_BADGE_ICON_NAV_LEFT], 44, 44);
     }
-    const char *page_names[] = {"设置", "显示与亮度", "电池"};
-    for (int i = 0; i < 3; ++i)
+    const char *page_names[] = {"设置", "显示与亮度", "电池", "音量"};
+    for (unsigned i = 0; i < sizeof(page_names) / sizeof(page_names[0]); ++i)
     {
         e_badge_ui_state.page_titles[i] = lv_label_create(pages[i + 1]);
         lv_obj_set_style_text_font(e_badge_ui_state.page_titles[i], &e_badge_font_menu, 0);
@@ -641,25 +776,23 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
         lv_obj_align(key, LV_ALIGN_LEFT_MID, 70, -60 + i * 47);
         lv_obj_align(value, LV_ALIGN_RIGHT_MID, -70, -60 + i * 47);
     }
-    const char *titles[] = {"显示与亮度", "字号设置", "白天", "黑夜", "电池"};
-    const int row_y[] = {96, 224, THEME_TOP, THEME_TOP, 160};
-    for (int i = 0; i < 5; ++i)
+    for (unsigned i = 0; i < SETTING_COUNT; ++i)
     {
-        bool theme_option = i == 2 || i == 3;
+        bool theme_option = is_theme_option(i);
         lv_obj_t *parent = theme_option ? e_badge_ui_state.theme_page : e_badge_ui_state.settings;
-        lv_obj_t *row = e_badge_ui_box(parent, theme_option ? THEME_WIDTH : 244,
-                                       theme_option ? THEME_HEIGHT : 54);
+        lv_obj_t *row = e_badge_ui_box(parent, settings_rows[i].width, settings_rows[i].height);
+        if (!row) return NULL;
         e_badge_ui_state.rows[i] = row;
-        lv_obj_set_pos(row, theme_option ? (i == 2 ? THEME_LEFT : THEME_RIGHT) : 58, row_y[i]);
+        lv_obj_set_pos(row, settings_rows[i].x, settings_rows[i].y);
         lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
         lv_obj_set_style_radius(row, 16, 0);
         e_badge_ui_state.row_titles[i] = lv_label_create(row);
         lv_obj_set_style_text_font(e_badge_ui_state.row_titles[i], &e_badge_font_menu, 0);
-        lv_label_set_text(e_badge_ui_state.row_titles[i], titles[i]);
+        lv_label_set_text_static(e_badge_ui_state.row_titles[i], settings_rows[i].title);
         lv_obj_align(e_badge_ui_state.row_titles[i], LV_ALIGN_LEFT_MID, 18, 0);
         if (theme_option)
         {
-            int option = i - 2;
+            int option = settings_rows[i].action == HIT_NIGHT;
             e_badge_ui_state.radios[option] = e_badge_ui_box(row, 20, 20);
             lv_obj_align(e_badge_ui_state.radios[option], LV_ALIGN_RIGHT_MID, -18, 0);
             lv_obj_set_style_radius(e_badge_ui_state.radios[option], LV_RADIUS_CIRCLE, 0);
@@ -670,18 +803,18 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
             lv_obj_set_style_bg_opa(e_badge_ui_state.radio_dots[option], LV_OPA_COVER, 0);
         }
     }
-    if (!brightness_create(e_badge_ui_state.theme_page)) return NULL;
-    e_badge_ui_state.theme_value = lv_label_create(e_badge_ui_state.rows[0]);
+    if (!brightness_create(e_badge_ui_state.theme_page) || !volume_create()) return NULL;
+    e_badge_ui_state.theme_value = lv_label_create(e_badge_ui_state.rows[ROW_DISPLAY]);
     lv_obj_set_style_text_font(e_badge_ui_state.theme_value, &e_badge_font_menu, 0);
-    e_badge_ui_state.font_value = lv_label_create(e_badge_ui_state.rows[1]);
+    e_badge_ui_state.font_value = lv_label_create(e_badge_ui_state.rows[ROW_FONT]);
     lv_obj_set_style_text_font(e_badge_ui_state.font_value, &e_badge_font_menu, 0);
     lv_label_set_text(e_badge_ui_state.font_value, "待开放");
     lv_obj_align(e_badge_ui_state.font_value, LV_ALIGN_RIGHT_MID, -18, 0);
-    e_badge_ui_state.row_arrow = lv_label_create(e_badge_ui_state.rows[0]);
+    e_badge_ui_state.row_arrow = lv_label_create(e_badge_ui_state.rows[ROW_DISPLAY]);
     lv_obj_set_style_text_font(e_badge_ui_state.row_arrow, &lv_font_montserrat_16, 0);
     lv_label_set_text(e_badge_ui_state.row_arrow, LV_SYMBOL_RIGHT);
     lv_obj_align(e_badge_ui_state.row_arrow, LV_ALIGN_RIGHT_MID, -12, 0);
-    e_badge_ui_state.charge_arrow = lv_label_create(e_badge_ui_state.rows[4]);
+    e_badge_ui_state.charge_arrow = lv_label_create(e_badge_ui_state.rows[ROW_BATTERY]);
     if (!e_badge_ui_state.charge_arrow) return NULL;
     lv_obj_set_style_text_font(e_badge_ui_state.charge_arrow, &lv_font_montserrat_16, 0);
     lv_label_set_text_static(e_badge_ui_state.charge_arrow, LV_SYMBOL_RIGHT);

@@ -1,4 +1,7 @@
 #include "bl6178.h"
+#if defined(OPENSDK_BL6178_BOOTLOADER)
+#include "bl6178_bootloader.h"
+#endif
 
 #include <errno.h>
 #include <string.h>
@@ -47,6 +50,12 @@ static struct k_work tp_work;
 static struct k_work_delayable tp_retry_work;
 static uint8_t tp_retry_attempt;
 static struct bl6178_input_status input_status;
+
+#if defined(OPENSDK_BL6178_BOOTLOADER)
+/* A frame command + response must not interleave with the updater or init. */
+K_MUTEX_DEFINE(bl6178_io_mutex);
+static bool bl6178_input_ready;
+#endif
 
 uint32_t bl6178_get_fault_count(void)
 {
@@ -178,7 +187,7 @@ static void tp_handle_read_error(int error)
     tp_cancel_touch();
 }
 
-static void tp_read_work_handler(struct k_work *work)
+static void tp_read_frame(struct k_work *work)
 {
     static bool first_read_logged;
     static uint8_t invalid_frames_logged;
@@ -298,6 +307,21 @@ invalid_frame:
         ++invalid_frames_logged;
     }
     tp_cancel_touch();
+}
+
+static void tp_read_work_handler(struct k_work *work)
+{
+#if defined(OPENSDK_BL6178_BOOTLOADER)
+    /* Never block the system workqueue behind a multi-second firmware update. */
+    if (k_mutex_lock(&bl6178_io_mutex, K_NO_WAIT) != 0)
+    {
+        return;
+    }
+#endif
+    tp_read_frame(work);
+#if defined(OPENSDK_BL6178_BOOTLOADER)
+    k_mutex_unlock(&bl6178_io_mutex);
+#endif
 }
 
 static void tp_int_handler(const struct device *dev, struct gpio_callback *cb, uint32_t pins)
@@ -440,7 +464,7 @@ void bl6178_read_input(struct bl6178_sample *data)
     bl6178_log_input(data);
 }
 
-int bl6178_init(void)
+static int bl6178_init_device(void)
 {
     if (!device_is_ready(i2c_dev))
     {
@@ -560,3 +584,184 @@ int bl6178_init(void)
     LOG_INF("BL6178 touch initialized (I2C addr 0x%02X)", BL6178_I2C_ADDR);
     return 0;
 }
+
+int bl6178_init(void)
+{
+#if defined(OPENSDK_BL6178_BOOTLOADER)
+    if (k_is_in_isr())
+    {
+        return -EWOULDBLOCK;
+    }
+    if (k_mutex_lock(&bl6178_io_mutex, K_NO_WAIT) != 0)
+    {
+        return -EBUSY;
+    }
+    if (bl6178_input_ready)
+    {
+        k_mutex_unlock(&bl6178_io_mutex);
+        return 0;
+    }
+#endif
+    int ret = bl6178_init_device();
+
+#if defined(OPENSDK_BL6178_BOOTLOADER)
+    bl6178_input_ready = ret == 0;
+    k_mutex_unlock(&bl6178_io_mutex);
+    if (ret == 0)
+    {
+        k_work_submit(&tp_work);
+    }
+#endif
+    return ret;
+}
+
+#if defined(OPENSDK_BL6178_BOOTLOADER)
+static int bl6178_upgrade_write(void *context, const uint8_t *data, size_t size)
+{
+    (void)context;
+    return i2c_write(i2c_dev, data, size, BL6178_I2C_ADDR);
+}
+
+static int bl6178_upgrade_read_reg(void *context, uint8_t reg, uint8_t *data, size_t size)
+{
+    (void)context;
+    return i2c_burst_read(i2c_dev, BL6178_I2C_ADDR, reg, data, size);
+}
+
+static int bl6178_upgrade_reset(void *context)
+{
+    (void)context;
+    int ret = gpio_pin_configure_dt(&tp_rst, GPIO_OUTPUT_INACTIVE);
+
+    if (ret != 0)
+    {
+        return ret;
+    }
+    k_msleep(20);
+    ret = gpio_pin_set_dt(&tp_rst, 1);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    k_msleep(20);
+    ret = gpio_pin_set_dt(&tp_rst, 0);
+    if (ret == 0)
+    {
+        k_msleep(BL6178_RESET_READY_MS);
+    }
+    return ret;
+}
+
+static void bl6178_upgrade_sleep(void *context, uint32_t milliseconds)
+{
+    (void)context;
+    k_msleep(milliseconds);
+}
+
+int bl6178_get_firmware_version(struct bl6178_fw_version *version)
+{
+    uint8_t data[3];
+    int ret;
+
+    if (version == NULL)
+    {
+        return -EINVAL;
+    }
+    if (k_is_in_isr())
+    {
+        return -EWOULDBLOCK;
+    }
+    if (k_mutex_lock(&bl6178_io_mutex, K_NO_WAIT) != 0)
+    {
+        return -EBUSY;
+    }
+    if (!bl6178_input_ready)
+    {
+        k_mutex_unlock(&bl6178_io_mutex);
+        return -EACCES;
+    }
+    ret = i2c_burst_read(i2c_dev, BL6178_I2C_ADDR, 0xb6, data, sizeof(data));
+    if (ret == 0)
+    {
+        *version = (struct bl6178_fw_version){data[0], data[1], data[2]};
+    }
+    k_mutex_unlock(&bl6178_io_mutex);
+    return ret;
+}
+
+int bl6178_update_firmware(const uint8_t *image, size_t size, bool force,
+                          struct bl6178_fw_report *report)
+{
+    const struct bl6178_bootloader_io io = {
+        .write = bl6178_upgrade_write,
+        .read_reg = bl6178_upgrade_read_reg,
+        .reset = bl6178_upgrade_reset,
+        .sleep_ms = bl6178_upgrade_sleep,
+    };
+    struct bl6178_fw_info info;
+    struct bl6178_fw_report local_report = {0};
+    int ret;
+
+    if (report == NULL)
+    {
+        report = &local_report;
+    }
+    memset(report, 0, sizeof(*report));
+    if (k_is_in_isr())
+    {
+        return -EWOULDBLOCK;
+    }
+    /* Reject a bad image before changing GPIOs or cancelling input. */
+    ret = bl6178_bootloader_inspect(image, size, &info);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    if (!device_is_ready(i2c_dev) || !gpio_is_ready_dt(&tp_rst))
+    {
+        return -ENODEV;
+    }
+    if (k_mutex_lock(&bl6178_io_mutex, K_NO_WAIT) != 0)
+    {
+        return -EBUSY;
+    }
+    if (bl6178_input_ready)
+    {
+        ret = gpio_pin_interrupt_configure_dt(&tp_int, GPIO_INT_DISABLE);
+        if (ret != 0)
+        {
+            k_mutex_unlock(&bl6178_io_mutex);
+            return ret;
+        }
+        (void)k_work_cancel_delayable(&tp_retry_work);
+        tp_retry_attempt = 0;
+        k_msgq_purge(&touch_msgq);
+        atomic_set(&release_pending, 1);
+    }
+    ret = bl6178_bootloader_update(&io, image, size, force, report);
+    if (bl6178_input_ready)
+    {
+        int restore = gpio_pin_interrupt_configure_dt(&tp_int, GPIO_INT_EDGE_TO_ACTIVE);
+
+        if (restore != 0)
+        {
+            LOG_ERR("BL6178 touch IRQ restore failed: %d", restore);
+            report->cleanup_error = restore;
+            if (ret == 0)
+            {
+                ret = restore;
+            }
+        }
+    }
+    bool resume = bl6178_input_ready;
+
+    k_mutex_unlock(&bl6178_io_mutex);
+    if (resume)
+    {
+        k_work_submit(&tp_work);
+    }
+    LOG_INF("BL6178 firmware result=%d updated=%d attempts=%u cleanup=%d",
+            ret, report->updated, report->attempts, report->cleanup_error);
+    return ret;
+}
+#endif

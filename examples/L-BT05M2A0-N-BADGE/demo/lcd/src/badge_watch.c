@@ -3,6 +3,10 @@
 #include <errno.h>
 #include "lcd_board.h"
 #include "bl6178.h"
+#ifdef CONFIG_BADGE_TOUCH_UPDATE_FC832
+#include "bl6178_bootloader.h"
+#include "firmware/bl_fw.h"
+#endif
 #include "nine_point.h"
 #include "sdk_lvgl.h"
 #include "trial_ui.h"
@@ -188,6 +192,28 @@ static void enter_clock(void)
                      r->dy, r->span_x, r->span_y);
     }
 }
+#ifdef CONFIG_BADGE_TOUCH_UPDATE_FC832
+static int update_fc832(void)
+{
+    BUILD_ASSERT(sizeof(fwbin) == FW_SIZE && FW_SIZE == 0x7900, "Expected FC832 firmware");
+    struct bl6178_fw_report report;
+    uint32_t sum = (BL6178_FLASH_SIZE - sizeof(fwbin)) * 0xffU;
+    for (size_t i = 0; i < sizeof(fwbin); ++i)
+    {
+        sum += fwbin[i];
+    }
+    if ((uint16_t)sum != 0x70fa || checksum_arr[0] != (uint16_t)sum)
+    {
+        return -EBADMSG;
+    }
+    LIOT_LOG_INF("badge_watch", "[FC832] checking 20261222 image 0x70FA; keep power on");
+    int rc = bl6178_update_firmware(fwbin, sizeof(fwbin), false, &report);
+    LIOT_LOG_INF("badge_watch", "[FC832] rc=%d updated=%u attempts=%u device=0x%04x cleanup=%d",
+                 rc, report.updated, report.attempts, report.device_checksum, report.cleanup_error);
+    return rc;
+}
+#endif
+
 int user_main(void)
 {
     (void)lcd_board_log_init();
@@ -217,6 +243,23 @@ int user_main(void)
                          CONFIG_BADGE_TOUCH_HOLD_MS,
                      });
     create_test_screen();
+#ifdef CONFIG_BADGE_TOUCH_UPDATE_FC832
+    lv_label_set_text(title, "FC832 firmware");
+    lv_label_set_text(instruction, "Checking - keep power on");
+    lv_refr_now(NULL);
+    rc = update_fc832();
+    if (rc)
+    {
+        LIOT_LOG_ERR("badge_watch", "[FC832] firmware check/update failed: %d", rc);
+        lv_label_set_text(title, "TOUCH FW ERROR");
+        lv_label_set_text_fmt(instruction, "Error %d - check USB log", rc);
+        lv_refr_now(NULL);
+        return rc;
+    }
+    show_target();
+    lv_label_set_text(instruction, "Hold yellow dot, then lift");
+    lv_refr_now(NULL);
+#endif
     LIOT_LOG_INF("badge_watch", "9-point screen submitted; initializing BL6178 addr=0x2C");
     rc = bl6178_init();
     if (rc)

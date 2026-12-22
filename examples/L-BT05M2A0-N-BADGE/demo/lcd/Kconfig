@@ -7,7 +7,15 @@ config BADGE_LCD_TOUCH_TEST
     default y
     help
       Verify nine targets, then enter the existing clock/settings interface.
-      No coordinate calibration or touch firmware updates are performed.
+      No coordinate calibration is performed.
+
+config BADGE_TOUCH_UPDATE_FC832
+    bool "Check and update BL6178 on the XYD210FC832 1.8 V module at boot"
+    depends on BADGE_LCD_TOUCH_TEST
+    default n
+    help
+      May erase and program touch flash. Only use on the matching module.
+      The previous image has the same version but a different checksum.
 
 config BADGE_TOUCH_TOLERANCE_PX
     int "Maximum distance from each target (pixels)"

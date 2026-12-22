@@ -29,6 +29,9 @@ if(CONFIG_BADGE_LCD_TOUCH_TEST)
         "${WATCH_APP}/assets/generated/images_opt/_mp3_360x360.c")
     target_include_directories(app PRIVATE "${APP_LVGL_PORT}" "${WATCH_APP}/src/ui"
         "${OPENSDK_ROOT}/component/kernel/lierda_api/liot_time")
+    if(CONFIG_BADGE_TOUCH_UPDATE_FC832)
+        set(OPENSDK_BL6178_BOOTLOADER ON)
+    endif()
     add_subdirectory("${OPENSDK_ROOT}/component/driver/tp/bl6178"
         "${CMAKE_CURRENT_BINARY_DIR}/touch")
     add_subdirectory("${OPENSDK_ROOT}/component/thirdparty/lvgl"

@@ -9,6 +9,12 @@ config E_BADGE_AUTO_CHARGE
     depends on E_BADGE_CY572829_VERIFIED
     default n
 
+config OPENSDK_LCD_PWM_KEEP_RUNNING_AT_MAX
+    bool
+    default y
+    help
+      Keep PWM21 active at maximum brightness on the BADGE backlight.
+
 config BADGE_LCD_BRIGHTNESS
     int "BADGE backlight brightness (percent)"
     default 30

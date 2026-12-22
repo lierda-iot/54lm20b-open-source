@@ -26,6 +26,24 @@
 #include <zephyr/sys/util.h>
 
 #include "modem.h"
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+#include "badge_power.h"
+#define MODEM_SHUTDOWN_MS 65000
+static bool s_ppp_started;
+static bool s_data_mode;
+#endif
+static int s_close_error;
+
+/* 硬件已由监测线程立即隔离。业务只读本轮故障，不得重新初始化或重拨。 */
+int modem_power_fault(void)
+{
+#if defined(CONFIG_BADGE_REFERENCE_DK)
+    return 0;
+#else
+    return badge_power_fault();
+#endif
+}
+
 LOG_MODULE_REGISTER(badge_ppp, LOG_LEVEL_INF);
 #define CAT1_UART_NODE DT_CHOSEN(zephyr_ppp_uart)
 #define CAT1_UART_RUNTIME_BAUDRATE CONFIG_BADGE_MODEM_BAUDRATE
@@ -191,6 +209,7 @@ static void modem_uart_clear_rx_disabled_signal(void)
 
 static int modem_uart_restart_async_rx(void)
 {
+	if (modem_power_fault()) { return modem_power_fault(); }
 	int err;
 
 	s_modem_use_buf_b = true;
@@ -237,7 +256,7 @@ static void modem_uart_callback(const struct device *dev, struct uart_event *evt
 
 	case UART_RX_DISABLED:
 		(void)k_sem_give(&s_modem_rx_disabled_sem);
-		if (s_modem_rx_active) {
+		if (s_modem_rx_active && !modem_power_fault()) {
 			LOG_WRN("CAT1 UART RX disabled, restarting");
 			(void)modem_uart_restart_async_rx();
 		}
@@ -250,6 +269,7 @@ static void modem_uart_callback(const struct device *dev, struct uart_event *evt
 
 static int modem_uart_start_async_rx(void)
 {
+	if (modem_power_fault()) { return modem_power_fault(); }
 	int err;
 
 	s_modem_rx_active = true;
@@ -277,6 +297,7 @@ static int modem_uart_start_async_rx(void)
 
 static int modem_uart_stop_async_rx(void)
 {
+	if (modem_power_fault()) { return modem_power_fault(); }
     s_modem_rx_active = false;
     modem_uart_clear_rx_disabled_signal();
     int err = uart_rx_disable(s_cat1_uart);
@@ -290,6 +311,7 @@ static int modem_uart_stop_async_rx(void)
 
 static int configure_modem_uart(unsigned baudrate)
 {
+	if (modem_power_fault()) { return modem_power_fault(); }
 	struct uart_config uart_cfg = {
 		.baudrate = baudrate,
 		.parity = UART_CFG_PARITY_NONE,
@@ -327,12 +349,29 @@ static void modem_uart_flush_rx(void)
 	modem_uart_clear_rx_signal();
 }
 
+/* 长等待按原截止时间分段，保护触发后不再安排后续 AT 动作。 */
+static int modem_wait_powered(int32_t duration_ms)
+{
+	const int64_t deadline = k_uptime_get() + duration_ms;
+	while (!modem_power_fault()) {
+		const int64_t remaining = deadline - k_uptime_get();
+		if (remaining <= 0) { return 0; }
+		k_msleep((int32_t)MIN(remaining, 20));
+	}
+	return modem_power_fault();
+}
+
 static int modem_uart_send_text(const char *text)
 {
 	size_t length = strlen(text);
 
 	for (size_t i = 0; i < length; ++i) {
-		uart_poll_out(s_cat1_uart, (unsigned char)text[i]);
+		/* 仅保护单字节提交，避免检查与写入之间被关断线程打断。 */
+		k_sched_lock();
+		int fault = modem_power_fault();
+		if (!fault) { uart_poll_out(s_cat1_uart, (unsigned char)text[i]); }
+		k_sched_unlock();
+		if (fault) { return fault; }
 	}
 
 	return 0;
@@ -351,6 +390,7 @@ static int modem_uart_wait_for_response(const char *expect, char *response,
 	response[0] = '\0';
 
 	while (k_uptime_get() < deadline) {
+		if (modem_power_fault()) { return modem_power_fault(); }
 		if (response_len + 1U < response_size) {
 			uint32_t space = response_size - 1U - response_len;
 			uint32_t got = ring_buf_get(&s_modem_rx_ring, (uint8_t *)&response[response_len],
@@ -377,7 +417,8 @@ static int modem_uart_wait_for_response(const char *expect, char *response,
 		(void)k_sem_take(&s_modem_rx_sem, K_MSEC(20));
 	}
 
-	LOG_WRN("等候模组应答超时，已捕获 %u 字节", (unsigned)response_len);
+	if (modem_power_fault()) { return modem_power_fault(); }
+	LOG_WRN("AT timeout, received %u bytes", (unsigned)response_len);
 	return -ETIMEDOUT;
 }
 
@@ -386,12 +427,16 @@ static int at_command_expect(const char *command, const char *expect, char *resp
 {
 	int err;
 
+	response[0] = '\0';
+	if (modem_power_fault()) { return modem_power_fault(); }
 	LOG_INF("AT -> %s", command);
 	modem_uart_flush_rx();
-	(void)modem_uart_send_text(command);
-	(void)modem_uart_send_text("\r\n");
+	err = modem_uart_send_text(command);
+	if (!err) { err = modem_uart_send_text("\r\n"); }
+	if (err) { return err; }
 
 	err = modem_uart_wait_for_response(expect, response, response_size, timeout_ms);
+	if (modem_power_fault()) { return modem_power_fault(); }
 	if (err == 0) {
 		LOG_INF("AT <- %s", response);
 	} else {
@@ -426,6 +471,7 @@ static int modem_check_sim(void)
     for (unsigned attempt = 0; attempt < 3; ++attempt) {
         int err = at_command_expect("AT+CPIN?", "OK", response, sizeof(response),
                                     MODEM_AT_TIMEOUT_MS);
+        if (modem_power_fault()) { return modem_power_fault(); }
         status = err == -ETIMEDOUT ? err : session_sim_status(response);
         if (status == 0) {
             return 0;
@@ -434,15 +480,15 @@ static int modem_check_sim(void)
             break;
         }
         if (attempt < 2) {
-            k_msleep(1000);
+            if (modem_wait_powered(1000)) { return modem_power_fault(); }
         }
     }
     if (status == -ENODEV) {
-        LOG_ERR("模组未识别 SIM（CPIN CME 10）");
+        LOG_ERR("SIM not detected (CPIN CME 10)");
     } else if (status == -EACCES) {
-        LOG_ERR("SIM 需要 PIN 或 PUK，未自动输入");
+        LOG_ERR("SIM requires PIN or PUK");
     } else {
-        LOG_ERR("读取 SIM 就绪状态失败: %d", status);
+        LOG_ERR("SIM check failed: %d", status);
     }
     return status;
 }
@@ -458,6 +504,7 @@ static int modem_wait_for_network_registration(void)
 		int err = at_command_expect("AT+CEREG?", "OK", response, sizeof(response),
 					    MODEM_AT_TIMEOUT_MS);
 
+		if (modem_power_fault()) { return modem_power_fault(); }
 		int status = err == 0 ? session_cereg_status(response) : err;
 		if (session_cell_registered(status)) {
 			LOG_INF("CAT1 network registration is ready");
@@ -466,18 +513,19 @@ static int modem_wait_for_network_registration(void)
 
 		if (badge && attempt + 1 == initial_attempts && status == 2) {
 			attempts = 150;
-			LOG_INF("CAT1 仍在搜网，延长注册观察至最多 %d 次", attempts);
+			LOG_INF("CAT1 searching, extending registration to %d attempts", attempts);
 		}
-		LOG_INF("CAT1 尚未注册，状态 %d，第 %d/%d 次", status, attempt + 1, attempts);
+		LOG_INF("CAT1 not registered, status=%d attempt=%d/%d", status, attempt + 1, attempts);
 		if (attempt >= initial_attempts && status != 2) {
 			break;
 		}
-		k_sleep(K_MSEC(1000));
+		if (modem_wait_powered(1000)) { return modem_power_fault(); }
 	}
 
 	/* 只查询状态，保留失败现场。 */
 	const char *const diagnostics[] = {"AT+CPIN?", "AT+CFUN?", "AT+CSQ", "AT+CGATT?"};
 	for (size_t index = 0; index < ARRAY_SIZE(diagnostics); index++) {
+		if (modem_power_fault()) { return modem_power_fault(); }
 		(void)at_command_expect(diagnostics[index], "OK", response, sizeof(response),
 					MODEM_AT_TIMEOUT_MS);
 	}
@@ -488,36 +536,34 @@ static int modem_wait_for_network_registration(void)
 	return -ETIMEDOUT;
 }
 
-static void modem_best_effort_escape_data_mode(void)
+static int modem_escape_data_mode(void)
 {
-	LOG_INF("TX -> +++ (no CRLF) before PPP AT stage");
-	k_sleep(K_MSEC(MODEM_ESCAPE_GUARD_MS));
+	int err = modem_wait_powered(MODEM_ESCAPE_GUARD_MS);
+	if (err) { return err; }
 	modem_uart_flush_rx();
-	(void)modem_uart_send_text("+++");
-	LOG_INF("Waiting %d ms after pre-reset +++", MODEM_PRE_RESET_DELAY_MS);
-	k_sleep(K_MSEC(MODEM_PRE_RESET_DELAY_MS));
+	err = modem_uart_send_text("+++");
+	if (err) { return err; }
+	LOG_INF("TX -> +++ (no CRLF) before PPP AT stage");
+	return modem_wait_powered(MODEM_PRE_RESET_DELAY_MS);
 }
 
-static void modem_wait_for_rdy_banner(void)
+static int modem_reset_on_boot(void)
 {
 	char response[256];
-	int err;
-
+	modem_uart_flush_rx();
+	int err = modem_uart_send_text("AT+ECRST\r\n");
+	if (err) { return err; }
+	LOG_INF("TX -> AT+ECRST");
+	err = modem_wait_powered(MODEM_POST_RESET_WAIT_MS);
+	if (err) { return err; }
 	err = modem_uart_wait_for_response("RDY", response, sizeof(response), MODEM_RDY_TIMEOUT_MS);
+	if (modem_power_fault()) { return modem_power_fault(); }
 	if (err == 0) {
 		LOG_INF("AT <- %s", response);
 	} else {
 		LOG_WRN("No RDY banner captured, continuing with AT verification");
 	}
-}
-
-static void modem_reset_on_boot(void)
-{
-	LOG_INF("TX -> AT+ECRST");
-	modem_uart_flush_rx();
-	(void)modem_uart_send_text("AT+ECRST\r\n");
-	LOG_INF("Waiting %d ms after CAT1 reset command", MODEM_POST_RESET_WAIT_MS);
-	k_sleep(K_MSEC(MODEM_POST_RESET_WAIT_MS));
+	return 0;
 }
 
 static int app_modem_enter_ppp_mode(void)
@@ -532,6 +578,7 @@ static int app_modem_enter_ppp_mode(void)
 		}
 	}
 	err = modem_wait_for_network_registration();
+	if (modem_power_fault()) { return modem_power_fault(); }
 	if (err < 0) {
 		LOG_ERR("CAT1 is not registered to network");
 		return err;
@@ -558,21 +605,27 @@ static int app_modem_enter_ppp_mode(void)
 	err = at_command_expect("AT+CGPADDR", "+CGPADDR:", response, sizeof(response),
 				MODEM_AT_TIMEOUT_MS);
 	if (err < 0) {
+		if (modem_power_fault()) { return modem_power_fault(); }
 		LOG_WRN("CGPADDR query failed before PPP dialing (%d)", err);
 	}
 
-	LOG_INF("Starting CAT1 PPP dial with ATD*99#");
 	modem_uart_flush_rx();
-	(void)modem_uart_send_text("ATD*99#\r\n");
+	err = modem_uart_send_text("ATD*99#\r\n");
+	if (err) { return err; }
+	LOG_INF("Starting CAT1 PPP dial with ATD*99#");
 
 	err = modem_uart_wait_for_response("CONNECT", response, sizeof(response),
 					   MODEM_DIAL_TIMEOUT_MS);
+	if (modem_power_fault()) { return modem_power_fault(); }
 	if (err < 0) {
 		LOG_ERR("PPP dial did not reach CONNECT: %s", response);
 		return err;
 	}
 
 	LOG_INF("CAT1 dial entered PPP data mode");
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+	s_data_mode = true;
+#endif
 	return 0;
 }
 
@@ -588,11 +641,11 @@ static int modem_probe_baud(void *ctx, unsigned baudrate)
     if (err < 0) {
         return err;
     }
-    k_msleep(MODEM_UART_SETTLE_MS);
+    if (modem_wait_powered(MODEM_UART_SETTLE_MS)) { return modem_power_fault(); }
     char response[256];
     err = at_command_expect("AT", "\r\nOK\r\n", response, sizeof(response), 800);
     if (err == 0) {
-        LOG_INF("检测到模组 UART 速率 %u baud", baudrate);
+        LOG_INF("Detected CAT1 UART at %u baud", baudrate);
         err = modem_precheck_generic_at();
     }
     return err;
@@ -608,17 +661,20 @@ static int modem_prepare_for_ppp(void)
 		return err;
 	}
 
-	k_sleep(K_MSEC(MODEM_UART_SETTLE_MS));
-	modem_best_effort_escape_data_mode();
-	modem_reset_on_boot();
-	modem_wait_for_rdy_banner();
+	err = modem_wait_powered(MODEM_UART_SETTLE_MS);
+	if (!err) { err = modem_escape_data_mode(); }
+	if (!err) { err = modem_reset_on_boot(); }
+	if (err) { return err; }
 
 	err = modem_precheck_generic_at();
 	if (err < 0) {
+		if (modem_power_fault()) { return modem_power_fault(); }
 		LOG_WRN("Generic AT pre-check failed after reset (%d)", err);
 		LOG_WRN("Retrying AT pre-check after second +++ recovery attempt");
-		modem_best_effort_escape_data_mode();
+		err = modem_escape_data_mode();
+		if (err) { return err; }
 		err = modem_precheck_generic_at();
+		if (modem_power_fault()) { return modem_power_fault(); }
 #if !defined(CONFIG_BADGE_REFERENCE_DK)
 		if (err == -ETIMEDOUT) {
 			const unsigned fallback_rates[] = {115200, 921600, 460800, 230400, 57600, 9600};
@@ -627,6 +683,7 @@ static int modem_prepare_for_ppp(void)
 		}
 #endif
 		if (err < 0) {
+			if (modem_power_fault()) { return modem_power_fault(); }
 			LOG_WRN("If the module is already in data mode this can be expected, otherwise verify the CAT1 AT wiring first");
 			return err;
 		}
@@ -657,19 +714,22 @@ static void log_ppp_ipv4_address(void)
 
 static int wait_for_l4_connected(void)
 {
-	uint32_t events;
+	const int64_t deadline = k_uptime_get() + PPP_CONNECT_TIMEOUT_MS;
 
-	events = k_event_wait(&s_app_events, APP_EVT_L4_CONNECTED, false,
-			       K_MSEC(PPP_CONNECT_TIMEOUT_MS));
-	if ((events & APP_EVT_L4_CONNECTED) == 0U) {
-		return -ETIMEDOUT;
+	while (!modem_power_fault()) {
+		int64_t left = deadline - k_uptime_get();
+		if (left <= 0) { return -ETIMEDOUT; }
+		if (k_event_wait(&s_app_events, APP_EVT_L4_CONNECTED, false,
+				 K_MSEC(MIN(left, 100)))) {
+			return modem_power_fault();
+		}
 	}
-
-	return 0;
+	return modem_power_fault();
 }
 
 static int bring_up_ppp_link(void)
 {
+	if (modem_power_fault()) { return modem_power_fault(); }
 	int err;
 
 	k_event_clear(&s_app_events, APP_EVT_PPP_CARRIER_ON | APP_EVT_PPP_CARRIER_OFF |
@@ -681,6 +741,7 @@ static int bring_up_ppp_link(void)
 	if (err < 0) {
 		return err;
 	}
+	if (modem_power_fault()) { return modem_power_fault(); }
 	err = net_if_up(s_ppp_iface);
 	if ((err < 0) && (err != -EALREADY)) {
 		LOG_ERR("net_if_up(ppp) failed: %d", err);
@@ -688,24 +749,41 @@ static int bring_up_ppp_link(void)
 	}
 
 	conn_mgr_mon_resend_status();
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+	s_ppp_started = true;
+#endif
 	return wait_for_l4_connected();
 }
 
-#if defined(CONFIG_BADGE_MODEM_POWER_CONTROL)
-static const struct gpio_dt_spec modem_power =
-    GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), modem_power_gpios);
-
-static int modem_power_enable(void *ctx)
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+/* 只有 PPP 已交还串口才允许切回 AT。Q 系列手册 11.1：OK 仅表示受理。 */
+static int request_modem_shutdown(void)
 {
-    ARG_UNUSED(ctx);
-    if (!gpio_is_ready_dt(&modem_power)) { return -ENODEV; }
-    return gpio_pin_configure_dt(&modem_power, GPIO_OUTPUT_ACTIVE);
-}
-
-static void modem_power_wait(void *ctx, unsigned milliseconds)
-{
-    ARG_UNUSED(ctx);
-    k_msleep(milliseconds);
+	if (modem_power_fault()) { return modem_power_fault(); }
+    char response[MODEM_RX_BUF_SIZE] = {0};
+    int err = 0;
+    if (!device_is_ready(s_cat1_uart)) { return -ENODEV; }
+    if (s_ppp_started) {
+        err = net_if_down(s_ppp_iface);
+        if (err && err != -EALREADY) { return err; }
+        /* 等待 PPP 异步 RX 停止及可能已排队的恢复工作。 */
+        if (modem_wait_powered(MODEM_ESCAPE_GUARD_MS)) { return modem_power_fault(); }
+        if (uart_rx_disable(s_cat1_uart) != -EFAULT) { return -EBUSY; }
+        err = modem_uart_start_async_rx();
+        if (err) { return err; }
+    }
+    if (!s_modem_rx_active) { return -EBUSY; }
+    if (s_data_mode) {
+        if (!s_ppp_started && modem_wait_powered(MODEM_ESCAPE_GUARD_MS)) { return modem_power_fault(); }
+        modem_uart_flush_rx();
+        err = modem_uart_send_text("+++");
+        if (err) { return err; }
+        if (modem_wait_powered(MODEM_ESCAPE_GUARD_MS)) { return modem_power_fault(); }
+    }
+    err = at_command_expect("AT", "\r\nOK\r\n", response, sizeof(response), MODEM_AT_TIMEOUT_MS);
+    if (err) { return err; }
+    return at_command_expect("AT+QPOWD=1", "POWERED DOWN", response, sizeof(response),
+                             MODEM_SHUTDOWN_MS);
 }
 #endif
 
@@ -714,14 +792,11 @@ int modem_link_open(void *ctx)
     ARG_UNUSED(ctx);
     s_ppp_iface = get_ppp_iface();
     if (s_ppp_iface == NULL) { return -ENODEV; }
-#if defined(CONFIG_BADGE_MODEM_POWER_CONTROL)
-    const struct session_power_ops power_ops = {modem_power_enable, modem_power_wait};
-    int power_err = session_power_start(&power_ops, NULL, CONFIG_BADGE_MODEM_POWER_SETTLE_MS);
-    if (power_err < 0) { LOG_ERR("蜂窝EN使能失败: %d", power_err); return power_err; }
-    LOG_INF("蜂窝电源EN=P0.04已使能，已等待%u ms；不驱动POWERKEY/RESET",
-            CONFIG_BADGE_MODEM_POWER_SETTLE_MS);
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+    int power_err = badge_power_start();
+    if (power_err) { return power_err; }
 #else
-    LOG_INF("外部模组供电模式");
+    LOG_INF("External CAT1 supply");
 #endif
     int err = modem_prepare_for_ppp();
     if (err < 0) { return err; }
@@ -736,7 +811,32 @@ int modem_link_open(void *ctx)
 void modem_link_close(void *ctx)
 {
     ARG_UNUSED(ctx);
+#if defined(CONFIG_BADGE_REFERENCE_DK)
     if (s_ppp_iface != NULL) { (void)net_if_down(s_ppp_iface); }
     if (s_modem_rx_active) { (void)modem_uart_stop_async_rx(); }
+#else
+    if (!badge_power_active()) { return; }
+    /* 保护发生后不再发送 +++ 或 QPOWD，只释放网络资源。 */
+    if (modem_power_fault()) {
+        if (s_ppp_started) { (void)net_if_down(s_ppp_iface); }
+        s_modem_rx_active = false;
+        s_close_error = badge_power_finish(false);
+        return;
+    }
+    int shutdown = request_modem_shutdown();
+    int rx = s_modem_rx_active ? modem_uart_stop_async_rx() : 0;
+    int off = badge_power_finish(!shutdown && !rx);
+    s_close_error = shutdown ? shutdown : (rx ? rx : off);
+    if (s_close_error) {
+        LOG_ERR("CAT1 shutdown error: AT=%d RX=%d power=%d", shutdown, rx, off);
+    } else {
+        LOG_INF("CAT1 shutdown confirmed, peripheral supply released, M20B running");
+    }
+#endif
+}
+
+int modem_close_error(void)
+{
+    return s_close_error;
 }
 

@@ -70,7 +70,10 @@ try:
                 received.extend(chunk)
                 # 完整UTF-8文本回读，避免跨块字符影响终态判断。
                 text = received.decode('utf-8', errors='replace')
-                if '会话失败:' in text or '固定文本已完整发送' in text:
+                if any(marker in text for marker in (
+                    'Session failed:', 'Session stopped by power protection:',
+                    'Text sent,', '会话失败:', '固定文本已完整发送',
+                )):
                     break
             time.sleep(0.1)
     print(received.decode('utf-8', errors='replace')[-12000:])

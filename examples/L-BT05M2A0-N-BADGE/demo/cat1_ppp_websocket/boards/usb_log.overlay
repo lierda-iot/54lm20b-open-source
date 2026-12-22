@@ -1,0 +1,17 @@
+/* CON1 直接连主控 USB，沿用 BADGE 的 nPM1300 检测路径。 */
+/ {
+    chosen {
+        /delete-property/ zephyr,usb-bc12;
+    };
+};
+
+&usbhs_bc12 { status = "disabled"; };
+&zephyr_udc0 {
+    status = "okay";
+    badge_cdc_acm: cdc_acm_uart0 {
+        compatible = "zephyr,cdc-acm-uart";
+        label = "BADGE CAT1 Log";
+        tx-fifo-size = <1024>;
+        rx-fifo-size = <256>;
+    };
+};

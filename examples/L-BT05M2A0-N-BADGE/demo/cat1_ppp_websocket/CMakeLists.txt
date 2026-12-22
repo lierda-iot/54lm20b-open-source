@@ -1,9 +1,22 @@
 cmake_minimum_required(VERSION 3.20.0)
 get_filename_component(OPENSDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
 include("${OPENSDK_ROOT}/tools/build/ncs_kconfig_cache.cmake")
+# BADGE 默认启用 CDC 日志。仅保留原有参考 DK 的独立板级配置。
+if(NOT "${EXTRA_CONF_FILE}" MATCHES "reference_dk[.]conf")
+  list(APPEND EXTRA_CONF_FILE usb_log.conf)
+  list(APPEND EXTRA_DTC_OVERLAY_FILE boards/usb_log.overlay)
+  list(REMOVE_DUPLICATES EXTRA_CONF_FILE)
+  list(REMOVE_DUPLICATES EXTRA_DTC_OVERLAY_FILE)
+endif()
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(badge_cat1_ppp_websocket)
 target_sources(app PRIVATE src/main.c src/modem.c src/session.c)
+if(NOT CONFIG_BADGE_REFERENCE_DK)
+  if(NOT CONFIG_BADGE_USB_LOG OR NOT CONFIG_BADGE_MODEM_POWER_CONTROL)
+    message(FATAL_ERROR "BADGE 必须启用蜂窝电源保护和 USB 日志")
+  endif()
+  target_sources(app PRIVATE src/badge_power.c src/usb_log.c)
+endif()
 target_include_directories(app PRIVATE src)
 
 # 在本demo构建目录复制并适配参考补丁，不修改已安装SDK。

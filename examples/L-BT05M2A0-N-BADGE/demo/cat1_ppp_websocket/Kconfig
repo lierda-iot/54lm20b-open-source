@@ -2,6 +2,10 @@ mainmenu "BADGE CAT1 PPP WebSocket"
 source "Kconfig.zephyr"
 
 menu "BADGE PPP/WebSocket"
+config BADGE_USB_LOG
+    bool "板载 CON1 虚拟串口日志回放"
+    depends on !BADGE_REFERENCE_DK && USB_DEVICE_STACK_NEXT && LOG_MODE_IMMEDIATE
+
 config BADGE_REFERENCE_DK
     bool "参考 DK 硬件配置"
     default n
@@ -12,6 +16,14 @@ config BADGE_MODEM_POWER_SETTLE_MS
     int "蜂窝电源使能后等待毫秒数"
     default 2000
     range 1 10000
+config BADGE_MODEM_MAX_ON_S
+    int "CAT1 单次连续供电上限（秒）"
+    depends on BADGE_MODEM_POWER_CONTROL && !BADGE_REFERENCE_DK
+    default 600
+    range 1 2147483647
+    help
+      从运行监测开始计时，覆盖搜网、数据收发和模组关机。
+      到达上限时隔离 UART 并关闭 CAT1 供电，M20B 继续运行。
 config BADGE_MODEM_BAUDRATE
     int "模组运行波特率"
     default 115200

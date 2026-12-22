@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$SerialNumber,
     [string]$NcsBase = 'C:\ncs\v3.4.0',
     [string]$ToolchainBase = 'C:\ncs\toolchains\dcbdc366a1',
-    [string]$BuildDir = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..\gccout\badge_cat1_ws'))),
+    [string]$BuildDir = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..\gccout\badge_cat1_ws_usb'))),
     [switch]$ShowRunnerHelp
 )
 $ErrorActionPreference = 'Stop'

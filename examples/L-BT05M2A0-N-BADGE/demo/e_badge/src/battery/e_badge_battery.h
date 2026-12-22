@@ -3,6 +3,8 @@
 #include "battery_power.h"
 
 struct e_badge_battery_view {
+    int32_t current_ua;
+    bool current_valid;
     uint16_t mv;
     uint8_t percent, mode, seconds, error;
     enum power_level level;

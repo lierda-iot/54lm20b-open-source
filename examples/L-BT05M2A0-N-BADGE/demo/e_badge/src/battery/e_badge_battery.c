@@ -199,6 +199,8 @@ static void process_sample(const struct liot_battery_sample *s, uint32_t ms)
                 report.currents, report.last.ntc_adc);
     }
     struct e_badge_battery_view next = {
+        .current_valid = s && s->current_valid,
+        .current_ua = s && s->current_valid ? s->current_ua : 0,
         .mv = s ? s->voltage_mv : 0,
         .percent = s ? power.display : BATTERY_SOC_UNKNOWN,
         .mode = diag[1], .seconds = power.remaining, .level = power.level,

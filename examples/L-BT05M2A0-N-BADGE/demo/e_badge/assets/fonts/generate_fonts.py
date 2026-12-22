@@ -140,7 +140,7 @@ def main():
         expected_hash = "b5f0d1a190a7f9b43c310a8850630af12553df32c4c050543f9059732d9b4c0a"
         if hashlib.sha256(font.read_bytes()).hexdigest() != expected_hash:
             raise ValueError(f"Source font hash mismatch: {font.name}")
-        generate(ft, library, font, 24, "相册录音设置探索更多音乐G-sensor GNSS AI Robot主题字号白天黑夜待开放",
+        generate(ft, library, font, 24, "相册录音设置探索更多音乐G-sensor GNSS AI Robot主题字号白天黑夜待开放充电池量压流阶段恒预完成暂停放故障锁定未启用空闲供补充0123456789ABCDEFUVS%-",
                  "e_badge_font_menu", Path(__file__).parent / "e_badge_font_menu.c")
         source = Path(__file__).resolve().parents[2] / "src/e_badge_recorder.c"
         strings = re.findall(r'"(?:\\.|[^"\\])*"', source.read_text())

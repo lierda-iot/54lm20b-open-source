@@ -26,6 +26,7 @@ enum e_badge_page
     PAGE_FUNCTION,
     PAGE_SETTINGS,
     PAGE_THEME,
+    PAGE_CHARGE,
     PAGE_RECORDER,
     PAGE_MUSIC,
     PAGE_ALBUM
@@ -57,15 +58,17 @@ enum hit
     HIT_ENTER,
     HIT_BACK,
     HIT_THEME_SETTING,
+    HIT_CHARGE,
     HIT_DAY,
     HIT_NIGHT
 };
 static struct
 {
     lv_obj_t *root, *menu, *function, *settings, *theme_page, *recorder, *music, *album, *rim;
-    lv_obj_t *battery, *battery_icon, *supply, *alert, *alert_icon, *alert_text;
+    lv_obj_t *charge_page, *charge_labels[4], *charge_values[4], *charge_arrow;
+    lv_obj_t *battery_icon, *alert, *alert_icon, *alert_text;
     struct e_badge_battery_view reading;
-    lv_obj_t *back[3], *page_titles[2], *rows[4], *row_titles[4];
+    lv_obj_t *back[4], *page_titles[3], *rows[5], *row_titles[5];
     lv_obj_t *theme_value, *font_value, *row_arrow, *radios[2], *radio_dots[2];
     lv_obj_t *slides[3], *images[3], *titles[3], *dots[MENU_COUNT], *arrows[2];
     uint32_t (*fault_count)(void);
@@ -86,17 +89,17 @@ static const struct e_badge_palette *e_badge_ui_palette(void)
 static const char *battery_state(uint8_t mode)
 {
     switch (mode) {
-    case LIOT_CHARGE_BATTERY: return "";
-    case LIOT_CHARGE_USB_IDLE: return "USB";
-    case LIOT_CHARGE_TRICKLE: return "PRE";
-    case LIOT_CHARGE_CC: return "CC";
-    case LIOT_CHARGE_CV: return "CV";
-    case LIOT_CHARGE_COMPLETE: return "DONE";
-    case LIOT_CHARGE_PAUSED: return "PAUSE";
-    case LIOT_CHARGE_SUPPLEMENT: return "USB + BAT";
-    case LIOT_CHARGE_FAULT: return LV_SYMBOL_WARNING " ERR";
-    case DIAG_DISABLED: return "USB / OFF";
-    case DIAG_LOCKED: return LV_SYMBOL_WARNING " LOCK";
+    case LIOT_CHARGE_BATTERY: return "放电";
+    case LIOT_CHARGE_USB_IDLE: return "USB 空闲";
+    case LIOT_CHARGE_TRICKLE: return "预充";
+    case LIOT_CHARGE_CC: return "恒流 CC";
+    case LIOT_CHARGE_CV: return "恒压 CV";
+    case LIOT_CHARGE_COMPLETE: return "充电完成";
+    case LIOT_CHARGE_PAUSED: return "暂停";
+    case LIOT_CHARGE_SUPPLEMENT: return "补充供电";
+    case LIOT_CHARGE_FAULT: return "故障";
+    case DIAG_DISABLED: return "未启用";
+    case DIAG_LOCKED: return "锁定";
     default: return "--";
     }
 }
@@ -121,24 +124,44 @@ static void battery_colors(void)
     lv_img_set_src(e_badge_ui_state.battery_icon, palette->icons[id]);
     lv_img_set_src(e_badge_ui_state.alert_icon, palette->icons[E_BADGE_ICON_SYS_BATTERY_LOW]);
     bool error = mode == LIOT_CHARGE_FAULT || mode == DIAG_LOCKED;
-    uint32_t color = error ? (e_badge_ui_state.night ? 0xff8989 : 0xba2435) : palette->muted;
-    lv_obj_set_style_text_color(e_badge_ui_state.battery, lv_color_hex(palette->ink), 0);
-    lv_obj_set_style_text_color(e_badge_ui_state.supply, lv_color_hex(color), 0);
+    for (int i = 0; i < 4; ++i) {
+        lv_obj_set_style_text_color(e_badge_ui_state.charge_labels[i], lv_color_hex(palette->muted), 0);
+        uint32_t color = i == 3 && error ? (e_badge_ui_state.night ? 0xff8989 : 0xba2435) : palette->ink;
+        lv_obj_set_style_text_color(e_badge_ui_state.charge_values[i], lv_color_hex(color), 0);
+    }
+}
+
+static void charge_details(const struct e_badge_battery_view *v)
+{
+    lv_obj_t **values = e_badge_ui_state.charge_values;
+    if (v->mv && v->percent <= 100)
+        lv_label_set_text_fmt(values[0], "%u%%", (unsigned)v->percent);
+    else
+        lv_label_set_text_static(values[0], "--%");
+    if (v->mv)
+        lv_label_set_text_fmt(values[1], "%u.%03u V", v->mv / 1000U, v->mv % 1000U);
+    else
+        lv_label_set_text_static(values[1], "-- V");
+    if (v->current_valid) {
+        unsigned int magnitude = (unsigned int)abs(v->current_ua);
+        unsigned int hundredths = (magnitude + 5U) / 10U;
+        lv_label_set_text_fmt(values[2], "%s%u.%02u mA",
+                              !hundredths ? "" : (v->current_ua < 0 ? "-" : "+"),
+                              hundredths / 100U, hundredths % 100U);
+    } else {
+        lv_label_set_text_static(values[2], "-- mA");
+    }
+    if (v->mode == LIOT_CHARGE_FAULT && v->error)
+        lv_label_set_text_fmt(values[3], "故障 %02X", (unsigned)v->error);
+    else
+        lv_label_set_text_static(values[3], battery_state(v->mode));
 }
 
 void e_badge_ui_battery(const struct e_badge_battery_view *v)
 {
     struct e_badge_battery_view *old = &e_badge_ui_state.reading;
     lv_obj_t *alert = e_badge_ui_state.alert;
-    unsigned int cv = (v->mv + 5U) / 10U;
-    if (old->percent != v->percent || (old->mv + 5U) / 10U != cv) {
-        if (!v->mv || v->percent > 100) {
-            lv_label_set_text_static(e_badge_ui_state.battery, "--%   -.-- V");
-        } else {
-            lv_label_set_text_fmt(e_badge_ui_state.battery, "%u%%   %u.%02u V",
-                                  (unsigned)v->percent, cv / 100U, cv % 100U);
-        }
-    }
+    if (e_badge_ui_state.page == PAGE_CHARGE) charge_details(v);
     if (old->level != v->level || old->seconds != v->seconds) {
         lv_obj_add_flag(alert, LV_OBJ_FLAG_HIDDEN);
         if (v->level == POWER_COUNTDOWN || v->level == POWER_SIMULATED || v->level == POWER_LOW) {
@@ -154,13 +177,7 @@ void e_badge_ui_battery(const struct e_badge_battery_view *v)
     bool changed = old->mode != v->mode || old->error != v->error ||
                    battery_icon_id(old) != battery_icon_id(v);
     *old = *v;
-    if (changed) {
-        if (v->mode == LIOT_CHARGE_FAULT && v->error)
-            lv_label_set_text_fmt(e_badge_ui_state.supply, LV_SYMBOL_WARNING " ERR %02X", (unsigned)v->error);
-        else
-            lv_label_set_text_static(e_badge_ui_state.supply, battery_state(v->mode));
-        battery_colors();
-    }
+    if (changed) battery_colors();
 }
 
 static lv_obj_t *e_badge_ui_box(lv_obj_t *parent, int width, int height)
@@ -247,8 +264,10 @@ static enum hit e_badge_ui_hit_test(lv_point_t point)
     {
         if (e_badge_ui_inside(point, 44, 44, 48, 48))
             return HIT_BACK;
-        if (e_badge_ui_state.page == PAGE_SETTINGS && e_badge_ui_inside(point, 58, 122, 244, 64))
+        if (e_badge_ui_state.page == PAGE_SETTINGS && e_badge_ui_inside(point, 58, 96, 244, 54))
             return HIT_THEME_SETTING;
+        if (e_badge_ui_state.page == PAGE_SETTINGS && e_badge_ui_inside(point, 58, 160, 244, 54))
+            return HIT_CHARGE;
         if (e_badge_ui_state.page == PAGE_THEME)
         {
             if (e_badge_ui_inside(point, 58, 122, 244, 64))
@@ -290,8 +309,9 @@ static void e_badge_ui_update_drag(lv_point_t point)
 static void e_badge_ui_show_page(enum e_badge_page page)
 {
     lv_obj_t *pages[] = {e_badge_ui_state.menu, e_badge_ui_state.function, e_badge_ui_state.settings,
-                         e_badge_ui_state.theme_page, e_badge_ui_state.recorder, e_badge_ui_state.music, e_badge_ui_state.album};
+                         e_badge_ui_state.theme_page, e_badge_ui_state.charge_page, e_badge_ui_state.recorder, e_badge_ui_state.music, e_badge_ui_state.album};
     e_badge_ui_state.page = page;
+    if (page == PAGE_CHARGE) charge_details(&e_badge_ui_state.reading);
     /* The menu has its own battery icon above the warning text. */
     bool menu = page == PAGE_MENU;
     lv_obj_align(e_badge_ui_state.alert, LV_ALIGN_TOP_MID, 0, menu ? 50 : 20);
@@ -299,7 +319,7 @@ static void e_badge_ui_show_page(enum e_badge_page page)
     lv_obj_align(e_badge_ui_state.alert_text, LV_ALIGN_CENTER, menu ? 0 : 20, 0);
     if (menu) lv_obj_add_flag(e_badge_ui_state.alert_icon, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_clear_flag(e_badge_ui_state.alert_icon, LV_OBJ_FLAG_HIDDEN);
-    for (unsigned int i = 0; i < 7; ++i)
+    for (unsigned int i = 0; i < sizeof(pages) / sizeof(pages[0]); ++i)
     {
         if (i == (unsigned int)page)
             lv_obj_clear_flag(pages[i], LV_OBJ_FLAG_HIDDEN);
@@ -316,6 +336,8 @@ static void e_badge_ui_apply_theme(void)
     for (int i = 0; i < 3; ++i)
     {
         lv_obj_set_style_text_color(e_badge_ui_state.titles[i], lv_color_hex(palette->ink), 0);
+    }
+    for (int i = 0; i < 4; ++i) {
         lv_img_set_src(e_badge_ui_state.back[i], palette->icons[E_BADGE_ICON_NAV_LEFT]);
     }
     lv_img_set_src(e_badge_ui_state.arrows[0], palette->icons[E_BADGE_ICON_NAV_LEFT]);
@@ -332,9 +354,11 @@ static void e_badge_ui_apply_theme(void)
         else
             lv_obj_add_flag(e_badge_ui_state.radio_dots[i], LV_OBJ_FLAG_HIDDEN);
     }
-    for (int i = 0; i < 4; ++i)
+    lv_obj_set_style_text_color(e_badge_ui_state.page_titles[2], lv_color_hex(palette->ink), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.charge_arrow, lv_color_hex(palette->muted), 0);
+    for (int i = 0; i < 5; ++i)
     {
-        bool selected = i >= 2 && e_badge_ui_state.night == (i == 3);
+        bool selected = (i == 2 || i == 3) && e_badge_ui_state.night == (i == 3);
         lv_obj_set_style_bg_color(e_badge_ui_state.rows[i],
                                   lv_color_hex(selected ? palette->selected : palette->card), 0);
         lv_obj_set_style_border_color(e_badge_ui_state.rows[i],
@@ -432,7 +456,11 @@ static void e_badge_ui_input_event(lv_event_t *event)
             e_badge_ui_show_page(e_badge_ui_state.index == 4 ? PAGE_SETTINGS : PAGE_FUNCTION);
         break;
     case HIT_BACK:
-        e_badge_ui_show_page(e_badge_ui_state.page == PAGE_THEME ? PAGE_SETTINGS : PAGE_MENU);
+        e_badge_ui_show_page((e_badge_ui_state.page == PAGE_THEME || e_badge_ui_state.page == PAGE_CHARGE)
+                                 ? PAGE_SETTINGS : PAGE_MENU);
+        break;
+    case HIT_CHARGE:
+        e_badge_ui_show_page(PAGE_CHARGE);
         break;
     case HIT_THEME_SETTING:
         e_badge_ui_show_page(PAGE_THEME);
@@ -477,17 +505,9 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     lv_obj_set_style_radius(e_badge_ui_state.rim, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_border_width(e_badge_ui_state.rim, 1, 0);
 
-    lv_obj_t *level = e_badge_ui_state.battery = lv_label_create(e_badge_ui_state.menu);
-    lv_obj_t *supply = e_badge_ui_state.supply = lv_label_create(e_badge_ui_state.menu);
     e_badge_ui_state.battery_icon = lv_img_create(e_badge_ui_state.menu);
-    if (!level || !supply || !e_badge_ui_state.battery_icon) return NULL;
-    lv_obj_align(e_badge_ui_state.battery_icon, LV_ALIGN_TOP_MID, -51, 13);
-    lv_obj_set_style_text_font(level, &lv_font_montserrat_16, 0);
-    lv_obj_set_style_text_font(supply, &lv_font_montserrat_14, 0);
-    lv_label_set_text_static(level, "--%   -.-- V");
-    lv_label_set_text_static(supply, "");
-    lv_obj_align(level, LV_ALIGN_TOP_MID, 20, 28);
-    lv_obj_align(supply, LV_ALIGN_TOP_MID, 0, 53);
+    if (!e_badge_ui_state.battery_icon) return NULL;
+    lv_obj_align(e_badge_ui_state.battery_icon, LV_ALIGN_TOP_MID, 0, 13);
     e_badge_ui_state.reading.percent = BATTERY_SOC_UNKNOWN;
     e_badge_ui_state.reading.mode = UINT8_MAX;
     lv_obj_t *viewport = e_badge_ui_box(e_badge_ui_state.menu, SIZE, 224);
@@ -516,35 +536,55 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     e_badge_ui_state.function = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
     e_badge_ui_state.settings = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
     e_badge_ui_state.theme_page = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
-    lv_obj_t *pages[] = {e_badge_ui_state.function, e_badge_ui_state.settings, e_badge_ui_state.theme_page};
-    for (int i = 0; i < 3; ++i)
+    e_badge_ui_state.charge_page = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
+    lv_obj_t *pages[] = {e_badge_ui_state.function, e_badge_ui_state.settings,
+                         e_badge_ui_state.theme_page, e_badge_ui_state.charge_page};
+    for (int i = 0; i < 4; ++i)
     {
         lv_obj_add_flag(pages[i], LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_event_cb(pages[i], e_badge_ui_input_event, LV_EVENT_ALL, NULL);
         e_badge_ui_state.back[i] =
             e_badge_ui_image(pages[i], e_badge_ui_palette()->icons[E_BADGE_ICON_NAV_LEFT], 44, 44);
     }
-    for (int i = 0; i < 2; ++i)
+    const char *page_names[] = {"设置", "主题设置", "电池"};
+    for (int i = 0; i < 3; ++i)
     {
         e_badge_ui_state.page_titles[i] = lv_label_create(pages[i + 1]);
         lv_obj_set_style_text_font(e_badge_ui_state.page_titles[i], &e_badge_font_menu, 0);
-        lv_label_set_text(e_badge_ui_state.page_titles[i], i == 0 ? "设置" : "主题设置");
+        lv_label_set_text(e_badge_ui_state.page_titles[i], page_names[i]);
         lv_obj_align(e_badge_ui_state.page_titles[i], LV_ALIGN_TOP_MID, 0, 53);
     }
-    const char *titles[] = {"主题设置", "字号设置", "白天", "黑夜"};
+    const char *fields[] = {"电量", "电压", "电流", "阶段"};
     for (int i = 0; i < 4; ++i)
     {
-        lv_obj_t *parent = i < 2 ? e_badge_ui_state.settings : e_badge_ui_state.theme_page;
-        lv_obj_t *row = e_badge_ui_box(parent, 244, 64);
+        lv_obj_t *key = lv_label_create(e_badge_ui_state.charge_page);
+        lv_obj_t *value = lv_label_create(e_badge_ui_state.charge_page);
+        if (!key || !value) return NULL;
+        e_badge_ui_state.charge_labels[i] = key;
+        e_badge_ui_state.charge_values[i] = value;
+        lv_obj_set_style_text_font(key, &e_badge_font_menu, 0);
+        lv_obj_set_style_text_font(value, i == 3 ? &e_badge_font_menu : &lv_font_montserrat_16, 0);
+        lv_label_set_text_static(key, fields[i]);
+        lv_label_set_text_static(value, "--");
+        lv_obj_align(key, LV_ALIGN_LEFT_MID, 70, -60 + i * 47);
+        lv_obj_align(value, LV_ALIGN_RIGHT_MID, -70, -60 + i * 47);
+    }
+    const char *titles[] = {"主题设置", "字号设置", "白天", "黑夜", "电池"};
+    const int row_y[] = {96, 224, 122, 202, 160};
+    for (int i = 0; i < 5; ++i)
+    {
+        bool theme_option = i == 2 || i == 3;
+        lv_obj_t *parent = theme_option ? e_badge_ui_state.theme_page : e_badge_ui_state.settings;
+        lv_obj_t *row = e_badge_ui_box(parent, 244, theme_option ? 64 : 54);
         e_badge_ui_state.rows[i] = row;
-        lv_obj_set_pos(row, 58, i % 2 == 0 ? 122 : 202);
+        lv_obj_set_pos(row, 58, row_y[i]);
         lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
         lv_obj_set_style_radius(row, 16, 0);
         e_badge_ui_state.row_titles[i] = lv_label_create(row);
         lv_obj_set_style_text_font(e_badge_ui_state.row_titles[i], &e_badge_font_menu, 0);
         lv_label_set_text(e_badge_ui_state.row_titles[i], titles[i]);
         lv_obj_align(e_badge_ui_state.row_titles[i], LV_ALIGN_LEFT_MID, 18, 0);
-        if (i >= 2)
+        if (theme_option)
         {
             int option = i - 2;
             e_badge_ui_state.radios[option] = e_badge_ui_box(row, 20, 20);
@@ -567,6 +607,11 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     lv_obj_set_style_text_font(e_badge_ui_state.row_arrow, &lv_font_montserrat_16, 0);
     lv_label_set_text(e_badge_ui_state.row_arrow, LV_SYMBOL_RIGHT);
     lv_obj_align(e_badge_ui_state.row_arrow, LV_ALIGN_RIGHT_MID, -12, 0);
+    e_badge_ui_state.charge_arrow = lv_label_create(e_badge_ui_state.rows[4]);
+    if (!e_badge_ui_state.charge_arrow) return NULL;
+    lv_obj_set_style_text_font(e_badge_ui_state.charge_arrow, &lv_font_montserrat_16, 0);
+    lv_label_set_text_static(e_badge_ui_state.charge_arrow, LV_SYMBOL_RIGHT);
+    lv_obj_align(e_badge_ui_state.charge_arrow, LV_ALIGN_RIGHT_MID, -12, 0);
     e_badge_ui_state.recorder =
         e_badge_recorder_create(e_badge_ui_state.root, e_badge_ui_recorder_back, input_fault_count);
     e_badge_ui_state.music = e_badge_music_create(e_badge_ui_state.root, e_badge_ui_recorder_back,

@@ -48,9 +48,9 @@ cd "$OPENSDK_ROOT/examples/L-BT05M2A0-N-BADGE/demo/lcd"
 
 默认镜像：`gccout/demo_badge_lcd/v3.4.0/build/zephyr/zephyr.hex`。
 
-`./build_touch.sh` / `./download_touch.sh` 是兼容入口，调用本目录的构建和烧录脚本，输出同一启动流程到独立的 `gccout/demo_badge_lcd/v3.4.0/touch/` 目录。两个入口不再包含旧版仅显示坐标十字的循环。
+`./build.sh` 默认不写触摸芯片。**仅限 XYD210FC832-1v8 模组**，使用 `./build_touch.sh` 和 `./download_touch.sh` 构建和烧录升级版，输出目录为 `gccout/demo_badge_lcd/v3.4.0/touch/`。升级版通过 `touch.conf` 开启 `CONFIG_BADGE_TOUCH_UPDATE_FC832`。每次开机在初始化触摸输入前检查 BL6178，必要时自动擦写。请保持供电，等待九点界面提示按压。
 
-使用 NCS v3.4.0、`nrf54lm20dk/nrf54lm20b/cpuapp` 构建目标和 BADGE overlay。下载默认 runner 为 nrfutil；也可 `RUNNER=jlink ./download.sh`，多个设备时向 runner 传入 `-- --dev-id <序列号>`。本程序不擦写触摸芯片固件。
+使用 NCS v3.4.0、`nrf54lm20dk/nrf54lm20b/cpuapp` 构建目标和 BADGE overlay。下载默认 runner 为 nrfutil；也可 `RUNNER=jlink ./download.sh`，多个设备时向 runner 传入 `-- --dev-id <序列号>`。
 
 J-Link 接 GND、TP7/SWCLK、TP8/SWDIO、1.8V VTref，可另接 TP5/nRESET。目标板使用自身 USB/电池供电。应用关键日志通过板载 CON1 的原生 USB CDC ACM 虚拟串口输出；保留 J-Link RTT 通道 0 查看 Zephyr/printk 的早期启动与故障诊断。
 
@@ -147,6 +147,7 @@ USB 日志每次尝试输出目标、均值、X/Y 偏差、抖动跨度、样本
 | 配置 | 当前默认值 | 用途 |
 | --- | --- | --- |
 | `BADGE_LCD_TOUCH_TEST` | y | 九点触摸测试，通过后进入时钟界面 |
+| `BADGE_TOUCH_UPDATE_FC832` | n | touch 版设为 y，九点测试前检查并按需升级 BL6178 |
 | `BADGE_TOUCH_TOLERANCE_PX` | 25 | 平均触点与目标的最大距离，单位为像素 |
 | `BADGE_TOUCH_JITTER_PX` | 20 | 单次按压期间 X/Y 各自允许的最大跨度 |
 | `BADGE_TOUCH_HOLD_MS` | 60 | 单次按压的最短时间，单位为毫秒 |

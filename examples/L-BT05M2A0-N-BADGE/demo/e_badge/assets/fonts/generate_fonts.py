@@ -140,6 +140,8 @@ def main():
         expected_hash = "b5f0d1a190a7f9b43c310a8850630af12553df32c4c050543f9059732d9b4c0a"
         if hashlib.sha256(font.read_bytes()).hexdigest() != expected_hash:
             raise ValueError(f"Source font hash mismatch: {font.name}")
+        generate(ft, library, font, 20, "XY+-0123456789°点击校准中已请放平保持静止传感器异常重试...",
+                 "e_badge_font_gsensor", Path(__file__).parent / "e_badge_font_gsensor.c")
         generate(ft, library, font, 16, "正在唤醒电子吧唧...",
                  "e_badge_font_boot", Path(__file__).parent / "e_badge_font_boot.c")
         generate(ft, library, font, 32, "Lierda Ai",

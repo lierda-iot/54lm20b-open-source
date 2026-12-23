@@ -6,6 +6,7 @@
 #include "e_badge_music.h"
 #include "e_badge_audio.h"
 #include "e_badge_album.h"
+#include "e_badge_gsensor.h"
 #include "e_badge_album_service.h"
 #include "e_badge_display.h"
 #include "bl6178.h"
@@ -83,6 +84,7 @@ int user_main(void)
         e_badge_music_poll(k_uptime_get_32());
         e_badge_recorder_poll(k_uptime_get_32());
         e_badge_album_poll(k_uptime_get_32());
+        e_badge_gsensor_poll(k_uptime_get_32());
         lv_timer_handler();
         e_badge_album_render_done();
         if (e_badge_power_shutdown_requested())

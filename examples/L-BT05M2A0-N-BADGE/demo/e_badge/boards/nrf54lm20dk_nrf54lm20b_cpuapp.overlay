@@ -5,6 +5,15 @@
     model = "Lierda BADGE e_badge menu";
     aliases {
         liot-pmic = &badge_pmic;
+        liot-accel = &badge_accel;
+    };
+};
+
+/* U4 shares P1.02/P1.07 with ES8375. Leave INT (P1.20) unused. */
+&i2c21 {
+    badge_accel: accelerometer@27 {
+        reg = <0x27>;
+        status = "okay";
     };
 };
 

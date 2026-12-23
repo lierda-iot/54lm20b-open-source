@@ -1,4 +1,5 @@
 #include "e_badge_power.h"
+#include "e_badge_gsensor.h"
 #include "battery/e_badge_battery.h"
 #include "e_badge_power_key.h"
 #include "e_badge_audio.h"
@@ -154,6 +155,7 @@ void e_badge_power_shutdown(void)
         k_msleep(5);
     }
 
+    e_badge_gsensor_close();
     music_player_usb_shutdown();
     e_badge_battery_stop();
     for (;;)

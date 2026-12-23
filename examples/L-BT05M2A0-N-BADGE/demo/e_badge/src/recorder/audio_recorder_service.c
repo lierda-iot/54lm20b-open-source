@@ -1,4 +1,5 @@
 #include "audio_recorder_service.h"
+#include "e_badge_audio.h"
 #include "audio_recorder_session.h"
 #include "audio_recorder_ring.h"
 #include "audio_recorder_opus.h"
@@ -546,7 +547,7 @@ static int audio_recorder_check_codec(bool record, uint8_t volume)
     if ((values[0] & 0x80) != 0 || (values[1] & 0x80) != 0 || values[2] != 0xa6 ||
         (values[3] & 0x3f) != 0x0c) return -EIO;
     if (record) return (values[4] & 0x20) == 0 ? 0 : -EIO;
-    return (values[3] & 0x40) == 0 && (values[7] & 0xd0) == 0 &&
+    return (values[3] & 0x40) == (volume == 0 ? 0x40 : 0) && (values[7] & 0xd0) == 0 &&
         values[8] == (uint8_t)((191U * volume + 50U) / 100U) ? 0 : -EIO;
 }
 
@@ -613,7 +614,7 @@ static int audio_recorder_codec_open(void *context, bool record)
         .slot_bits = 16,
         .channels = 2,
     };
-    uint8_t volume = CONFIG_AUDIO_RECORDER_PLAYBACK_VOLUME;
+    const uint8_t volume = e_badge_audio_volume();
     audio_recorder_record = record;
     audio_recorder_tx_accepted = 0;
     audio_recorder_rx_accepted = 0;
@@ -628,8 +629,8 @@ static int audio_recorder_codec_open(void *context, bool record)
             CONFIG_AUDIO_RECORDER_INPUT_SLOT, CONFIG_AUDIO_RECORDER_MIC_GAIN_DB,
             AUDIO_RECORDER_SECONDS, AUDIO_RECORDER_BUFFER_BYTES);
     else
-        LOG_INF("[PLAY] source=Flash clip volume=%u%% expected_DAC21=0x%02x mute_request=off",
-            volume, (191U * volume + 50U) / 100U);
+        LOG_INF("[PLAY] source=Flash clip volume=%u%% expected_DAC21=0x%02x mute_request=%u",
+            volume, (191U * volume + 50U) / 100U, (unsigned)(volume == 0));
     const char *stage = "mic_supply";
     int ret = record ? audio_recorder_check_mic_supply() : 0;
 
@@ -647,8 +648,8 @@ static int audio_recorder_codec_open(void *context, bool record)
     }
     if (ret == 0 && !record)
     {
-        stage = "unmute_request";
-        ret = liot_codec_set_mute(audio_recorder_codec, false);
+        stage = "mute_request";
+        ret = liot_codec_set_mute(audio_recorder_codec, volume == 0);
     }
     if (ret == 0)
     {

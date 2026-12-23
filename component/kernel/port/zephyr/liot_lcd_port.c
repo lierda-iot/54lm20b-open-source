@@ -170,5 +170,17 @@ int liot_lcd_port_brightness(liot_lcd_handle_t h, uint8_t percent)
 {
     if (h->config.interface.blk.type == LIOT_LCD_NO_BACKLIGHT) { return percent ? -ENOTSUP : 0; }
     if (!device_is_ready(backlight_dev)) { return -ENODEV; }
-    return pwm_set(backlight_dev, 0, PWM_USEC(1000), PWM_USEC(1000) * percent / 100U, 0);
+    const uint32_t period = PWM_USEC(1000);
+    uint32_t pulse = period * percent / 100U;
+    /* Avoid the nrfx constant-output STOP path on affected boards.
+     * Leave a 1 us low interval and preserve true off for shutdown. */
+    if (IS_ENABLED(CONFIG_OPENSDK_LCD_PWM_KEEP_RUNNING_AT_MAX) && percent == 100U) {
+        pulse = period - PWM_USEC(1);
+        LOG_INF("Backlight max: PWM21 pulse=%u ns period=%u ns", pulse, period);
+    }
+    int err = pwm_set(backlight_dev, 0, period, pulse, PWM_POLARITY_NORMAL);
+    if (err) {
+        LOG_ERR("Backlight PWM failed: level=%u rc=%d", percent, err);
+    }
+    return err;
 }

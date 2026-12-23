@@ -1,4 +1,6 @@
 #include "e_badge_power.h"
+#include "e_badge_gsensor.h"
+#include "battery/e_badge_battery.h"
 #include "e_badge_power_key.h"
 #include "e_badge_audio.h"
 #include "e_badge_album_service.h"
@@ -16,8 +18,8 @@
 #include <zephyr/sys/reboot.h>
 
 LOG_MODULE_REGISTER(e_badge_power, LOG_LEVEL_INF);
-BUILD_ASSERT(DT_PROP(DT_ALIAS(liot_pmic), ship_to_active_time_ms) == 3008,
-             "K1 must qualify for three seconds before battery startup");
+BUILD_ASSERT(DT_PROP(DT_ALIAS(liot_pmic), ship_to_active_time_ms) == 32,
+             "Use short PMIC debounce; the MCU times K1");
 
 static struct e_badge_power_key running_key;
 static atomic_t shutdown_requested;
@@ -63,9 +65,9 @@ int e_badge_power_wait(void)
     }
 
     uint32_t reset = 0;
-    /* nRF54 reports no reset flags on a normal rail power-up. */
-    state.power_on = !hwinfo_get_reset_cause(&reset) && (reset & ~RESET_POR) == 0;
-    ret = liot_pmic_read_ship_exit(&state.ship_exit);
+    bool ship_exit = false, first = true;
+    (void)hwinfo_get_reset_cause(&reset);
+    ret = liot_pmic_read_ship_exit(&ship_exit);
     if (ret)
     {
         LOG_WRN("nPM1300 reset cause unavailable: %d", ret);
@@ -74,10 +76,11 @@ int e_badge_power_wait(void)
     {
         struct liot_pmic_inputs inputs;
         ret = liot_pmic_read_inputs(&inputs);
-        if (!ret && !state.sampled)
+        if (!ret && first)
         {
+            first = false;
             LOG_INF("Boot reset=0x%x ship_exit=%d key_exit=%d down=%d vbus=%d detected=%d",
-                    reset, state.ship_exit, inputs.key_wake, inputs.key_down,
+                    reset, ship_exit, inputs.key_wake, inputs.key_down,
                     inputs.vbus_present, inputs.vbus_detected);
         }
         enum e_badge_power_action action =
@@ -88,6 +91,11 @@ int e_badge_power_wait(void)
             k_msleep(250);
             continue;
         }
+        /* Collect real VBAT samples during the hold, before lighting the LCD. */
+        if (inputs.vbus_present || inputs.key_down)
+        {
+            e_badge_battery_start();
+        }
         if (action == E_BADGE_START)
         {
             LOG_INF("K1 accepted, vbus=%d uptime=%u ms", inputs.vbus_present, k_uptime_get_32());
@@ -97,6 +105,7 @@ int e_badge_power_wait(void)
         }
         if (action == E_BADGE_SHIP)
         {
+            e_badge_battery_stop();
             ret = liot_pmic_enter_ship();
             /* A successful command normally removes MCU power. If USB or
              * a key raced the command, sample again instead of starting. */
@@ -146,7 +155,9 @@ void e_badge_power_shutdown(void)
         k_msleep(5);
     }
 
+    e_badge_gsensor_close();
     music_player_usb_shutdown();
+    e_badge_battery_stop();
     for (;;)
     {
         struct liot_pmic_inputs inputs;

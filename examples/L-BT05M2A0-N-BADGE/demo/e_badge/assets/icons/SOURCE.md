@@ -18,9 +18,15 @@
 | `08-music` | 音乐 |
 | `nav-left` | 上一项和占位页返回 |
 | `nav-right` | 下一项 |
+| `sys-battery-0`、`sys-battery-1`、`sys-battery-2`、`sys-battery` | 空电池、绿色一格至三格 |
+| `sys-battery-yellow` | 11%～20% 黄色一格 |
+| `sys-battery-charging` | 预充、恒流及恒压充电 |
+| `sys-battery-low` | 菜单电量及其他页面的低电量提醒 |
+
+电池图标基于 `E:\open_sdk\icons\v3\svg` 下白天与夜间主题的 `ui` 目录，按电量分档调整格数及填充色。
 
 另外复制 v3 的 `rec-hold`、`rec-waveform`、`rec-history`、`rec-delete`、`media-play`、`media-pause`，
-用于录音、历史、删除和播放/暂停。`svg/day/`、`svg/night/` 各包含 20 个 SVG。
+用于录音、历史、删除和播放/暂停。`svg/day/`、`svg/night/` 各包含 27 个 SVG。
 音乐页另外使用 `music-prev`、`music-next`、`music-loop`，以及由同一 `08-music.svg` 生成的
 `music-disc`（112×112）显示资源。其他 UI 控制图标仍渲染为 48×48。
 应用图标由 64×64 矢量画布渲染为 144×144，箭头由 48×48 渲染为 48×48。
@@ -31,7 +37,7 @@
 8 位透明度。像素仍是原来的 RGB565+A8，未调整尺寸、量化颜色或减少透明度精度。
 Cairo 预乘透明度在压缩前还原为 LVGL 所需的直通颜色，要求 `LV_COLOR_16_SWAP=0`。
 
-加入录音资源后，40 张图标由原始 **1222656 字节**压缩到 **256000 字节**，两套主题仍一起保存在 MCU 程序 Flash 中。
+加入电池资源后，54 张图标由原始 **1319424 字节**压缩到 **275080 字节**，两套主题仍一起保存在 MCU 程序 Flash 中。
 图标描述符为 `LV_IMG_CF_RAW_ALPHA`，由本例程 [e_badge_image.c](../../src/e_badge_image.c) 注册的
 LVGL 8 图片解码器识别。解码器按需输出 RGB565+A8 行数据，最大一行 432 字节，复用 LVGL 行缓冲，
 不为整张图分配解压缓存。背景透明、图标边缘、按下透明度和滑动裁剪均保留。

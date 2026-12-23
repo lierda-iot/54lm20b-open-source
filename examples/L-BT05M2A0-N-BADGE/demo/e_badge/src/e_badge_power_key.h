@@ -4,6 +4,8 @@
 #include "liot_pmic.h"
 #include <stdint.h>
 
+#define E_BADGE_HOLD_MS 3000
+
 enum e_badge_power_action
 {
     E_BADGE_WAIT,
@@ -17,9 +19,6 @@ struct e_badge_power_key
     bool holding;
     bool wait_release;
     bool wait_removal;
-    bool sampled;
-    bool power_on;
-    bool ship_exit;
     int64_t pressed_ms;
 };
 
@@ -47,7 +46,7 @@ static inline bool e_badge_key_held(struct e_badge_power_key *state,
         state->pressed_ms = now_ms;
         state->holding = true;
     }
-    if (now_ms - state->pressed_ms < 3000)
+    if (now_ms - state->pressed_ms < E_BADGE_HOLD_MS)
     {
         return false;
     }
@@ -99,19 +98,9 @@ static inline enum e_badge_power_action e_badge_power_update(
         state->holding = false;
         return E_BADGE_WAIT;
     }
-    bool first = !state->sampled;
-    state->sampled = true;
     e_badge_power_track_vbus(state, inputs);
 
-    /* Ship exits by either K1 or VBUS. On battery the PMIC already timed
-     * the press. A retained reset reason is usable only on the first valid
-     * power-on sample, never after USB removal or during a software reset. */
-    bool battery_resume = state->power_on && (state->ship_exit || inputs->key_down);
-    if (first && !inputs->vbus_present && !inputs->vbus_detected &&
-        (inputs->key_wake || battery_resume))
-    {
-        return E_BADGE_START;
-    }
+    /* Ship exit only wakes the MCU. A latched event cannot qualify a hold. */
     if (!inputs->key_down)
     {
         state->holding = false;

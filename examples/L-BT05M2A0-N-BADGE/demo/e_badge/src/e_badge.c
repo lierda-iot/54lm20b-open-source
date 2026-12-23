@@ -1,10 +1,12 @@
 #include "user_main.h"
 #include "e_badge_ui.h"
 #include "e_badge_power.h"
+#include "battery/e_badge_battery.h"
 #include "e_badge_recorder.h"
 #include "e_badge_music.h"
 #include "e_badge_audio.h"
 #include "e_badge_album.h"
+#include "e_badge_gsensor.h"
 #include "e_badge_album_service.h"
 #include "e_badge_display.h"
 #include "bl6178.h"
@@ -46,12 +48,15 @@ int user_main(void)
     e_badge_display_register();
     if (!lv_disp_get_default())
         return -ENODEV;
+    e_badge_ui_boot();
     lv_obj_t *screen = e_badge_ui_create(bl6178_get_fault_count);
     if (!screen)
     {
         LIOT_LOG_ERR("e_badge", "Image decoder registration failed");
         return -ENOMEM;
     }
+    struct e_badge_battery_view battery;
+    if (e_badge_battery_next(&battery)) e_badge_ui_battery(&battery);
     lv_scr_load(screen);
     lv_refr_now(NULL);
 
@@ -74,10 +79,12 @@ int user_main(void)
     e_badge_music_init();
     for (;;)
     {
+        if (e_badge_battery_next(&battery)) e_badge_ui_battery(&battery);
         e_badge_audio_poll();
         e_badge_music_poll(k_uptime_get_32());
         e_badge_recorder_poll(k_uptime_get_32());
         e_badge_album_poll(k_uptime_get_32());
+        e_badge_gsensor_poll(k_uptime_get_32());
         lv_timer_handler();
         e_badge_album_render_done();
         if (e_badge_power_shutdown_requested())

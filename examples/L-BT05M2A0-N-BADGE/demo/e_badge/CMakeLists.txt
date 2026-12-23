@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.20.0)
 get_filename_component(OPENSDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
 include("${OPENSDK_ROOT}/tools/build/ncs_kconfig_cache.cmake")
+include("${OPENSDK_ROOT}/tools/build/pmic_battery.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(e_badge)
 
@@ -9,6 +10,7 @@ set(MUSIC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/music")
 set(RECORDER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/recorder")
 set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/src/lvgl_port")
 target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c src/e_badge_recorder.c src/e_badge_music.c src/e_badge_music_backend.c src/e_badge_audio.c src/e_badge_mp3_memory.c src/e_badge_album.c
+    src/e_badge_gsensor.c src/gsensor/gsensor_motion.c
     src/album/e_badge_album_codec.c src/album/e_badge_album_png.c src/album/e_badge_album_delta.c
     src/album/e_badge_album_canvas.c src/album/e_badge_album_image.c
     src/album/e_badge_album_store.c src/album/e_badge_album_service.c
@@ -20,11 +22,18 @@ target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c sr
     "${RECORDER_SOURCE}/audio_recorder_diagnostics.c" "${RECORDER_SOURCE}/audio_recorder_opus.c"
     "${APP_LVGL_PORT}/e_badge_display.c" "${APP_LVGL_PORT}/e_badge_panel.c"
     assets/icons/e_badge_icons_day.c assets/icons/e_badge_icons_night.c
+    assets/fonts/e_badge_font_boot.c assets/fonts/e_badge_font_logo.c
+    assets/fonts/e_badge_font_gsensor.c
     assets/fonts/e_badge_font_menu.c assets/fonts/e_badge_font_recorder.c assets/fonts/e_badge_font_music.c assets/fonts/e_badge_font_album.c
     "${BADGE_LCD_BOARD}/board_power.c" "${BADGE_LCD_BOARD}/lcd_board.c")
 target_include_directories(app PRIVATE src src/album vendor/miniz assets/icons "${RECORDER_SOURCE}" "${MUSIC_SOURCE}" "${BADGE_LCD_BOARD}" "${APP_LVGL_PORT}")
-target_sources(app PRIVATE src/e_badge_power.c)
+if(CONFIG_NRF_FUEL_GAUGE AND NOT CONFIG_E_BADGE_CY572829_VERIFIED)
+    message(FATAL_ERROR "Confirm CON3 pack and NTC before using a battery model")
+endif()
+opensdk_battery(--typec)
+target_sources(app PRIVATE src/e_badge_power.c src/battery/e_badge_battery.c)
 add_subdirectory("${OPENSDK_ROOT}/component/driver/pmic" "${CMAKE_CURRENT_BINARY_DIR}/pmic")
+add_subdirectory("${OPENSDK_ROOT}/component/driver/accel" "${CMAKE_CURRENT_BINARY_DIR}/accel")
 add_subdirectory("${OPENSDK_ROOT}/component/kernel" "${CMAKE_CURRENT_BINARY_DIR}/kernel")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/cdc_acm" "${CMAKE_CURRENT_BINARY_DIR}/cdc_acm")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/lcd" "${CMAKE_CURRENT_BINARY_DIR}/lcd")

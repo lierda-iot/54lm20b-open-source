@@ -5,12 +5,21 @@
     model = "Lierda BADGE e_badge menu";
     aliases {
         liot-pmic = &badge_pmic;
+        liot-accel = &badge_accel;
     };
 };
 
-/* K1 shorts U11 SHPHLD to ground. MFD applies and strobes this on boot. */
+/* U4 shares P1.02/P1.07 with ES8375. Leave INT (P1.20) unused. */
+&i2c21 {
+    badge_accel: accelerometer@27 {
+        reg = <0x27>;
+        status = "okay";
+    };
+};
+
+/* Wake on a debounced press. The MCU times the same hold on USB and battery. */
 &badge_pmic {
-    ship-to-active-time-ms = <3008>;
+    ship-to-active-time-ms = <32>;
 };
 
 /* Keep the panel, touch and mic off until the power key is accepted. */

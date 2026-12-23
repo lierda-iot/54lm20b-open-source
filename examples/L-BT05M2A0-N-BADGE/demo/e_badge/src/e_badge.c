@@ -47,12 +47,15 @@ int user_main(void)
     e_badge_display_register();
     if (!lv_disp_get_default())
         return -ENODEV;
+    e_badge_ui_boot();
     lv_obj_t *screen = e_badge_ui_create(bl6178_get_fault_count);
     if (!screen)
     {
         LIOT_LOG_ERR("e_badge", "Image decoder registration failed");
         return -ENOMEM;
     }
+    struct e_badge_battery_view battery;
+    if (e_badge_battery_next(&battery)) e_badge_ui_battery(&battery);
     lv_scr_load(screen);
     lv_refr_now(NULL);
 
@@ -75,7 +78,6 @@ int user_main(void)
     e_badge_music_init();
     for (;;)
     {
-        struct e_badge_battery_view battery;
         if (e_badge_battery_next(&battery)) e_badge_ui_battery(&battery);
         e_badge_audio_poll();
         e_badge_music_poll(k_uptime_get_32());

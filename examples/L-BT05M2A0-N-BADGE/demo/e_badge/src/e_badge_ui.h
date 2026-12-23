@@ -3,6 +3,8 @@
 #include "lvgl.h"
 #include <stdint.h>
 struct e_badge_battery_view;
+/* Render the v3 introduction on the initial LVGL screen, before touch registration. */
+void e_badge_ui_boot(void);
 void e_badge_ui_battery(const struct e_badge_battery_view *view);
 /**
  * @brief Create the 360x360 menu, theme settings, recorder and placeholder pages.

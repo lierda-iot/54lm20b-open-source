@@ -1,5 +1,7 @@
 # 电子吧唧菜单字体
 
+开机页使用同一 Noto Sans CJK SC Bold 源文件生成的两个子集，`e_badge_font_logo.c` 包含 32 像素的「Lierda Ai」，`e_badge_font_boot.c` 包含 16 像素的「正在唤醒电子吧唧...」。
+
 `e_badge_font_menu.c` 为 Noto Sans CJK SC Bold 2.004 的 24 像素子集，包含以下菜单文字所需字形：
 
 `相册`、`录音`、`G-sensor`、`GNSS`、`设置`、`AI Robot`、`探索更多`、`音乐`，

@@ -8,9 +8,9 @@
     };
 };
 
-/* K1 shorts U11 SHPHLD to ground. MFD applies and strobes this on boot. */
+/* Wake on a debounced press. The MCU times the same hold on USB and battery. */
 &badge_pmic {
-    ship-to-active-time-ms = <3008>;
+    ship-to-active-time-ms = <32>;
 };
 
 /* Keep the panel, touch and mic off until the power key is accepted. */

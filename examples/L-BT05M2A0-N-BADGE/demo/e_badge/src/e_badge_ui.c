@@ -8,10 +8,13 @@
 #include "e_badge_album.h"
 #include "e_badge_image.h"
 #include "e_badge_icons.h"
+#include <zephyr/kernel.h>
 #include <stdbool.h>
 #include <stdlib.h>
 
 LV_FONT_DECLARE(e_badge_font_menu);
+LV_FONT_DECLARE(e_badge_font_boot);
+LV_FONT_DECLARE(e_badge_font_logo);
 #define SIZE 360
 #define THEME_LEFT 46
 #define THEME_RIGHT 186
@@ -103,10 +106,10 @@ static struct
     lv_obj_t *battery_icon, *alert, *alert_icon, *alert_text;
     struct e_badge_battery_view reading;
     lv_obj_t *back[5], *page_titles[4], *rows[SETTING_COUNT], *row_titles[SETTING_COUNT];
-    lv_obj_t *volume_page, *volume_slider, *volume_value, *volume_summary, *volume_arrow;
+    lv_obj_t *volume_page, *volume_slider, *volume_value, *volume_arrow;
     lv_obj_t *volume_min, *volume_max, *speaker;
     lv_obj_t *brightness, *brightness_title, *brightness_value, *sun;
-    lv_obj_t *theme_value, *font_value, *row_arrow, *radios[2], *radio_dots[2];
+    lv_obj_t *font_value, *row_arrow, *radios[2], *radio_dots[2];
     lv_obj_t *slides[3], *images[3], *titles[3], *dots[MENU_COUNT], *arrows[2];
     uint32_t (*fault_count)(void);
     uint32_t press_faults;
@@ -226,6 +229,71 @@ static lv_obj_t *e_badge_ui_box(lv_obj_t *parent, int width, int height)
     lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     return obj;
 }
+/* Ease out from 0 to 255. Use elapsed time so slow flushes skip frames. */
+static int boot_ease(int elapsed, int duration)
+{
+    if (elapsed <= 0) return 0;
+    if (elapsed >= duration) return 255;
+    int left = duration - elapsed;
+    return 255 - 255 * left * left / (duration * duration);
+}
+
+void e_badge_ui_boot(void)
+{
+    const bool night = IS_ENABLED(CONFIG_E_BADGE_NIGHT_THEME);
+    const struct e_badge_palette *palette = &e_badge_ui_palettes[night];
+    const uint32_t colors[] = {night ? 0x2e9bff : 0x0075e3, palette->accent, 0xffb800};
+    lv_obj_t *screen = lv_scr_act();
+    lv_obj_set_style_bg_color(screen, lv_color_hex(palette->bg), 0);
+    lv_obj_t *logo = lv_label_create(screen);
+    lv_obj_t *hint = lv_label_create(screen);
+    lv_obj_t *dots[3];
+    if (!logo || !hint) goto cleanup;
+    lv_obj_set_style_text_font(logo, &e_badge_font_logo, 0);
+    lv_obj_set_style_text_color(logo, lv_color_hex(colors[0]), 0);
+    lv_label_set_recolor(logo, true);
+    lv_label_set_text_static(logo, night ? "Lierda #FF4D9E Ai#" : "Lierda #FF4D8D Ai#");
+    lv_obj_align(logo, LV_ALIGN_CENTER, 0, -31);
+    lv_obj_set_style_text_font(hint, &e_badge_font_boot, 0);
+    lv_obj_set_style_text_color(hint, lv_color_hex(palette->muted), 0);
+    lv_label_set_text_static(hint, "正在唤醒电子吧唧...");
+    lv_obj_align(hint, LV_ALIGN_CENTER, 0, 39);
+    lv_obj_update_layout(logo);
+    lv_obj_set_style_transform_pivot_x(logo, lv_obj_get_width(logo) / 2, 0);
+    lv_obj_set_style_transform_pivot_y(logo, lv_obj_get_height(logo) / 2, 0);
+    for (int i = 0; i < 3; ++i) {
+        dots[i] = e_badge_ui_box(screen, 10, 10);
+        if (!dots[i]) goto cleanup;
+        lv_obj_set_style_radius(dots[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(dots[i], lv_color_hex(colors[i]), 0);
+    }
+
+    /* The power key and PMIC keep running on the system workqueue. */
+    uint32_t start = lv_tick_get();
+    for (uint32_t ms = 0; ms < 1200U; ms = lv_tick_elaps(start)) {
+        int t = (int)ms;
+        int fade = boot_ease(t, 480);
+        lv_obj_set_style_transform_zoom(logo, 184 + fade * 72 / 255, 0);
+        lv_obj_set_style_text_opa(logo, fade, 0);
+        lv_obj_set_style_text_opa(hint, boot_ease(t - 380, 360), 0);
+        for (int i = 0; i < 3; ++i) {
+            int age = t - 120 - i * 95;
+            int p = boot_ease(age, 340);
+            int jump = boot_ease(age - 320, 160) - boot_ease(age - 480, 180);
+            int size = 4 + 6 * p / 255;
+            lv_obj_set_size(dots[i], size, size);
+            lv_obj_align(dots[i], LV_ALIGN_CENTER, (i - 1) * (42 - 24 * p / 255),
+                         7 + (255 - p) * 12 / 255 - jump * 7 / 255);
+            lv_obj_set_style_bg_opa(dots[i], p, 0);
+        }
+        lv_timer_handler();
+        k_msleep(16);
+    }
+cleanup:
+    /* Free the animation before constructing the larger menu object tree. */
+    lv_obj_clean(screen);
+}
+
 static lv_obj_t *e_badge_ui_image(lv_obj_t *parent, const lv_img_dsc_t *source, int x, int y)
 {
     lv_obj_t *obj = lv_img_create(parent);
@@ -445,7 +513,6 @@ static void volume_refresh(void)
 {
     unsigned level = e_badge_audio_volume();
     lv_label_set_text_fmt(e_badge_ui_state.volume_value, "%u%%", level);
-    lv_label_set_text_fmt(e_badge_ui_state.volume_summary, "%u%%", level);
     lv_obj_invalidate(e_badge_ui_state.speaker);
 }
 
@@ -464,13 +531,10 @@ static bool volume_create(void)
     lv_obj_t *high = e_badge_ui_state.volume_max = lv_label_create(page);
     lv_obj_t *speaker = e_badge_ui_state.speaker = e_badge_ui_box(page, 36, 32);
     lv_obj_t *row = e_badge_ui_state.rows[ROW_VOLUME];
-    lv_obj_t *summary = e_badge_ui_state.volume_summary = lv_label_create(row);
     lv_obj_t *arrow = e_badge_ui_state.volume_arrow = lv_label_create(row);
-    if (!value || !slider || !low || !high || !speaker || !summary || !arrow) return false;
+    if (!value || !slider || !low || !high || !speaker || !arrow) return false;
     lv_obj_set_style_text_font(value, &lv_font_montserrat_32, 0);
     lv_obj_align(value, LV_ALIGN_TOP_MID, 0, 132);
-    lv_obj_set_style_text_font(summary, &lv_font_montserrat_16, 0);
-    lv_obj_align(summary, LV_ALIGN_RIGHT_MID, -34, 0);
     lv_obj_set_style_text_font(arrow, &lv_font_montserrat_16, 0);
     lv_label_set_text_static(arrow, LV_SYMBOL_RIGHT);
     lv_obj_align(arrow, LV_ALIGN_RIGHT_MID, -12, 0);
@@ -542,7 +606,6 @@ static void e_badge_ui_apply_theme(void)
     for (int i = 0; i < 4; ++i)
         lv_obj_set_style_text_color(e_badge_ui_state.page_titles[i], lv_color_hex(palette->ink), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.volume_value, lv_color_hex(palette->ink), 0);
-    lv_obj_set_style_text_color(e_badge_ui_state.volume_summary, lv_color_hex(palette->muted), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.volume_arrow, lv_color_hex(palette->muted), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.volume_min, lv_color_hex(palette->muted), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.volume_max, lv_color_hex(palette->muted), 0);
@@ -568,9 +631,6 @@ static void e_badge_ui_apply_theme(void)
     lv_obj_set_style_bg_color(e_badge_ui_state.brightness,
                               lv_color_hex(e_badge_ui_state.night ? 0x414456 : 0xffffff), 0);
     lv_obj_set_style_border_color(e_badge_ui_state.brightness, lv_color_hex(palette->ink), 0);
-    lv_label_set_text(e_badge_ui_state.theme_value, e_badge_ui_state.night ? "黑夜" : "白天");
-    lv_obj_align(e_badge_ui_state.theme_value, LV_ALIGN_RIGHT_MID, -34, 0);
-    lv_obj_set_style_text_color(e_badge_ui_state.theme_value, lv_color_hex(palette->muted), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.font_value, lv_color_hex(palette->muted), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.row_arrow, lv_color_hex(palette->muted), 0);
     e_badge_recorder_set_theme(e_badge_ui_state.night);
@@ -804,8 +864,6 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
         }
     }
     if (!brightness_create(e_badge_ui_state.theme_page) || !volume_create()) return NULL;
-    e_badge_ui_state.theme_value = lv_label_create(e_badge_ui_state.rows[ROW_DISPLAY]);
-    lv_obj_set_style_text_font(e_badge_ui_state.theme_value, &e_badge_font_menu, 0);
     e_badge_ui_state.font_value = lv_label_create(e_badge_ui_state.rows[ROW_FONT]);
     lv_obj_set_style_text_font(e_badge_ui_state.font_value, &e_badge_font_menu, 0);
     lv_label_set_text(e_badge_ui_state.font_value, "待开放");

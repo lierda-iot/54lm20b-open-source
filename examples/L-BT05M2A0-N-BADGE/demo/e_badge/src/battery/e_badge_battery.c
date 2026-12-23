@@ -214,6 +214,25 @@ static struct battery_soc sample_soc(const struct liot_battery_sample *s,
     return initial;
 }
 
+/* Show an independent voltage estimate while the settled gauge collects its
+ * five samples. Never seed the gauge or the protection policy with it. */
+static uint8_t menu_percent(const struct liot_battery_sample *s)
+{
+    static uint32_t preview_uv;
+    static bool usb;
+    if (!s || !s->voltage_mv || (s->ntc_adc == 1023 && s->voltage_mv < 3000U)) {
+        preview_uv = 0;
+        return BATTERY_SOC_UNKNOWN;
+    }
+    if (power.initialized) return power.display;
+    if (usb != s->vbus_present) {
+        preview_uv = 0;
+        usb = s->vbus_present;
+    }
+    uint8_t estimate = battery_soc_estimate(&preview_uv, s->voltage_mv);
+    return estimate == 100 ? 99 : estimate;
+}
+
 static void process_sample(const struct liot_battery_sample *s, uint32_t ms)
 {
     static uint8_t last_mode = UINT8_MAX;
@@ -245,9 +264,10 @@ static void process_sample(const struct liot_battery_sample *s, uint32_t ms)
 #endif
     struct battery_soc raw = sample_soc(s, &c, ms);
     battery_power_update(&power, s, &c, raw.percent, ms);
+    uint8_t percent = menu_percent(s);
     if (due || last_mode != diag[1] || last_level != power.level) {
         LOG_INF("VBAT=%u mV raw=%u display=%u src=%u mode=%u alert=%u",
-                s ? s->voltage_mv : 0, raw.percent, s ? power.display : BATTERY_SOC_UNKNOWN,
+                s ? s->voltage_mv : 0, raw.percent, percent,
                 raw.source, diag[1], power.level);
         LOG_INF("valid=%u bus=%02x en=%u I=%u V=%u term=%u%% fault=%u",
                 c.valid, c.bus, c.enabled, c.ma, c.mv, c.iterm_pct, policy.fault);
@@ -267,7 +287,7 @@ static void process_sample(const struct liot_battery_sample *s, uint32_t ms)
         .current_valid = s && s->current_valid,
         .current_ua = s && s->current_valid ? s->current_ua : 0,
         .mv = s ? s->voltage_mv : 0,
-        .percent = s ? power.display : BATTERY_SOC_UNKNOWN,
+        .percent = percent,
         .mode = diag[1], .seconds = power.remaining, .level = power.level,
         .error = s ? s->charger_error : 0,
     };

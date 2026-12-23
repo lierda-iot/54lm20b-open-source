@@ -34,7 +34,7 @@ config APP_TOUCH_QUIET_LOG
 
 config E_BADGE_PLAYBACK_VOLUME
     int "Initial music and recording playback volume (percent)"
-    default 100
+    default 30
     range 0 100
 
 rsource "../../../../component/thirdparty/mp3/Kconfig"

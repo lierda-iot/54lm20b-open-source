@@ -5,7 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 
-def generate(data, *, preserve_vbus=False):
+def generate(data, *, preserve_vbus=False, typec=False):
     if data["deviceType"] != "npm1300" or data["fileFormatVersion"] != 2:
         raise ValueError("Expected an nPM1300 PowerUP v2 configuration")
     c = data["charger"]
@@ -34,8 +34,11 @@ def generate(data, *, preserve_vbus=False):
         raise ValueError("Invalid CY572829 termination voltages")
     if current not in (100, 140, 200, 350) or iterm not in (10, 20):
         raise ValueError("Unsupported ICHG or ITERM")
-    if (not preserve_vbus and vbus not in (100, 500)) or scaled(c["vTrickleFast"], "vTrickleFast") != 2900:
-        raise ValueError("Expected USB 100/500 mA and 2.9 V trickle threshold")
+    allowed = (100, 500, 1500) if typec else (100, 500)
+    if not preserve_vbus and vbus not in allowed:
+        raise ValueError(f"Expected USB input limit in {allowed} mA")
+    if scaled(c["vTrickleFast"], "vTrickleFast") != 2900:
+        raise ValueError("Expected 2.9 V trickle threshold")
 
     temps = [integer(c[k], k) for k in ("tCold", "tCool", "tWarm", "tHot")]
     cold, cool, warm_temp, hot = temps
@@ -53,12 +56,16 @@ def generate(data, *, preserve_vbus=False):
         return round((394670 - t * 1000) * 5 / 3963)
 
     values = {
-        "VBUS_MA": vbus, "DEFAULT_MA": current, "ITERM_PERCENT": iterm,
+        "VBUS_MA": min(vbus, 500), "DEFAULT_MA": current, "ITERM_PERCENT": iterm,
         "VTERM_MV": vterm, "WARM_MV": warm,
         "COLD_ADC": math.floor(adc(cold)), "COOL_ADC": math.floor(adc(cool)),
         "WARM_ADC": math.ceil(adc(warm_temp)), "HOT_ADC": math.ceil(adc(hot)),
         "DIE_STOP_ADC": die(stop), "DIE_RESUME_ADC": die(resume),
     }
+    # The shared charger writes VBUS_MA to both startup and runtime registers.
+    # Only an application monitoring CC may raise the runtime limit.
+    if typec:
+        values["TYPEC_MAX_MA"] = vbus
     return ("/* Generated from PowerUP JSON. Do not edit. */\n#pragma once\n"
             + "".join(f"#define PROFILE_{k} {v}\n" for k, v in values.items()))
 
@@ -68,10 +75,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("dest", type=Path)
-    parser.add_argument("--preserve-vbus", action="store_true")
+    usb = parser.add_mutually_exclusive_group()
+    usb.add_argument("--preserve-vbus", action="store_true")
+    usb.add_argument("--typec", action="store_true", help="Separate CC-qualified runtime limit")
     args = parser.parse_args()
     source, dest = args.source, args.dest
     config = json.loads(source.read_text(encoding="utf-8-sig"), parse_float=Decimal)
-    output = generate(config, preserve_vbus=args.preserve_vbus)
+    output = generate(config, preserve_vbus=args.preserve_vbus, typec=args.typec)
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(output, encoding="ascii")

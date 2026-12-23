@@ -11,7 +11,8 @@
 LOG_MODULE_REGISTER(badge_battery, LOG_LEVEL_INF);
 
 #ifdef CONFIG_E_BADGE_AUTO_CHARGE
-BUILD_ASSERT(PROFILE_VBUS_MA == 500, "Expected 500 mA CON1 input limit");
+BUILD_ASSERT(PROFILE_VBUS_MA == 500 && PROFILE_TYPEC_MAX_MA == 1500,
+             "Expected 500 mA startup and 1500 mA Type-C maximum on CON1");
 BUILD_ASSERT(IS_ENABLED(CONFIG_E_BADGE_CY572829_VERIFIED), "Confirm CON3 pack first");
 /* B3435, 10 kOhm bias: move to half current by 18 C (15 C pack boundary). */
 BUILD_ASSERT(PROFILE_COOL_ADC <= 582, "350 mA requires cold-zone derating");
@@ -30,6 +31,66 @@ static atomic_t running;
 static bool pending;
 static void measure(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(sampling, measure);
+
+#ifdef CONFIG_E_BADGE_AUTO_CHARGE
+enum {
+    VBUS_BASE = 2, TASK_UPDATE_ILIM = 0, ILIM_RUN = 1, CC_STATUS = 5, VBUS_STATUS = 7,
+    USB_DEFAULT = PROFILE_VBUS_MA / 100, USB_HIGH = PROFILE_TYPEC_MAX_MA / 100,
+    USB_UNKNOWN = UINT8_MAX,
+};
+
+/* Only change ILIM0. Unplugging must always restore the startup limit. */
+static int set_usb_limit(uint8_t code)
+{
+    uint8_t actual;
+    if (liot_pmic_port_write(VBUS_BASE, ILIM_RUN, code) ||
+        liot_pmic_port_read(VBUS_BASE, ILIM_RUN, &actual) || actual != code ||
+        liot_pmic_port_write(VBUS_BASE, TASK_UPDATE_ILIM, 1)) {
+        return -EIO;
+    }
+    return 0;
+}
+
+/* Both workers use the system workqueue. Only poll rapidly while at 1.5 A
+ * or retrying a failed downgrade. Never infer Type-C capability from VBUS. */
+static void watch_usb(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(usb_watch, watch_usb);
+static uint8_t usb_code = USB_DEFAULT;
+
+static void update_usb_limit(uint8_t bus)
+{
+    uint8_t cc = 0;
+    bool high = false;
+    /* Require VBUS present without overvoltage, undervoltage or suspend. */
+    if ((bus & 0x1d) == 1 && usb_code != USB_UNKNOWN &&
+        !liot_pmic_port_read(VBUS_BASE, CC_STATUS, &cc)) {
+        /* Exactly one CC pin must advertise 1.5 A or 3 A. */
+        high = cc == 0x02 || cc == 0x03 || cc == 0x08 || cc == 0x0c;
+    }
+    uint8_t target = high ? USB_HIGH : USB_DEFAULT;
+    if (usb_code != target) {
+        if (set_usb_limit(target)) {
+            LOG_ERR_RATELIMIT("USB limit update failed, restoring 500 mA");
+            usb_code = USB_UNKNOWN;
+            if (high && !set_usb_limit(USB_DEFAULT)) usb_code = USB_DEFAULT;
+        } else {
+            usb_code = target;
+            LOG_INF("CON1 CC=%02x USB limit=%u mA", cc, target * 100U);
+        }
+    }
+    if (atomic_get(&running) && usb_code != USB_DEFAULT)
+        k_work_schedule(&usb_watch, K_MSEC(20));
+}
+
+static void watch_usb(struct k_work *work)
+{
+    ARG_UNUSED(work);
+    if (!atomic_get(&running) || usb_code == USB_DEFAULT) return;
+    uint8_t bus;
+    if (liot_pmic_port_read(VBUS_BASE, VBUS_STATUS, &bus)) bus = 0;
+    update_usb_limit(bus);
+}
+#endif
 
 /* Called from the LVGL thread only. No UI calls or I2C under the lock. */
 bool e_badge_battery_next(struct e_badge_battery_view *out)
@@ -161,6 +222,10 @@ static void process_sample(const struct liot_battery_sample *s, uint32_t ms)
     bool due = battery_window_push(&window, s, &report);
 #ifdef CONFIG_E_BADGE_AUTO_CHARGE
     struct charge_info c = charge_step(&policy, s, -1, false);
+    /* charge_step() can rewrite ILIM0 when starting a new charge. */
+    if (c.valid && usb_code != USB_UNKNOWN) usb_code = c.ilim_code;
+    update_usb_limit(c.valid ? c.bus : 0);
+    if (c.valid) c.ilim_code = usb_code;
 #else
     /* charge_step() may stop an existing charge even without a request. */
     struct charge_info c = charge_observe();
@@ -259,4 +324,8 @@ void e_badge_battery_stop(void)
     struct k_work_sync sync;
     if (!atomic_clear(&running)) return;
     k_work_cancel_delayable_sync(&sampling, &sync);
+#ifdef CONFIG_E_BADGE_AUTO_CHARGE
+    k_work_cancel_delayable_sync(&usb_watch, &sync);
+    if (usb_code != USB_DEFAULT) update_usb_limit(0);
+#endif
 }

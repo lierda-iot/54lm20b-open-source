@@ -27,7 +27,7 @@ target_include_directories(app PRIVATE src src/album vendor/miniz assets/icons "
 if(CONFIG_NRF_FUEL_GAUGE AND NOT CONFIG_E_BADGE_CY572829_VERIFIED)
     message(FATAL_ERROR "Confirm CON3 pack and NTC before using a battery model")
 endif()
-opensdk_battery()
+opensdk_battery(--typec)
 target_sources(app PRIVATE src/e_badge_power.c src/battery/e_badge_battery.c)
 add_subdirectory("${OPENSDK_ROOT}/component/driver/pmic" "${CMAKE_CURRENT_BINARY_DIR}/pmic")
 add_subdirectory("${OPENSDK_ROOT}/component/kernel" "${CMAKE_CURRENT_BINARY_DIR}/kernel")

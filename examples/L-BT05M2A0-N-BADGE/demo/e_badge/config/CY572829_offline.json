@@ -2,15 +2,15 @@
   "deviceType": "npm1300",
   "fileFormatVersion": 2,
   "usbPower": {
-    "currentLimiter": 0.5
+    "currentLimiter": 1.5
   },
   "charger": {
     "vTerm": 4.35,
     "vTrickleFast": 2.9,
     "iChg": 350,
-    "enabled": false,
+    "enabled": true,
     "iTerm": 10,
-    "iBatLim": 200,
+    "iBatLim": 1000,
     "enableRecharging": true,
     "enableVBatLow": false,
     "ntcThermistor": "10 kΩ",

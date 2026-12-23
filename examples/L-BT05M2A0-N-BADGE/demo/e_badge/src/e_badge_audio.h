@@ -3,6 +3,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* Shared by music and recorded clips. Zero requests DAC mute. */
+uint8_t e_badge_audio_volume(void);
+void e_badge_audio_set_volume(uint8_t percent);
+
 /* Recorder requests run on the LVGL thread before queuing any PCM operation. */
 int e_badge_audio_recorder_begin(void);
 bool e_badge_audio_recorder_available(void);

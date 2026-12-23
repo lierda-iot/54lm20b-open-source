@@ -2,6 +2,45 @@
 #define LIOT_PMIC_H
 
 #include <stdbool.h>
+#include <stdint.h>
+
+enum liot_charge_state
+{
+    LIOT_CHARGE_BATTERY,
+    LIOT_CHARGE_USB_IDLE,
+    LIOT_CHARGE_TRICKLE,
+    LIOT_CHARGE_CC,
+    LIOT_CHARGE_CV,
+    LIOT_CHARGE_COMPLETE,
+    LIOT_CHARGE_PAUSED,
+    LIOT_CHARGE_SUPPLEMENT,
+    LIOT_CHARGE_FAULT,
+};
+
+struct liot_battery_sample
+{
+    uint16_t voltage_mv;
+    uint16_t ntc_adc; /* Raw 10-bit ratio when current and NTC were requested. */
+    uint32_t ntc_reference_ohms; /* Zero if unavailable or disabled. */
+    int32_t current_ua; /* Positive on discharge, negative on charge. */
+    bool current_valid;
+    bool vbus_present;
+    enum liot_charge_state state;
+    uint8_t charger_status;
+    uint8_t charger_error; /* Latched hardware reason, never cleared here. */
+    uint16_t voltage_adc;
+    uint16_t current_adc; /* Check current_valid before interpreting this code. */
+    uint8_t current_status;
+    uint8_t vbus_status;
+};
+
+/** Trigger a one-shot ADC measurement. One caller owns the ADC until read.
+ * The optional current and NTC channels use existing limits and bias, read-only.
+ */
+int liot_pmic_battery_start(bool with_current);
+
+/** Read the pending measurement. Returns -EAGAIN until the ADC is ready. */
+int liot_pmic_battery_read(struct liot_battery_sample *sample);
 
 /** Live inputs and latched events since the last successful acknowledgement. */
 struct liot_pmic_inputs

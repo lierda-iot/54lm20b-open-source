@@ -1,4 +1,5 @@
 #include "music_player_service.h"
+#include "e_badge_audio.h"
 #include "music_player_store.h"
 #include "music_player_mp3.h"
 #include "liot_codecDev.h"
@@ -122,8 +123,9 @@ static int start_audio(void)
         .sample_rate_hz=MUSIC_PLAYER_RATE, .sample_bits=16, .slot_bits=16, .channels=2,
     };
     if (!ret) ret = liot_codec_init(&config, &codec);
-    if (!ret) ret = liot_codec_set_volume(codec, CONFIG_MUSIC_PLAYER_VOLUME);
-    if (!ret) ret = liot_codec_set_mute(codec, false);
+    const uint8_t volume = e_badge_audio_volume();
+    if (!ret) ret = liot_codec_set_volume(codec, volume);
+    if (!ret) ret = liot_codec_set_mute(codec, volume == 0);
     if (!ret) ret = liot_codec_start(codec);
     tx_used = 0;
     submitted = 0;
@@ -144,7 +146,7 @@ static int start_audio(void)
     k_mutex_unlock(&state_lock);
     publish(MUSIC_PLAYING, 0);
     LOG_INF("Play Flash MP3: bytes=%u samples=%u rate=8000 mono volume=%u%%",
-            store.song.length, store.song.samples, CONFIG_MUSIC_PLAYER_VOLUME);
+            store.song.length, store.song.samples, (unsigned)volume);
     return 0;
 }
 static void play_frame(void)

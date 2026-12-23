@@ -1,29 +1,68 @@
 # e_badge 电子吧唧菜单
 
 独立例程：`examples/L-BT05M2A0-N-BADGE/demo/e_badge`，适配 GC9B72 360×360 圆屏和 BL6178 触摸。
-采用用户提供的 v3 图标，默认使用白天配色。设置页提供主题选择和字号占位选项；
-相册、录音和音乐入口已接入真实功能；其余 4 个业务入口仍为只有返回按钮的占位页。
+采用用户提供的 v3 图标，默认使用白天配色。设置页提供显示与亮度、音量、电池和字号占位选项。
+相册、录音、G-sensor 和音乐入口已接入真实功能。GNSS、AI Robot 和探索更多仍为占位页。
 返回菜单后保留原选中项，定位等业务暂未接入。
+
+## 电量监测与自动充电
+
+默认固件为 **CON3 接 CY572829-1S1P 三线电池** 的板子启用自动充电。电池允许充至 4.40 V，NTC 为 10 kΩ、B3435。使用其他电池或接线未经确认时，请先按下文切回仅监测模式。
+
+接入 CON1 USB 后，黑屏待机和开机运行时都会检查电池采样、温度及 PMIC 状态。正常温区的恒流设定为 **350 mA（0.5C）**，恒压设定为 **4.35 V**。终止比例保持 10%，对应标称 35 mA。PMIC 控制恒流、恒压、终止和再充电。固件不会因采样电压达到 4.35 V 就提前停充。
+
+为电池 15℃ 低温分界留出测温余量，COOL 阈值设为 18℃，凉区恒流目标减半至 175 mA。40℃ 起暖区目标降至 4.10 V，冷、热保护阈值仍为 0℃ 和 43℃。电池放电限流保持原值。350 mA 是电池充电设定值，实际电流受芯片精度、输入能力、系统负载和温度影响。
+
+CON1 的 USB 输入上限为 **1500 mA**，启动及重插先使用原来的 **500 mA**。仅当 VBUS 正常且 CC1、CC2 中恰有一根声明支持 1.5 A 或 3 A 时，固件才将运行限流提高到 1500 mA。高档期间每约 20 ms 复查，声明消失、状态异常或读取失败时尝试恢复 500 mA。普通 USB 端口仍须允许取用 500 mA，本例未按 USB 枚举结果协商取电。验证高档前请确认板级供电路径、线缆和电源均支持 1.5 A。
+
+采样失败、NTC 异常、温度越界或保护故障会阻止自动充电并锁存原因。单独插拔 USB 不会清除运行中的故障锁存。排除故障并复位后重新检查。首次实板验证请用电池模拟器和仪表核对调压误差、NTC 及保护动作。
+
+主菜单顶部仅常驻居中的 v3 电池图标，随日夜主题切换。进入「设置 → 电池」查看实时数据。0% 显示空电池，1%～10% 显示红色一格，11%～20% 显示黄色一格，21%～47%、48%～73%、74%～100% 分别显示绿色一格、两格、三格。预充、恒流和恒压时优先显示闪电电池。低电压告警独立于百分比分档。黑屏 USB 待机期间仍采样。纯电池进入 Ship 前停止采样。
+
+| 显示 | 含义 |
+|---|---|
+| 放电、USB 空闲、未启用 | 电池供电、USB 接入且空闲、充电未使能 |
+| 预充、恒流 CC、恒压 CV | 预充、恒流、恒压 |
+| 充电完成 | PMIC 报告充电完成。满足正常终止条件并连续确认 3 次后，显示电量逐步向 100% 靠拢 |
+| 暂停、补充供电 | 充电暂停、电池补充供电 |
+| 故障、锁定、-- | 充电故障、策略锁存、状态未知。故障后的十六进制数为非零 BCHGERRREASON |
+| LOW、SIM 5s、SIM / USB | 低电量、模拟关机倒计时、已模拟关机且仍在放电 |
+
+低电量提示在各页面可见。纯电池下连续 3 次采样 ≤ 3.50 V 提醒，≤ 3.25 V 持续 5 秒后模拟关机。接入 USB 或连续 3 次采样 ≥ 3.60 V 后解除提示。**模拟关机不会切断电源**，请及时接入适用电源或停止放电测试。阈值仅供测试，不能用作电池保护。
+
+### 诊断与配置
+
+按住 K1 时开始采样，USB 黑屏待机时也持续采样。进入菜单前先读取最新结果。电量算法稳定前，界面用独立滤波的电压曲线提供临时估值，缺少有效电池数据时详情显示 `--%`。正式估算仍从首次采样起等待 3 秒，每秒采一次，连续 5 次有效采样去掉最高值和最低值，用中间 3 次的平均值初始化。正常约第 7 秒切换到正式估算，临时估值不参与保护判定。RTT 的 `SOC init` 记录最低、最高、去极值均值和初始百分比。电量只保存在 RAM，充电管理和低压告警从首次采样起仍使用实时数据。
+
+USB 供电时，充电暂停、故障或短暂空闲造成的端电压回落不会降低显示电量。连续 5 次处于电池补充供电且检测到有效正向放电电流时，允许电量缓降。拔线后按电池模式更新。短暂采样失败期间显示未知并保留内部平滑值。低压告警仍依据实测电压判断。
+
+故障时请保留 RTT 的 `First fault`、`Live`、`10s VBAT` 三行。首个故障快照保存在 RAM 中并约每 10 秒重报一次，复位后丢失。`fault=6` 为软件保护分类。`First fault` 中的 `bus` 分别为采样及策略回读的 VBUS 状态。`sample=0` 表示缺少本次采样，`sensor=ffffffff` 表示条件寄存器读取失败。
+
+按位读取 [BCHGERRREASON](https://docs.nordicsemi.com/r/bundle/ps_npm1300/page/chapters/core_components/ctrl_reg/doc/charger-registers.html-register.bchgerrreason)，从低到高依次为 NTC 传感器、VBAT 传感器、VBAT 低、涓流电压、测量超时、充电超时、涓流超时。`sensor` 对应 BCHGERRSENSOR，表示硬件报错时锁存的条件。VBUS 状态 `0x23` 比 `0x21` 多输入限流标志，该位本身不会触发软件保护。
+
+- [后台采样](src/battery/e_badge_battery.c)每秒读取一次电压、电流、NTC 和充电状态，在 RTT 输出每 10 次的电压、电流均值及各自有效样本数。电流单位为 µA，正值放电，负值充电。采样与 K1 轮询分别调度，只有 UI 线程更新 LVGL。
+- [公共电池模块](../../../../component/kernel/lierda_api/liot_pmic/battery)在 RAM 保存最近一次事件前最多 60 条、触发时 1 条及之后 10 条采样。采集完成后每秒通过 RTT 回放两条，`BAT#` 后为事件号，中括号内为相对样本序号，0 是触发点。电流值 -2147483648 表示无效。新事件可覆盖旧事件，复位后记录丢失。电子吧唧未启用开发板的 BLE 服务，USB CDC 继续用于原有媒体传输。
+- [电池配置](config/CY572829_offline.json)由 [PowerUP 转换脚本](../../../../tools/build/powerup_config.py)校验。此例启用 `--typec`，从 `usbPower.currentLimiter=1.5` 生成启动档 `PROFILE_VBUS_MA=500` 和运行上限 `PROFILE_TYPEC_MAX_MA=1500`。RTT 切档时打印 `CON1 CC` 和 `USB limit`。`Live` 中 `ilim_code=5` 和 `15` 分别对应 500 mA 和 1500 mA，`255` 表示更新失败、档位待确认。限流值不能当作实测输入电流。
+- PowerUP 中的 `enabled: true` 对应默认自动充电策略，`iBatLim: 1000` 对应 nPM1300 的复位默认放电档位 High（1 A）。转换脚本跳过这两个字段。固件依据 [prj.conf](prj.conf) 中的 `CONFIG_E_BADGE_CY572829_VERIFIED`、`CONFIG_E_BADGE_AUTO_CHARGE` 和运行时保护检查决定是否启充，保留芯片现有的放电档位。
+- 仅监测模式下，将上述两项均改为 `n`，移出专用电池模型（如有）并重新编译。此模式仅启动 ADC 采样和读取状态，不主动启停充电或修改充电参数，PMIC 已有的充电过程可能继续。
+- 未附带实测电池模型，电量仍使用通用曲线估算。可将匹配的二次电池模型放在 `config/CY572829-1S1P.inc` 并重新构建。电池未确认时构建会拒绝启用模型。
 
 ## 侧键开关机
 
-烧录复位后先保持黑屏。长按侧键 K1 约 3 秒即可启动，屏幕初始化完成后进入八项菜单。
-短按或多次短按不会累加。进入菜单后拔掉 USB 不会触发关机。
+烧录复位后先保持黑屏。长按侧键 K1 约 3 秒，看到开机动画即可松手。开机和关机共用 3000 ms 连续按键计时，短按或多次短按不会累加。进入菜单后拔掉 USB 不会触发关机。
+
+开机画面按 `E:\open_sdk\icons\v3\index.html` 的 Boot 原型适配 360×360 圆屏。双色 Lierda Ai 字标缩放淡入，三颗粒子依次出现并跳动，下方显示“正在唤醒电子吧唧...”。动画约 1.2 秒，结束后自动进入菜单，不需要继续按键。动画期间后台电池采样持续运行，切换前释放动画控件，再创建主界面。
 
 | 启动时的供电 | 等待开机的方式 | K1 的判定方式 |
 | --- | --- | --- |
-| 仅电池 | nPM1300 进入 Ship 模式，断开电池对系统的供电 | nPM1300 在 SHPHLD 拉低 3008 ms 后唤醒主控，固件识别到此次按键唤醒后直接初始化菜单 |
+| 仅电池 | nPM1300 进入 Ship 模式，断开电池对系统的供电 | SHPHLD 低电平持续 32 ms 后唤醒主控，固件从首次按下采样起计时 3 秒。提前释放时保持黑屏并重新请求 Ship |
 | USB 有电 | 主控黑屏待机，屏幕、触摸和麦克风电源关闭 | 每隔约 20 ms 采样一次，按住满 3000 ms 开机，松开或读取出错则重新计时 |
 
 从 Ship 模式插入 USB 会使主控上电，仍需长按 K1 才进入菜单。黑屏待机时拔掉 USB，
 程序等待 PMIC 报告 VBUS 移除且按键已释放后请求 Ship。若一直按住 K1，计时继续。
 黑屏等待期间不启动 USB CDC、LVGL 和媒体服务，电脑可能看不到 COM 口。需要导入资源时先长按开机。
 
-纯电池唤醒时，固件只在第一次有效采样时判断是否已完成硬件长按。先排除 VBUS 供电和刚插入过 USB 的情况，
-再检查按键退出事件。若该事件缺失，主控上电复位时还可依据 PMIC 的 `RSTCAUSE.SHIPMODEEXIT` 或仍按住的 K1 判断。
-普通软件复位、调试复位以及待机期间拔掉 USB 不使用该补充判断。
-PMIC 的[复位原因](https://docs.nordicsemi.com/r/bundle/ps_npm1300/page/chapters/core_components/reset/doc/frontpage.html)仅记录首次复位，
-固件只读此寄存器，不清除错误日志。若断开再接入电池时正按住 K1，首次采样也可能直接启动。
+PMIC 的唤醒事件和复位原因只用于日志。开机和关机均按 K1 实时电平计时，按键释放或读取失败会清除本次计时。纯电池下短按也会短暂唤醒主控，未达到时长不会点亮屏幕。
 RTT 日志中 `Boot reset` 记录首次采样，`K1 accepted` 的 `uptime` 只计算主控上电后的时间。
 
 ### 长按关机
@@ -43,7 +82,7 @@ RTT 日志中 `Boot reset` 记录首次采样，`K1 accepted` 的 `uptime` 只�
 
 原理图第 3、5 页和[板级引脚表](../../board_doc/LM20B_PERIPHERAL_PINOUT.md)标明 K1 将 U11 的 SHPHLD 拉低。
 通过 I²C30（P0.06 SCL、P0.07 SDA，100 kHz，地址 0x6B）读取状态。P0.03 接 PMIC GPIO0，本功能不占用该引脚。
-复用 Zephyr nPM13xx MFD 初始化与稳压器驱动，保持 BUCK1 主控供电设置和充电配置不变。
+复用 Zephyr nPM13xx MFD 初始化与稳压器驱动，保持 BUCK1 主控供电设置不变。充电参数由电池模块独立配置。
 仅本例程在 overlay 中覆盖唤醒时长，启动时关闭 BUCK2 和 LDO2，按键通过后恢复 LCD、触摸及麦克风电源。
 
 - [开关机流程](src/e_badge_power.c)和[按键判定](src/e_badge_power_key.h)负责本板的供电、启动和关机策略。
@@ -52,14 +91,20 @@ RTT 日志中 `Boot reset` 记录首次采样，`K1 accepted` 的 `uptime` 只�
 
 ### 验证开关机行为
 
-在 SDK 根目录用主机 GCC 运行模拟寄存器测试。输出目录可由本例程 `build.ps1` 创建。
+在本例程目录构建独立的监测版本后，使用主机 GCC 运行 K1、模拟寄存器、充电事件和低电量测试。测试仅操作内存中的模拟寄存器。
 
 ```powershell
-gcc -std=c11 -Wall -Wextra -Werror -Icomponent/kernel/lierda_api/liot_pmic -Icomponent/kernel/port/zephyr -Iexamples/L-BT05M2A0-N-BADGE/demo/e_badge/src examples/L-BT05M2A0-N-BADGE/demo/e_badge/tests/test_power_key.c component/driver/pmic/src/liot_pmic_npm1300.c -o gccout/e_badge/test_power_key.exe
-.\gccout\e_badge\test_power_key.exe
+.\build.ps1 -BuildDir ..\..\..\..\gccout\e_badge\battery
+$core = '../../../../component/kernel/lierda_api/liot_pmic'
+$out = '../../../../gccout/e_badge/battery'
+gcc -std=c11 -Wall -Wextra -Werror -DENODATA=61 -Isrc "-I$core" "-I$core/battery" `
+    "-I$out/powerup" -I../../../../component/kernel/port/zephyr tests/test_badge_battery.c `
+    "$core/battery/charger.c" "$core/battery/battery_power.c" "$core/battery/battery_diagnostics.c" `
+    ../../../../component/driver/pmic/src/liot_pmic_battery.c -o "$out/test_badge_battery.exe"
+if ($LASTEXITCODE -eq 0) { & "$out/test_badge_battery.exe" }
 ```
 
-实板验证时先接电池。烧录复位后保持 USB 连接，检查短按保持黑屏、长按约 3 秒进入菜单。
+实板验证时先接电池。烧录复位后保持 USB 连接，检查短按保持黑屏、长按约 3 秒开始播放动画。
 再复位并在黑屏时拔掉 USB，排除调试器反向供电，测量 TP9、TP10 确认 Ship 断电。
 按住 K1 约 3.2 秒后松开，检查一次按键即可进入菜单，无需继续按到 5～6 秒。确认 TP9 为 1.8 V、TP10 为 2.9 V、TP12 为 1.8 V。
 进入菜单后短按 K1 应继续显示菜单。再次按住 3 秒，熄屏后松手，确认进入 Ship。
@@ -73,7 +118,7 @@ gcc -std=c11 -Wall -Wextra -Werror -Icomponent/kernel/lierda_api/liot_pmic -Icom
 
 - 中部使用 144×144 图标及名称；底部显示 8 个分页指示点，顶部留空。
 - 左滑下一项，右滑上一项，首尾循环；左右箭头也支持点击切换。
-- 点击当前图标或名称进入对应页面；相册长按屏幕 2.5 秒返回，其余页面使用返回按钮。
+- 点击当前图标或名称进入对应页面。相册长按屏幕 2.5 秒返回，G-sensor 从底部上滑或点击粉色条返回，其余页面使用返回按钮。
 - 识别为横向拖动后，图标和文字跟随手指移动；松手超过 60 像素翻页，否则回弹。
 - 横向拖动识别门槛为 24 像素，点击允许最多 10 像素移动；竖向移动不会进入功能。
 - 切页动画约 200 ms，其间的按压不触发功能进入；滑动松手不会被当作点击。
@@ -83,6 +128,30 @@ gcc -std=c11 -Wall -Wextra -Werror -Icomponent/kernel/lierda_api/liot_pmic -Icom
 界面只在 LVGL 主线程更新；录音服务和 Flash 写入各有后台线程，UI 回调仅提交请求。
 触摸保留 50 ms 补充轮询并关闭周期日志。
 
+## G-sensor 轨迹球
+
+打开第三个菜单项。上方 X、Y 显示重力分量估算的倾角，向右和向下为正。小球随倾斜移动，在圆形边界内回弹。快速往返摇动或点击右下角图标可以触发弹跳。动态加速度会影响角度，读数适合在静止时查看。
+
+把屏幕朝上平放，点击准星或“点击校准”，保持静止约 0.6 秒。程序跳过点击后的 160 ms，再用 20 个稳定样本计算零点。显示“请放平”时保留之前的零点。零点在本次运行期间有效，退出页面再进入仍保留，重启后清除。
+
+DA228EC 与 ES8375 共用 I²C21。传感器地址为 `0x27`，量程 ±4 g，芯片输出速率 125 Hz。页面打开时主循环每约 20 ms 读取三轴，退出时请求传感器休眠。通信失败时隐藏球和读数，显示“传感器异常”，每秒重试。RTT 日志模块为 `badge_gsensor`。
+
+当前板子默认保留 X、Y 轴序，两轴均反向。分别降低屏幕的右侧和下沿，预期小球向右和向下移动，对应角度为正。若更换安装方向，在 `prj.conf` 中切换下表对应选项后重新编译。程序先处理轴交换，再处理各轴反向。
+
+| 现象 | 配置选项 |
+| --- | --- |
+| 左右倾斜变成上下移动 | `CONFIG_E_BADGE_GSENSOR_SWAP_XY` |
+| 左右方向相反 | `CONFIG_E_BADGE_GSENSOR_INVERT_X` |
+| 上下方向相反 | `CONFIG_E_BADGE_GSENSOR_INVERT_Y` |
+
+在本目录用主机 GCC 运行驱动与运动算法测试，不需要连接开发板。
+
+```powershell
+$component = "../../../../component"
+gcc -std=c11 -Wall -Wextra -Werror -Isrc/gsensor "-I$component/kernel/lierda_api/liot_accel" "-I$component/kernel/port/zephyr" src/gsensor/gsensor_motion.c "$component/driver/accel/da228ec.c" tests/gsensor_test.c -lm -o "$env:TEMP/gsensor_test.exe"
+if ($LASTEXITCODE -eq 0) { & "$env:TEMP/gsensor_test.exe" }
+```
+
 ## 录音与历史
 
 录音和历史页采用 v3 素材的浅色/深色配色、声波与麦克风图标、细描边卡片和粉色底部返回条。
@@ -91,7 +160,7 @@ gcc -std=c11 -Wall -Wextra -Werror -Icomponent/kernel/lierda_api/liot_pmic -Icom
    返回菜单也会停止并保存。录音状态不再依赖手指是否一直按住按钮。
 2. ES8375 以 8 kHz、16 bit 单声道采集，丢弃 128 ms 暖机数据后计时。
    新录音采用定点 Opus（20 ms、16 kbps CBR、默认复杂度 1、语音模式，可用 `CONFIG_AUDIO_RECORDER_OPUS_COMPLEXITY` 调整）。
-   沿用 +24 dB 数字麦克风增益、100% 播放音量和自动时隙选择，可通过 Kconfig 调整。
+   沿用 +24 dB 数字麦克风增益、30% 默认播放音量和自动时隙选择，可通过 Kconfig 调整。
 3. 采集、压缩与 Flash 写入并行；停止只处理尾帧和提交记录。
    保存失败保留已校验的 Flash 前段及 RAM 尾段，点击麦克风重试，不重复编码失败包。
 4. **不设置固定录音条数上限**。1 MiB 空间按 4 KiB 块分配，短录音少占块，长录音按需连接新块；
@@ -410,8 +479,11 @@ bash examples/L-BT05M2A0-N-BADGE/demo/e_badge/tests/run_opus.sh
 
 在主菜单选择“设置”，列表包含：
 
-- **主题设置**：显示当前“白天”或“黑夜”，点击后进入选择页。点击任一选项立即切换全界面的
+- **显示与亮度** 进入后查看当前主题和亮度百分比。点击任一选项立即切换全界面的
   背景、文字、菜单图标和返回按钮，选中项显示粉色描边与圆点。返回先回到设置列表，再回到主菜单。
+  点击或拖动亮度条可在 1%～100% 范围内实时调光。满格时 PWM21 每 1 ms 输出 999 µs 高电平，避免切换到恒定输出。关机仍使用 0% 关闭背光。切换主题保留当前亮度，重启后恢复 `CONFIG_BADGE_LCD_BRIGHTNESS`（默认 30%）。
+- **音量** 点击或拖动粉色滑条调整音乐和录音回放音量。范围 0%～100%，0% 时启用 ES8375 输出静音，麦克风增益不变。仅在音量调节页显示百分比。退出播放页会停止播放，下次播放时应用所选音量。设置保存在 RAM，重启后恢复 `CONFIG_E_BADGE_PLAYBACK_VOLUME`（默认 30%）。
+- **电池** 每秒刷新一次电量、电池电压、瞬时电池电流和充电阶段。负值表示充电，正值表示放电，无效电流显示 `-- mA`。页面只读，点击返回回到设置列表。
 - **字号设置**：仅显示“待开放”占位项，点击不跳转，也不改变字号。
 
 主题在本次开机期间保存在 RAM 中，离开设置页后继续生效；重启恢复编译配置的默认主题，
@@ -482,8 +554,7 @@ SVG 在电脑端离线转换为 RGB565+A8，再做逐行 RLE 无损压缩，原�
 ## Flash 优化
 
 保留全部菜单、两套主题及设置交互，将图标从原始 RGB565+A8 改为无损逐行 RLE。
-原菜单的 20 张图标由 1022976 字节减少到 194904 字节；加入录音和音乐图标后共 40 张，
-原始数据 1222656 字节、RLE 数据 256000 字节。原始 SVG 和生成脚本继续保留。
+加入录音、音乐和电池状态图标后共 54 张，原始数据 1319424 字节、RLE 数据 275080 字节。原始 SVG 和生成脚本继续保留。
 解码复用 LVGL 的行缓冲，最大像素行 432 字节，不使用整图解压缓存。
 代价是绘制时增加解码计算，实际滑动手感需上板确认。
 
@@ -594,7 +665,8 @@ GC9B72 的 40/80 行发送均通过主机验证，覆盖数据、行跨度、字
 | [相册服务](src/album/e_badge_album_service.c) | 后台解码、导入、取消及资源交接 |
 | [图片导入工具](tools/upload_images.py) | PNG/GIF 打包、原生 USB 导入及状态查询 |
 | [e_badge_image.c](src/e_badge_image.c) | 逐行 RLE 无损图片解码、格式和边界检查 |
-| [e_badge_ui.c](src/e_badge_ui.c) | 8 项轮播、手势与点击处理、设置列表、主题切换和页面返回 |
+| [e_badge_ui.c](src/e_badge_ui.c) | 8 项轮播、手势与点击处理、设置列表、主题切换、页面返回、电量显示与充电状态告警 |
+| [battery/e_badge_battery.c](src/battery/e_badge_battery.c) | 电池采样、充电管理、剩余电量估算和诊断日志 |
 | [e_badge_display.c](src/lvgl_port/e_badge_display.c) | LVGL RGB565 显示适配 |
 | [e_badge_panel.c](src/lvgl_port/e_badge_panel.c) | 本例程 RGB 顺序、连续缓冲直接发送与回退 |
 | [板级 overlay](boards/nrf54lm20dk_nrf54lm20b_cpuapp.overlay) | BADGE 接线引用和 RAM 保留区 |

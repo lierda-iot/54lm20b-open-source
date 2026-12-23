@@ -24,6 +24,8 @@
 | `CONFIG_BADGE_WS_HOST`、`CONFIG_BADGE_WS_PORT`、`CONFIG_BADGE_WS_PATH` | 云端 WebSocket 地址 |
 | `CONFIG_BADGE_WS_TEXT` | 要发送的 UTF-8 文本，默认 `12345` |
 | `CONFIG_BADGE_WS_TIMEOUT_MS` | TCP 连接、WebSocket 握手及发送的超时，默认 10000 ms |
+| `CONFIG_NET_SOCKETS_DNS_TIMEOUT` | 域名解析总等待时间，本示例设置为 10000 ms |
+| `CONFIG_NET_SOCKETS_DNS_BACKOFF_INTERVAL` | 首轮 DNS 等待 2000 ms。无响应时，Zephyr 在剩余时间内按指数退避重试，不重新拨号或重复发送业务文本 |
 | `CONFIG_BADGE_WS_EXTRA_HEADER` | 可选 HTTP 请求头，默认留空 |
 | `CONFIG_BADGE_MODEM_BAUDRATE`、`CONFIG_BADGE_MODEM_POWER_SETTLE_MS` | 主控串口速率与蜂窝电源稳定等待时间 |
 
@@ -71,6 +73,8 @@ Windows 构建使用 NCS v3.4.0。脚本默认从 `C:/ncs/v3.4.0` 和 `C:/ncs/to
 
 ## 运行与验收
 
+**纯电池上报已通过实板验证。** 2026-12-22 实测中，PPP 联网后首次 DNS 查询用时 65 ms，WebSocket 握手成功，云端确认收到本次上报。CAT1 关机并释放供电后，M20B 继续输出心跳。65 ms 是该次测量值，弱网下的超时重试仍需实板验证。
+
 也可在烧录工具释放探针后，通过 SEGGER RTT 通道 0 查看输出。使用 [capture_rtt.py](tests/capture_rtt.py) 时，用工具链 `arm-zephyr-eabi-nm` 从本次 `zephyr.elf` 读取 `_SEGGER_RTT` 地址，将下面两个占位值替换为实际值。按需用 `--dll` 指定本机 `JLink_x64.dll` 路径。
 
 ```powershell
@@ -82,6 +86,7 @@ python .\tests\capture_rtt.py --serial '<探针序列号>' --address '0x<RTT地�
 | 验收项 | 观察结果 |
 | --- | --- |
 | 启动与入网 | `Power check passed`、`CAT1 EN on`，随后 AT 有效应答，SIM 就绪并注册成功 |
+| 域名解析 | `PPP DNS server` 显示当前 PPP 接口启用的 DNS 地址。`DNS resolved` 或 `DNS failed` 后的 `elapsed_ms` 是本次解析总耗时，包含内部重试。失败时保留解析错误码，随后关闭 PPP |
 | PPP 与发送 | `PPP phase running`、`L4 connected`、IPv4 地址和 `WebSocket handshake OK`。发送后主动关闭 PPP，正常退出也会出现 `L4 disconnected` |
 | 关闭 CAT1 | `POWERED DOWN`、`EN off rc=0`、`module shutdown confirmed=1`，最后输出 `Text sent, session complete, M20B running` |
 | 保护 | `RESET_BLOCKED` 表示复位原因不允许启用 CAT1，`POWER_CHECK_FAILED` 表示自检失败，`POWER TRIP` 表示运行中触发保护。核对 `reason`、`rc` 及 EN 关断结果 |
@@ -89,3 +94,5 @@ python .\tests\capture_rtt.py --serial '<探针序列号>' --address '0x<RTT地�
 | 主控持续运行 | 单次业务结束或拦截后立即输出 `M20B alive`，此后每 30 秒一次。核对 `uptime_s` 递增，`session_rc` 为会话返回值，`power_rc` 为运行监测首次故障码。启动即被拦截时只看 `power_rc=0` 不能判定自检通过 |
 
 若启动被拦截，先查看复位原因和调试状态，再核对 VBAT、VSYS、VBUS、芯片温度、停充门限、DIE、CHG、ERR 及判定原因。会话失败时按日志中的首个错误定位。
+
+`PPP DNS snapshot busy` 表示暂时无法读取服务器列表，`PPP DNS: no active IPv4 server` 表示当时未找到本接口启用的 IPv4 DNS。两种情况都会继续尝试解析。若出现 `DNS failed: -101`，结合耗时判断是否触及解析时限。随后出现的 `Session failed: -118` 是同次解析失败在会话层的返回值。

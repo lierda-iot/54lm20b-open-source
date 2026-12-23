@@ -20,6 +20,15 @@ int liot_pmic_port_read(uint8_t base, uint8_t offset, uint8_t *value)
     return mfd_npm13xx_reg_read(pmic, base, offset, value);
 }
 
+int liot_pmic_port_read_burst(uint8_t base, uint8_t offset, uint8_t *values, size_t len)
+{
+    if (!device_is_ready(pmic))
+    {
+        return -ENODEV;
+    }
+    return mfd_npm13xx_reg_read_burst(pmic, base, offset, values, len);
+}
+
 int liot_pmic_port_write(uint8_t base, uint8_t offset, uint8_t value)
 {
     if (!device_is_ready(pmic))

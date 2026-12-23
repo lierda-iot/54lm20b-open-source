@@ -1,5 +1,20 @@
 mainmenu "e_badge electronic badge menu"
 
+config E_BADGE_CY572829_VERIFIED
+    bool "CON3 verified as CY572829-1S1P with 10 kOhm B3435 NTC"
+    default n
+
+config E_BADGE_AUTO_CHARGE
+    bool "Automatic charging on USB, including dark standby"
+    depends on E_BADGE_CY572829_VERIFIED
+    default n
+
+config OPENSDK_LCD_PWM_KEEP_RUNNING_AT_MAX
+    bool
+    default y
+    help
+      Keep PWM21 active at maximum brightness on the BADGE backlight.
+
 config BADGE_LCD_BRIGHTNESS
     int "BADGE backlight brightness (percent)"
     default 30
@@ -17,9 +32,18 @@ config APP_TOUCH_QUIET_LOG
     bool "Suppress periodic touch logs"
     default y
 
-config MUSIC_PLAYER_VOLUME
-    int "MP3 playback volume (percent)"
-    default 100
+config E_BADGE_GSENSOR_SWAP_XY
+    bool "Swap accelerometer X and Y before applying screen signs"
+
+config E_BADGE_GSENSOR_INVERT_X
+    bool "Invert horizontal G-sensor movement"
+
+config E_BADGE_GSENSOR_INVERT_Y
+    bool "Invert vertical G-sensor movement"
+
+config E_BADGE_PLAYBACK_VOLUME
+    int "Initial music and recording playback volume (percent)"
+    default 30
     range 0 100
 
 rsource "../../../../component/thirdparty/mp3/Kconfig"
@@ -32,11 +56,6 @@ config AUDIO_RECORDER_MIC_GAIN_DB
     int "ES8375 microphone digital gain (dB)"
     default 24
     range -31 32
-
-config AUDIO_RECORDER_PLAYBACK_VOLUME
-    int "Recording playback volume (percent)"
-    default 100
-    range 0 100
 
 config AUDIO_RECORDER_INPUT_SLOT
     int "Microphone I2S slot (-1 auto, 0 left, 1 right)"

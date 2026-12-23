@@ -5,6 +5,8 @@
 
 #define LV_COLOR_DEPTH 16
 #define LV_COLOR_16_SWAP 0
+/* Allow the boot wordmark's temporary zoom layer. LCD output stays opaque RGB565. */
+#define LV_COLOR_SCREEN_TRANSP 1
 #define LV_MEM_CUSTOM 0
 #define LV_MEM_SIZE (64U * 1024U)
 #define LV_DISP_DEF_REFR_PERIOD 16
@@ -21,6 +23,7 @@
 #define LV_FONT_MONTSERRAT_12 1
 #define LV_FONT_MONTSERRAT_14 1
 #define LV_FONT_MONTSERRAT_16 1
+#define LV_FONT_MONTSERRAT_32 1
 #define LV_FONT_DEFAULT &lv_font_montserrat_14
 #define LV_USE_LABEL 1
 #define LV_USE_BTN 1

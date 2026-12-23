@@ -17,12 +17,13 @@ config BADGE_MODEM_POWER_SETTLE_MS
     default 2000
     range 1 10000
 config BADGE_MODEM_MAX_ON_S
-    int "CAT1 单次连续供电上限（秒）"
+    int "CAT1 进入驻网监测前的连续供电上限（秒）"
     depends on BADGE_MODEM_POWER_CONTROL && !BADGE_REFERENCE_DK
     default 600
     range 1 2147483647
     help
-      从运行监测开始计时，覆盖搜网、数据收发和模组关机。
+      从运行监测开始计时，覆盖搜网、数据收发、AT 交接和失败关机。
+      成功进入驻网监测后仅解除此时限，供电故障保护仍生效。
       到达上限时隔离 UART 并关闭 CAT1 供电，M20B 继续运行。
 config BADGE_MODEM_BAUDRATE
     int "模组运行波特率"

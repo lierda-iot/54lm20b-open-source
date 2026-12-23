@@ -113,8 +113,14 @@ static void tcp_close(void *ctx, int tcp)
 
 static int run_once(void)
 {
-    const struct session_ops ops = {modem_link_open, tcp_open, ws_open, send_text,
-                                    ws_close, tcp_close, modem_link_close};
+    const struct session_ops ops = {
+        .link_open = modem_link_open, .tcp_open = tcp_open, .ws_open = ws_open,
+        .send_text = send_text, .ws_close = ws_close, .tcp_close = tcp_close,
+        .link_close = modem_link_close,
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+        .start_monitor = modem_start_monitor,
+#endif
+    };
     int valid = session_validate(CONFIG_BADGE_WS_HOST, CONFIG_BADGE_WS_PORT,
                                 CONFIG_BADGE_WS_PATH, CONFIG_BADGE_WS_TEXT,
                                 CONFIG_BADGE_WS_EXTRA_HEADER);
@@ -124,16 +130,19 @@ static int run_once(void)
     }
     LOG_INF("Starting single PPP + WebSocket session");
     int result = session_run(&ops, NULL, CONFIG_BADGE_WS_TEXT);
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+    if (result == 0) {
+        /* 监测已接管，直到保护触发才释放。不能在此再次拨号或发送。 */
+        result = modem_monitor_loop();
+        modem_link_close(NULL);
+    }
+#endif
     if (modem_power_fault()) {
         LOG_ERR("Session stopped by power protection: %d, M20B running, no retry",
                 modem_power_fault());
         return modem_power_fault();
     }
     if (result == 0) {
-        if (modem_close_error()) {
-            LOG_ERR("Text sent, CAT1 shutdown failed (%d), M20B running", modem_close_error());
-            return modem_close_error();
-        }
         LOG_INF("Text sent, session complete, M20B running. Verify server receipt separately.");
     } else {
         LOG_ERR("Session failed: %d, no retry, M20B running", result);

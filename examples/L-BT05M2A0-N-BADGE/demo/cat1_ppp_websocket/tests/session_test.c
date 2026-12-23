@@ -1,4 +1,5 @@
 #include "session.h"
+#include "badge_power.h"
 #include <assert.h>
 #include <errno.h>
 #include <stdio.h>
@@ -31,7 +32,9 @@ static int probe_baud(void *p, unsigned rate)
     mark(f, rate == 115200 ? 'A' : 'B');
     return rate == 115200 ? f->link_error : f->tcp_error;
 }
-static const struct session_ops ops={link_open,tcp_open,ws_open,send_text,ws_close,tcp_close,link_close};
+static int start_monitor(void *p) { mark(p,'M'); return 0; }
+static int failed_handoff(void *p) { mark(p,'M'); return -EBUSY; }
+static const struct session_ops ops={link_open,tcp_open,ws_open,send_text,ws_close,tcp_close,link_close,NULL};
 
 int main(void)
 {
@@ -39,6 +42,18 @@ int main(void)
     assert(session_run(&ops,&f,"12345")==0);
     assert(strcmp(f.trace,"LTWSwtl")==0);
     puts("PASS: 单次发送与逆序释放，包含合法描述符0");
+    struct session_ops badge=ops;
+    badge.start_monitor=start_monitor;
+    f=(struct fake){.send_result=5};
+    assert(session_run(&badge,&f,"12345")==0 && strcmp(f.trace,"LTWSwtM")==0);
+    f=(struct fake){.send_result=2};
+    assert(session_run(&badge,&f,"12345")==-EIO && strcmp(f.trace,"LTWSwtl")==0);
+    f=(struct fake){.ws_error=-EPROTO};
+    assert(session_run(&badge,&f,"12345")==-EPROTO && strcmp(f.trace,"LTWtl")==0);
+    badge.start_monitor=failed_handoff;
+    f=(struct fake){.send_result=5};
+    assert(session_run(&badge,&f,"12345")==-EBUSY && strcmp(f.trace,"LTWSwtMl")==0);
+    puts("PASS: 仅完整发送且串口交接成功后保留驻网，失败按原顺序释放");
     f=(struct fake){.send_result=2};
     assert(session_run(&ops,&f,"12345")==-EIO);
     assert(strcmp(f.trace,"LTWSwtl")==0);
@@ -107,5 +122,37 @@ int main(void)
     assert(session_sim_status("\r\n+CPIN: READY\r\n\r\nOK\r\n")==0);
     assert(session_sim_status("\r\n+CPIN: READYX\r\n\r\nOK\r\n")==-EIO);
     puts("PASS: CPIN精确识别SIM缺失、锁定、可用及截断应答");
+    char id[21];
+    assert(session_iccid("\r\n+ECICCID: 00123456789012345678\r\n\r\nOK\r\n",id,sizeof(id))==0);
+    assert(strcmp(id,"00123456789012345678")==0);
+    assert(session_iccid("+ECICCID: \"0012345678901234567\"\r\nOK\r\n",id,sizeof(id))==0);
+    assert(strcmp(id,"0012345678901234567")==0);
+    assert(session_iccid("+ECICCID: 12345\r\nOK\r\n",id,sizeof(id))==-EPROTO && !id[0]);
+    assert(session_iccid("+ECICCID: 123456789012345678901\r\nOK\r\n",id,sizeof(id))==-EPROTO);
+    assert(session_iccid("+ECICCID: 12345678901234567890\r\n",id,sizeof(id))==-EPROTO);
+    assert(session_iccid("+ECICCID: 12345678901234567890\r\nOK\r\n",id,20)==-ENOSPC);
+    puts("PASS: ICCID 保留前导零，检查引号、长度、终止符和输出空间");
+    char quality[64];
+    assert(session_csq("+CSQ: 22,0\r\nOK\r\n",quality,sizeof(quality))==0);
+    assert(strcmp(quality,"CSQ=22 RSSI=-69dBm BER=0")==0);
+    assert(session_csq("+CSQ: 0, 7\r\nOK\r\n",quality,sizeof(quality))==0);
+    assert(strstr(quality,"RSSI<=-113dBm"));
+    assert(session_csq("+CSQ: 31,99\r\nOK\r\n",quality,sizeof(quality))==0);
+    assert(strstr(quality,"RSSI>=-51dBm"));
+    assert(session_csq("+CSQ: 99,99\r\nOK\r\n",quality,sizeof(quality))==0);
+    assert(strstr(quality,"RSSI=unknown"));
+    assert(session_csq("+CSQ: 32,1\r\nOK\r\n",quality,sizeof(quality))==-EPROTO && !quality[0]);
+    assert(session_csq("+CSQ: 1,8\r\nOK\r\n",quality,sizeof(quality))==-EPROTO);
+    assert(session_csq("+CSQ: 1,3,4\r\nOK\r\n",quality,sizeof(quality))==-EPROTO);
+    assert(session_csq("+CSQ: 1,3\r\nERROR\r\n",quality,sizeof(quality))==-EPROTO);
+    assert(session_csq("+CSQ: 1,3\r\n+CSQ: 2,4\r\nOK\r\n",quality,sizeof(quality))==-EPROTO);
+    puts("PASS: CSQ 强度换算、上下界、未知值和无效响应不沿用旧值");
+    assert(badge_power_guard(0,599999,600000,false)==0);
+    assert(badge_power_guard(0,600000,600000,false)==-ETIME);
+    assert(badge_power_guard(0,600001,600000,false)==-ETIME);
+    assert(badge_power_guard(0,600001,600000,true)==0);
+    assert(badge_power_guard(-ERANGE,600001,600000,false)==-ERANGE);
+    assert(badge_power_guard(-ERANGE,600001,600000,true)==-ERANGE);
+    puts("PASS: 仅监测阶段跳过供电时限，电源故障始终优先");
     return 0;
 }

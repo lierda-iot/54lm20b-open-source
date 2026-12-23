@@ -13,6 +13,8 @@ struct session_ops {
     void (*ws_close)(void *ctx, int ws, int tcp);
     void (*tcp_close)(void *ctx, int tcp);
     void (*link_close)(void *ctx);
+    /* 仅完整发送后调用，成功则把链路交给信号监测，失败仍由会话清理。 */
+    int (*start_monitor)(void *ctx);
 };
 
 int session_run(const struct session_ops *ops, void *ctx, const char *text);
@@ -29,6 +31,8 @@ int session_probe_baud(int (*probe)(void *ctx, unsigned rate), void *ctx,
 int session_cereg_status(const char *response);
 bool session_cell_registered(int status);
 int session_sim_status(const char *response);
+int session_iccid(const char *response, char *out, size_t capacity);
+int session_csq(const char *response, char *out, size_t capacity);
 bool session_at_has_cme_error(const char *response);
 
 #endif

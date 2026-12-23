@@ -3,6 +3,7 @@
 #include "ws_config.h"
 #include "modem.h"
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <zephyr/kernel.h>
@@ -23,8 +24,14 @@ static int tcp_open(void *ctx)
     struct zsock_addrinfo *addresses = NULL;
     char port[6];
     snprintf(port, sizeof(port), "%u", CONFIG_BADGE_WS_PORT);
+    const uint32_t start_ms = k_uptime_get_32();
     int err = zsock_getaddrinfo(CONFIG_BADGE_WS_HOST, port, &hints, &addresses);
-    if (err != 0) { LOG_ERR("DNS failed: %d", err); return -EHOSTUNREACH; }
+    const uint32_t elapsed_ms = k_uptime_get_32() - start_ms;
+    if (0 != err) {
+        LOG_ERR("DNS failed: %d elapsed_ms=%u", err, elapsed_ms);
+        return -EHOSTUNREACH;
+    }
+    LOG_INF("DNS resolved elapsed_ms=%u", elapsed_ms);
     int fd = -1, result = -EHOSTUNREACH;
     for (struct zsock_addrinfo *a = addresses; a != NULL; a = a->ai_next) {
         if (modem_power_fault()) { result = modem_power_fault(); break; }

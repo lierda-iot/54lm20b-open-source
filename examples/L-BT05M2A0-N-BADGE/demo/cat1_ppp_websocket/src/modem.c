@@ -17,6 +17,7 @@
 #include <zephyr/logging/log_core.h>
 #include <zephyr/logging/log_ctrl.h>
 #include <zephyr/net/conn_mgr_monitor.h>
+#include <zephyr/net/dns_resolve.h>
 #include <zephyr/net/net_if.h>
 #include <zephyr/net/net_ip.h>
 #include <zephyr/net/net_mgmt.h>
@@ -712,6 +713,40 @@ static void log_ppp_ipv4_address(void)
 	LOG_INF("PPP IPv4 address: %s", ipv4_text);
 }
 
+static void log_ppp_dns_servers(void)
+{
+	struct dns_resolve_context *ctx = dns_resolve_get_default();
+	const int if_index = net_if_get_by_iface(s_ppp_iface);
+	struct net_in_addr servers[CONFIG_DNS_RESOLVER_MAX_SERVERS] = {0};
+	size_t count = 0;
+
+	/* 只复制本接口协商且已启用的地址。诊断不等待解析器，也不在锁内打印。 */
+	if (0 != k_mutex_lock(&ctx->lock, K_NO_WAIT)) {
+		LOG_WRN("PPP DNS snapshot busy");
+		return;
+	}
+	for (size_t i = 0; i < ARRAY_SIZE(ctx->servers) && count < ARRAY_SIZE(servers); ++i) {
+		const struct dns_server *server = &ctx->servers[i];
+
+		if (DNS_SOURCE_PPP == server->source && if_index == server->if_index &&
+		    0 <= server->sock && NET_AF_INET == server->dns_server.sa_family) {
+			servers[count++] = net_sin(&server->dns_server)->sin_addr;
+		}
+	}
+	k_mutex_unlock(&ctx->lock);
+
+	if (0 == count) {
+		LOG_WRN("PPP DNS: no active IPv4 server");
+	}
+	for (size_t i = 0; i < count; ++i) {
+		char text[NET_INET_ADDRSTRLEN] = {0};
+
+		if (NULL != net_addr_ntop(NET_AF_INET, &servers[i], text, sizeof(text))) {
+			LOG_INF("PPP DNS server: %s", text);
+		}
+	}
+}
+
 static int wait_for_l4_connected(void)
 {
 	const int64_t deadline = k_uptime_get() + PPP_CONNECT_TIMEOUT_MS;
@@ -803,6 +838,7 @@ int modem_link_open(void *ctx)
     err = bring_up_ppp_link();
     if (err == 0) {
         log_ppp_ipv4_address();
+        log_ppp_dns_servers();
         reduce_ppp_log_verbosity_after_linkup();
     }
     return err;

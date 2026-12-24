@@ -146,7 +146,9 @@ def main():
                  "e_badge_font_boot", Path(__file__).parent / "e_badge_font_boot.c")
         generate(ft, library, font, 32, "Lierda Ai",
                  "e_badge_font_logo", Path(__file__).parent / "e_badge_font_logo.c")
-        generate(ft, library, font, 24, "相册录音设置探索更多音乐G-sensor GNSS AI Robot显示与亮度屏幕☀字号白天黑夜待开放充电池量压流阶段恒预完成暂停放故障锁定未启用空闲供补充0123456789ABCDEFUVS%-",
+        generate(ft, library, font, 24, "相册录音设置探索更多音乐G-sensor GNSS AI Robot显示与亮度屏幕☀字号白天黑夜待开放充电池量压流阶段恒预完成暂停放故障锁定未启用空闲供补充0123456789ABCDEFUVS%-"
+                 "碰一碰加好友正在搜索设备发现请再靠近一点连接中交换信息成功蓝牙异常重试"
+                 "接收发送点击等待数据准备失败未就绪不可用已订阅",
                  "e_badge_font_menu", Path(__file__).parent / "e_badge_font_menu.c")
         source = Path(__file__).resolve().parents[2] / "src/e_badge_recorder.c"
         strings = re.findall(r'"(?:\\.|[^"\\])*"', source.read_text())

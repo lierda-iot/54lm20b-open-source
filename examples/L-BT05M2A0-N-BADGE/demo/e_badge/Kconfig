@@ -41,6 +41,13 @@ config E_BADGE_GSENSOR_INVERT_X
 config E_BADGE_GSENSOR_INVERT_Y
     bool "Invert vertical G-sensor movement"
 
+config E_BADGE_FRIEND_RSSI
+    int "Friend proximity entry threshold (dBm)"
+    range -100 -20
+    default -80
+    help
+      Entry threshold for automatic friend connection. Calibrate on two badges.
+
 config E_BADGE_PLAYBACK_VOLUME
     int "Initial music and recording playback volume (percent)"
     default 30

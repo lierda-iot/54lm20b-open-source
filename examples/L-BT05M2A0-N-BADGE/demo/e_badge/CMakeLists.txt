@@ -11,6 +11,7 @@ set(RECORDER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/recorder")
 set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/src/lvgl_port")
 target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c src/e_badge_recorder.c src/e_badge_music.c src/e_badge_music_backend.c src/e_badge_audio.c src/e_badge_mp3_memory.c src/e_badge_album.c
     src/e_badge_gsensor.c src/gsensor/gsensor_motion.c
+    src/friend/connection.c src/friend/exchange.c src/friend/proximity.c src/friend/channel.c
     src/album/e_badge_album_codec.c src/album/e_badge_album_png.c src/album/e_badge_album_delta.c
     src/album/e_badge_album_canvas.c src/album/e_badge_album_image.c
     src/album/e_badge_album_store.c src/album/e_badge_album_service.c

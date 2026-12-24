@@ -7,6 +7,14 @@ config OPENSDK_CODEC
       supply. Requires board audio-codec, codec-power and i2s-node0 aliases.
       TDM must use PCLK and queue depths of at least four blocks.
 
+config OPENSDK_CODEC_EXTERNAL_PCM
+    bool "Application supplies PCM queue storage during codec use"
+    depends on OPENSDK_CODEC
+    help
+      The application provides liot_codec_port_pcm_storage() and reserves
+      its two buffers for the full codec lifetime, including shutdown.
+      DMA slabs remain private to the transport.
+
 config OPENSDK_CODEC_ES8311
     bool "ES8311 register driver"
     depends on OPENSDK_CODEC

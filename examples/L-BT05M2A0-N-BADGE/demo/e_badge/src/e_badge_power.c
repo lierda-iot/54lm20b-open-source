@@ -1,5 +1,6 @@
 #include "e_badge_power.h"
 #include "e_badge_gsensor.h"
+#include "friend/connection.h"
 #include "battery/e_badge_battery.h"
 #include "e_badge_power_key.h"
 #include "e_badge_audio.h"
@@ -145,6 +146,7 @@ void e_badge_power_shutdown(void)
         return;
     }
 
+    friend_close();
     bool album_done = false, music_done = false;
     while (!album_done || !music_done)
     {

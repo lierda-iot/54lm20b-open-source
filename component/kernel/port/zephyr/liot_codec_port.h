@@ -30,6 +30,13 @@ extern "C" {
 #define LIOT_CODEC_PORT_DEVICE_NODE  DT_ALIAS(audio_codec)
 #define LIOT_CODEC_PORT_POWER_NODE   DT_ALIAS(codec_power)
 
+#ifdef CONFIG_OPENSDK_CODEC_EXTERNAL_PCM
+struct liot_codec_pcm_storage {
+    uint32_t tx[8][257], rx[8][257]; /* Eight 1024-byte blocks + length per direction. */
+};
+struct liot_codec_pcm_storage *liot_codec_port_pcm_storage(void);
+#endif
+
 /* The Codec lacks a YAML binding in the current SDK. Read reg through DT,
  * obtain the I2C controller from I2C_NODE, and do not DEVICE_DT_GET the Codec
  * node until a matching Codec driver is provided. The transport implementation

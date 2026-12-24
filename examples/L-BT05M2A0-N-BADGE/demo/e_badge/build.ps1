@@ -10,4 +10,10 @@ $BuildDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSP
 $westArgs = @('build', '--no-sysbuild', '-s', $PSScriptRoot, '-d', $BuildDir, '-b', $Board)
 if ($Pristine) { $westArgs += '--pristine=always' }
 & "$PSScriptRoot\invoke-west.ps1" -NcsBase $NcsBase -ToolchainBase $ToolchainBase -WestArgs $westArgs
-exit $LASTEXITCODE
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# Keep the Zephyr runner's original image and publish a copy at the build root.
+$image = Join-Path $BuildDir 'zephyr.hex'
+Copy-Item -LiteralPath (Join-Path $BuildDir 'zephyr\zephyr.hex') -Destination $image
+Write-Host "Firmware: $image"
+exit 0

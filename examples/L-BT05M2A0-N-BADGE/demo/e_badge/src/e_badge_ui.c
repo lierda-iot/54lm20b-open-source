@@ -7,6 +7,8 @@
 #include "e_badge_music.h"
 #include "e_badge_album.h"
 #include "e_badge_gsensor.h"
+#include "friend/connection.h"
+#include <string.h>
 #include "e_badge_image.h"
 #include "e_badge_icons.h"
 #include <zephyr/kernel.h>
@@ -22,7 +24,7 @@ LV_FONT_DECLARE(e_badge_font_logo);
 #define THEME_TOP 110
 #define THEME_WIDTH 128
 #define THEME_HEIGHT 58
-#define MENU_COUNT 8
+#define MENU_COUNT 9
 #define TAP_LIMIT 10
 #define DRAG_LOCK 24
 #define SWIPE_COMMIT 60
@@ -42,7 +44,8 @@ enum e_badge_page
     PAGE_RECORDER,
     PAGE_MUSIC,
     PAGE_ALBUM,
-    PAGE_GSENSOR
+    PAGE_GSENSOR,
+    PAGE_FRIEND
 };
 struct e_badge_palette
 {
@@ -62,6 +65,7 @@ static const struct
     {"相册", E_BADGE_ICON_ALBUM},       {"录音", E_BADGE_ICON_RECORDER}, {"G-sensor", E_BADGE_ICON_GSENSOR},
     {"GNSS", E_BADGE_ICON_GNSS},        {"设置", E_BADGE_ICON_SETTINGS}, {"AI Robot", E_BADGE_ICON_AI_ROBOT},
     {"探索更多", E_BADGE_ICON_EXPLORE}, {"音乐", E_BADGE_ICON_MUSIC},
+    {"碰一碰加好友", E_BADGE_ICON_BUMP_FRIEND},
 };
 enum hit
 {
@@ -69,6 +73,7 @@ enum hit
     HIT_PREV,
     HIT_NEXT,
     HIT_ENTER,
+    HIT_SEND,
     HIT_BACK,
     HIT_THEME_SETTING,
     HIT_CHARGE,
@@ -105,6 +110,7 @@ static struct
 {
     lv_obj_t *root, *menu, *function, *settings, *theme_page, *recorder, *music, *album, *rim;
     lv_obj_t *gsensor;
+    lv_obj_t *friend_page, *friend_image, *friend_status, *friend_name, *friend_address, *friend_bar;
     lv_obj_t *charge_page, *charge_labels[4], *charge_values[4], *charge_arrow;
     lv_obj_t *battery_icon, *alert, *alert_icon, *alert_text;
     struct e_badge_battery_view reading;
@@ -123,6 +129,23 @@ static struct
     enum e_badge_page page;
     bool active, moved, swiping, animating, night;
 } e_badge_ui_state;
+
+enum { FRAME_X = 53, FRAME_W = 254, FRAME_H = 66, RX_TOP = 155, TX_TOP = 230 };
+static struct friend_view friend_display;
+static bool send_pressed;
+
+static bool send_enabled(void)
+{
+    enum friend_tx_state state = friend_display.frames.state;
+    return friend_has_channel(friend_display.stage) &&
+           (state == TX_READY || state == TX_SENT || state == TX_FAILED);
+}
+
+static void invalidate_frame(int top)
+{
+    lv_area_t area = {FRAME_X, top, FRAME_X + FRAME_W - 1, top + FRAME_H - 1};
+    lv_obj_invalidate_area(e_badge_ui_state.friend_page, &area);
+}
 
 static const struct e_badge_palette *e_badge_ui_palette(void)
 {
@@ -327,7 +350,7 @@ static void e_badge_ui_refresh_menu(void)
         bool selected = (unsigned)i == e_badge_ui_state.index;
         int width = selected ? 18 : 7;
         lv_obj_set_size(e_badge_ui_state.dots[i], width, 7);
-        lv_obj_set_pos(e_badge_ui_state.dots[i], 117 + i * 18 - width / 2, 310);
+        lv_obj_set_pos(e_badge_ui_state.dots[i], (SIZE - (MENU_COUNT - 1) * 18) / 2 + i * 18 - width / 2, 310);
         lv_obj_set_style_bg_color(e_badge_ui_state.dots[i],
                                   lv_color_hex(selected ? palette->accent : palette->border), 0);
     }
@@ -369,6 +392,12 @@ static bool e_badge_ui_inside(lv_point_t p, int x, int y, int w, int h)
 }
 static enum hit e_badge_ui_hit_test(lv_point_t point)
 {
+    if (e_badge_ui_state.page == PAGE_FRIEND)
+    {
+        if (send_enabled() && e_badge_ui_inside(point, FRAME_X, TX_TOP, FRAME_W, FRAME_H))
+            return HIT_SEND;
+        return e_badge_ui_inside(point, 125, 311, 110, 44) ? HIT_BACK : HIT_NONE;
+    }
     if (e_badge_ui_state.page != PAGE_MENU)
     {
         if (e_badge_ui_inside(point, 44, 44, 48, 48))
@@ -395,6 +424,10 @@ static enum hit e_badge_ui_hit_test(lv_point_t point)
 }
 static void e_badge_ui_pressed_style(enum hit hit)
 {
+    if (send_pressed != (hit == HIT_SEND)) {
+        send_pressed = hit == HIT_SEND;
+        invalidate_frame(TX_TOP);
+    }
     lv_obj_set_style_img_opa(e_badge_ui_state.arrows[0], hit == HIT_PREV ? LV_OPA_60 : LV_OPA_COVER, 0);
     lv_obj_set_style_img_opa(e_badge_ui_state.arrows[1], hit == HIT_NEXT ? LV_OPA_60 : LV_OPA_COVER, 0);
     lv_obj_set_style_img_opa(e_badge_ui_state.images[1], hit == HIT_ENTER ? LV_OPA_70 : LV_OPA_COVER, 0);
@@ -562,7 +595,8 @@ static void e_badge_ui_show_page(enum e_badge_page page)
     lv_obj_t *pages[] = {e_badge_ui_state.menu, e_badge_ui_state.function, e_badge_ui_state.settings,
                          e_badge_ui_state.theme_page, e_badge_ui_state.charge_page, e_badge_ui_state.volume_page,
                          e_badge_ui_state.recorder, e_badge_ui_state.music, e_badge_ui_state.album,
-                         e_badge_ui_state.gsensor};
+                         e_badge_ui_state.gsensor, e_badge_ui_state.friend_page};
+    if (e_badge_ui_state.page == PAGE_FRIEND && page != PAGE_FRIEND) friend_close();
     e_badge_ui_state.page = page;
     if (page == PAGE_THEME) brightness_sync();
     if (page == PAGE_CHARGE) charge_details(&e_badge_ui_state.reading);
@@ -641,6 +675,10 @@ static void e_badge_ui_apply_theme(void)
     e_badge_music_set_theme(e_badge_ui_state.night);
     e_badge_album_set_theme(e_badge_ui_state.night);
     e_badge_gsensor_set_theme(e_badge_ui_state.night);
+    lv_obj_set_style_text_color(e_badge_ui_state.friend_status, lv_color_hex(palette->ink), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.friend_name, lv_color_hex(palette->ink), 0);
+    lv_obj_set_style_text_color(e_badge_ui_state.friend_address, lv_color_hex(palette->muted), 0);
+    lv_obj_set_style_bg_color(e_badge_ui_state.friend_bar, lv_color_hex(palette->accent), 0);
     e_badge_ui_refresh_menu();
     lv_obj_invalidate(e_badge_ui_state.root);
 }
@@ -685,6 +723,13 @@ static void e_badge_ui_input_event(lv_event_t *event)
         return;
     }
     e_badge_ui_update_drag(point);
+    if (e_badge_ui_state.page == PAGE_FRIEND && e_badge_ui_state.start.y >= 265) {
+        int up = e_badge_ui_state.start.y - point.y;
+        if (up >= 40 && up > abs(point.x - e_badge_ui_state.start.x)) {
+            e_badge_ui_show_page(PAGE_MENU);
+            return;
+        }
+    }
     if (e_badge_ui_state.swiping)
     {
         int dx = point.x - e_badge_ui_state.start.x;
@@ -696,6 +741,9 @@ static void e_badge_ui_input_event(lv_event_t *event)
         return;
     switch (e_badge_ui_state.pressed)
     {
+    case HIT_SEND:
+        friend_send_random();
+        break;
     case HIT_PREV:
         e_badge_ui_animate_slide(-1);
         break;
@@ -717,6 +765,12 @@ static void e_badge_ui_input_event(lv_event_t *event)
         {
             e_badge_gsensor_open();
             e_badge_ui_show_page(PAGE_GSENSOR);
+        }
+        else if (e_badge_ui_state.index == 8)
+        {
+            friend_open();
+            e_badge_ui_friend_poll(k_uptime_get_32());
+            e_badge_ui_show_page(PAGE_FRIEND);
         }
         else if (e_badge_ui_state.index == 7)
         {
@@ -753,6 +807,163 @@ static void e_badge_ui_input_event(lv_event_t *event)
 static void e_badge_ui_recorder_back(void)
 {
     e_badge_ui_show_page(PAGE_MENU);
+}
+
+static void frame_text(lv_draw_ctx_t *ctx, int left, int width, int center_y,
+                       const lv_font_t *font, uint32_t color, const char *text)
+{
+    int top = center_y - font->line_height / 2;
+    lv_area_t bounds = {left, top, left + width - 1, top + font->line_height - 1};
+    lv_draw_label_dsc_t label;
+    lv_draw_label_dsc_init(&label);
+    label.font = font;
+    label.color = lv_color_hex(color);
+    label.align = LV_TEXT_ALIGN_CENTER;
+    lv_draw_label(ctx, &label, &bounds, text, NULL);
+}
+
+/* Draw into the existing page buffer. Five hex pairs per row fit the round LCD. */
+static void draw_frame(lv_draw_ctx_t *ctx, bool tx)
+{
+    int top = tx ? TX_TOP : RX_TOP;
+    int center = top + FRAME_H / 2;
+    lv_area_t bounds = {FRAME_X, top, FRAME_X + FRAME_W - 1, top + FRAME_H - 1};
+    if (!_lv_area_is_on(ctx->clip_area, &bounds)) return;
+    const struct e_badge_palette *p = e_badge_ui_palette();
+    const struct friend_frames *f = &friend_display.frames;
+    bool active = tx && send_enabled();
+    lv_draw_rect_dsc_t rect;
+    lv_draw_rect_dsc_init(&rect);
+    rect.radius = 18;
+    rect.bg_color = lv_color_hex(active ? p->selected : p->card);
+    rect.border_width = active ? 2 : 1;
+    rect.border_color = lv_color_hex(active ? p->accent : p->border);
+    if (active && send_pressed) rect.bg_color = rect.border_color;
+    lv_draw_rect(ctx, &rect, &bounds);
+    frame_text(ctx, FRAME_X + 6, 58, center, &e_badge_font_menu, p->ink, tx ? "发送" : "接收");
+
+    const uint8_t *bytes = tx ? f->tx : f->rx;
+    unsigned len = tx ? f->tx_len : f->rx_len;
+    const char *hint = NULL;
+    if (!tx && !len) hint = "等待数据";
+    if (tx) {
+        if (f->state == TX_WAIT)
+            hint = friend_display.stage == FRIEND_CLIENT ? "订阅 FE62" : "准备中";
+        if (f->state == TX_READY) hint = "点击发送";
+        if (f->state == TX_BUSY) hint = "发送中";
+        if (f->state == TX_FAILED) hint = "失败重试";
+        if (f->state == TX_UNAVAILABLE) hint = "不可用";
+    }
+    if (hint) {
+        frame_text(ctx, 124, 174, center, &e_badge_font_menu, active ? p->ink : p->muted, hint);
+        return;
+    }
+    const lv_font_t *font = len <= 10 ? &lv_font_montserrat_16 : &lv_font_montserrat_12;
+    int spacing = font->line_height + (len <= 10 ? 3 : 0);
+    int rows = (len + 4) / 5;
+    static const char hex[] = "0123456789ABCDEF";
+    for (int row = 0; row < rows; ++row) {
+        char line[15];
+        unsigned pos = 0;
+        for (unsigned i = row * 5; i < len && i < (row + 1) * 5U; ++i) {
+            if (pos) line[pos++] = ' ';
+            line[pos++] = hex[bytes[i] >> 4];
+            line[pos++] = hex[bytes[i] & 15];
+        }
+        line[pos] = 0;
+        frame_text(ctx, 124, 174, center + row * spacing - (rows - 1) * spacing / 2,
+                   font, p->ink, line);
+    }
+}
+
+static void draw_friend_frames(lv_event_t *event)
+{
+    if (!friend_has_channel(friend_display.stage)) return;
+    lv_draw_ctx_t *ctx = lv_event_get_draw_ctx(event);
+    draw_frame(ctx, false);
+    draw_frame(ctx, true);
+}
+
+static bool friend_create(void)
+{
+    lv_obj_t *page = e_badge_ui_state.friend_page = e_badge_ui_box(e_badge_ui_state.root, SIZE, SIZE);
+    if (!page) return false;
+    lv_obj_add_flag(page, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_event_cb(page, e_badge_ui_input_event, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(page, draw_friend_frames, LV_EVENT_DRAW_MAIN, NULL);
+    e_badge_ui_state.friend_image = lv_img_create(page);
+    e_badge_ui_state.friend_status = lv_label_create(page);
+    e_badge_ui_state.friend_name = lv_label_create(page);
+    e_badge_ui_state.friend_address = lv_label_create(page);
+    lv_obj_t *bar = e_badge_ui_state.friend_bar = e_badge_ui_box(page, 72, 6);
+    if (!bar || !e_badge_ui_state.friend_image || !e_badge_ui_state.friend_status ||
+        !e_badge_ui_state.friend_name || !e_badge_ui_state.friend_address) return false;
+    lv_obj_clear_flag(e_badge_ui_state.friend_image, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_align(e_badge_ui_state.friend_image, LV_ALIGN_TOP_MID, 0, 62);
+    lv_obj_set_style_text_font(e_badge_ui_state.friend_status, &e_badge_font_menu, 0);
+    lv_obj_set_style_text_font(e_badge_ui_state.friend_name, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(e_badge_ui_state.friend_address, &lv_font_montserrat_14, 0);
+    lv_obj_align(e_badge_ui_state.friend_status, LV_ALIGN_TOP_MID, 0, 186);
+    lv_obj_align(e_badge_ui_state.friend_name, LV_ALIGN_TOP_MID, 0, 235);
+    lv_obj_align(e_badge_ui_state.friend_address, LV_ALIGN_TOP_MID, 0, 264);
+    lv_obj_set_style_radius(bar, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
+    lv_obj_align(bar, LV_ALIGN_TOP_MID, 0, 326);
+    return true;
+}
+
+void e_badge_ui_friend_poll(uint32_t now)
+{
+    static const char *const messages[] = {
+        [FRIEND_SEARCH] = "正在搜索设备", [FRIEND_FOUND] = "发现设备",
+        [FRIEND_CLOSER] = "请再靠近一点",
+        [FRIEND_CONNECTING] = "连接中",
+        [FRIEND_EXCHANGING] = "正在交换信息", [FRIEND_SUCCESS] = "加好友成功",
+        [FRIEND_CLIENT] = "蓝牙已连接",
+        [FRIEND_RADIO_ERROR] = "蓝牙异常重试中",
+    };
+    static bool visible;
+    const struct friend_view *v = friend_poll(now);
+    if (!v) {
+        visible = false;
+        return;
+    }
+    bool success = friend_has_channel(v->stage);
+    bool changed = !visible || v->stage != friend_display.stage ||
+                   strcmp(friend_display.name, v->name) || strcmp(friend_display.address, v->address);
+    if (!changed && success) {
+        const struct friend_frames *prev = &friend_display.frames;
+        if (prev->rx_len != v->frames.rx_len || memcmp(prev->rx, v->frames.rx, v->frames.rx_len))
+            invalidate_frame(RX_TOP);
+        if (prev->state != v->frames.state || prev->tx_len != v->frames.tx_len ||
+            memcmp(prev->tx, v->frames.tx, v->frames.tx_len)) invalidate_frame(TX_TOP);
+        friend_display.frames = v->frames;
+        return;
+    }
+    if (!changed && friend_display.rssi == v->rssi) return;
+    if (success)
+        lv_label_set_text(e_badge_ui_state.friend_address, v->address);
+    else if (v->name[0])
+        lv_label_set_text_fmt(e_badge_ui_state.friend_address, "RSSI %d dBm", (int)v->rssi);
+    else
+        lv_label_set_text_static(e_badge_ui_state.friend_address, "");
+    if (success != friend_has_channel(friend_display.stage)) {
+        lv_obj_align(e_badge_ui_state.friend_image, LV_ALIGN_TOP_MID, 0, success ? 12 : 62);
+        lv_obj_align(e_badge_ui_state.friend_status, LV_ALIGN_TOP_MID, 0, success ? 77 : 186);
+        lv_obj_align(e_badge_ui_state.friend_name, LV_ALIGN_TOP_MID, 0, success ? 106 : 235);
+        lv_obj_align(e_badge_ui_state.friend_address, LV_ALIGN_TOP_MID, 0, success ? 129 : 264);
+        lv_obj_invalidate(e_badge_ui_state.friend_page);
+    }
+    friend_display = *v;
+    visible = true;
+    if (!changed) return;
+    enum e_badge_icon_id icon = E_BADGE_ICON_FRIEND_SEARCHING;
+    if (v->stage == FRIEND_CONNECTING || v->stage == FRIEND_EXCHANGING)
+        icon = E_BADGE_ICON_FRIEND_BUMP;
+    if (success) icon = E_BADGE_ICON_FRIEND_SUCCESS;
+    lv_img_set_src(e_badge_ui_state.friend_image, e_badge_ui_palette()->icons[icon]);
+    lv_label_set_text_static(e_badge_ui_state.friend_status, messages[v->stage]);
+    lv_label_set_text(e_badge_ui_state.friend_name, v->name);
 }
 
 lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
@@ -897,6 +1108,7 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
     e_badge_ui_state.gsensor = e_badge_gsensor_create(e_badge_ui_state.root, e_badge_ui_recorder_back,
                                                       input_fault_count);
     if (!e_badge_ui_state.gsensor) return NULL;
+    if (!friend_create()) return NULL;
     lv_obj_t *alert = e_badge_ui_state.alert = e_badge_ui_box(e_badge_ui_state.root, 100, 26);
     if (!alert) return NULL;
     lv_obj_add_flag(alert, LV_OBJ_FLAG_HIDDEN);

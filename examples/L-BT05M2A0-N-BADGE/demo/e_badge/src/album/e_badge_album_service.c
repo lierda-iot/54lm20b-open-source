@@ -294,8 +294,8 @@ static void eb_album_worker(void *a, void *b, void *c)
                 {
                     /* The UI retires the old image before queuing this job.
                      * Open parses metadata only; canvas writes in next() are locked. */
-                    ret = eb_album_codec_open(&eb_album_decoder, &io, e_badge_display_audio_buffer(),
-                        e_badge_display_audio_buffer_size(), eb_album_aux, sizeof(eb_album_aux), job.background);
+                    ret = eb_album_codec_open(&eb_album_decoder, &io, e_badge_display_album_buffer(),
+                        EB_ALBUM_WORK_BYTES, eb_album_aux, sizeof(eb_album_aux), job.background);
                 }
                 if (eb_album_cancelled(NULL)) { continue; }
                 k_mutex_lock(&eb_album_state_lock, K_FOREVER);

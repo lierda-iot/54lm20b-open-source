@@ -1,7 +1,7 @@
 #include "e_badge_display.h"
 #include "lcd_board.h"
 #include "lvgl.h"
-#include "audio_recorder_state.h"
+#include "liot_codec_port.h"
 #include "e_badge_album_codec.h"
 #include "e_badge_panel.h"
 #include <zephyr/kernel.h>
@@ -19,7 +19,10 @@ static lv_disp_drv_t e_badge_display_driver;
 static union
 {
     lv_color_t menu[E_BADGE_DRAW_PIXELS];
-    uint8_t pcm[AUDIO_RECORDER_BUFFER_BYTES];
+    struct {
+        uint8_t decoder[EB_ALBUM_WORK_BYTES - sizeof(struct liot_codec_pcm_storage)];
+        struct liot_codec_pcm_storage queues;
+    } audio;
     uint8_t album[EB_ALBUM_WORK_BYTES];
 } e_badge_workspace __aligned(16);
 /* While the codec/Flash worker owns PCM, render into this separate buffer. */
@@ -45,12 +48,23 @@ uint32_t e_badge_display_refresh_time_us(void) { return e_badge_refresh_us; }
 
 uint8_t *e_badge_display_audio_buffer(void)
 {
-    return (uint8_t *)&e_badge_workspace;
+    return e_badge_workspace.audio.decoder;
+}
+
+uint8_t *e_badge_display_album_buffer(void)
+{
+    return e_badge_workspace.album;
 }
 
 size_t e_badge_display_audio_buffer_size(void)
 {
-    return sizeof(e_badge_workspace);
+    return sizeof(e_badge_workspace.audio.decoder);
+}
+
+/* The audio lease excludes both the menu draw buffer and album decoding. */
+struct liot_codec_pcm_storage *liot_codec_port_pcm_storage(void)
+{
+    return &e_badge_workspace.audio.queues;
 }
 
 void e_badge_display_set_audio_active(bool active)

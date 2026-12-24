@@ -49,6 +49,7 @@ LOG_MODULE_REGISTER(badge_ppp, LOG_LEVEL_INF);
 #define CAT1_UART_NODE DT_CHOSEN(zephyr_ppp_uart)
 #define CAT1_UART_RUNTIME_BAUDRATE CONFIG_BADGE_MODEM_BAUDRATE
 #define MODEM_AT_TIMEOUT_MS 2000
+#define SIGNAL_INTERVAL_MS 5000
 #define MODEM_DIAL_TIMEOUT_MS 10000
 #define PPP_CONNECT_TIMEOUT_MS 120000
 #define MODEM_ESCAPE_GUARD_MS 1100
@@ -423,14 +424,13 @@ static int modem_uart_wait_for_response(const char *expect, char *response,
 	return -ETIMEDOUT;
 }
 
-static int at_command_expect(const char *command, const char *expect, char *response,
-			     size_t response_size, int32_t timeout_ms)
+static int at_exchange(const char *command, const char *expect, char *response,
+                       size_t response_size, int32_t timeout_ms)
 {
 	int err;
 
 	response[0] = '\0';
 	if (modem_power_fault()) { return modem_power_fault(); }
-	LOG_INF("AT -> %s", command);
 	modem_uart_flush_rx();
 	err = modem_uart_send_text(command);
 	if (!err) { err = modem_uart_send_text("\r\n"); }
@@ -438,6 +438,15 @@ static int at_command_expect(const char *command, const char *expect, char *resp
 
 	err = modem_uart_wait_for_response(expect, response, response_size, timeout_ms);
 	if (modem_power_fault()) { return modem_power_fault(); }
+	return err;
+}
+
+static int at_command_expect(const char *command, const char *expect, char *response,
+			     size_t response_size, int32_t timeout_ms)
+{
+	LOG_INF("AT -> %s", command);
+	int err = at_exchange(command, expect, response, response_size, timeout_ms);
+	if (modem_power_fault() || strstr(response, "+ECICCID:")) { return err; }
 	if (err == 0) {
 		LOG_INF("AT <- %s", response);
 	} else {
@@ -446,6 +455,38 @@ static int at_command_expect(const char *command, const char *expect, char *resp
 
 	return err;
 }
+
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+static void log_sim_iccid(void)
+{
+    char response[256], id[21];
+    /* 卡号只通过校验后的专用日志输出，超时或异常不回显原始缓冲。 */
+    int err = at_exchange("AT+ECICCID", "\r\nOK\r\n", response, sizeof(response), 5000);
+    if (!err) { err = session_iccid(response, id, sizeof(id)); }
+    if (err) {
+        LOG_WRN("CAT1 ICCID unavailable rc=%d", err);
+    } else {
+        LOG_INF("CAT1 ICCID=%s", id);
+    }
+}
+
+static void log_signal_sample(const char *stage)
+{
+    char response[256], quality[64];
+    int csq = at_exchange("AT+CSQ", "\r\nOK\r\n", response, sizeof(response),
+                          MODEM_AT_TIMEOUT_MS);
+    if (modem_power_fault()) { return; }
+    if (!csq) { csq = session_csq(response, quality, sizeof(quality)); }
+    int reg = at_exchange("AT+CEREG?", "\r\nOK\r\n", response, sizeof(response),
+                          MODEM_AT_TIMEOUT_MS);
+    if (modem_power_fault()) { return; }
+    if (!reg) { reg = session_cereg_status(response); }
+    const char *state = reg < 0 ? "unknown" :
+                        (session_cell_registered(reg) ? "registered" : "not_registered");
+    LOG_INF("CAT1 signal %s %s csq_rc=%d CEREG=%d state=%s", stage,
+            csq ? "CSQ=unknown RSSI=unknown" : quality, csq, reg, state);
+}
+#endif
 
 static int modem_precheck_generic_at(void)
 {
@@ -578,6 +619,10 @@ static int app_modem_enter_ppp_mode(void)
 			return err;
 		}
 	}
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+	log_sim_iccid();
+	if (modem_power_fault()) { return modem_power_fault(); }
+#endif
 	err = modem_wait_for_network_registration();
 	if (modem_power_fault()) { return modem_power_fault(); }
 	if (err < 0) {
@@ -585,6 +630,10 @@ static int app_modem_enter_ppp_mode(void)
 		return err;
 	}
 
+#if !defined(CONFIG_BADGE_REFERENCE_DK)
+	log_signal_sample("pre_dial");
+	if (modem_power_fault()) { return modem_power_fault(); }
+#endif
 	err = at_command_expect("AT+CGDCONT=1,\"IP\"", "OK", response, sizeof(response),
 				MODEM_AT_TIMEOUT_MS);
 	if (err < 0) {
@@ -791,8 +840,10 @@ static int bring_up_ppp_link(void)
 }
 
 #if !defined(CONFIG_BADGE_REFERENCE_DK)
-/* 只有 PPP 已交还串口才允许切回 AT。Q 系列手册 11.1：OK 仅表示受理。 */
-static int request_modem_shutdown(void)
+/* 交接失败时清理路径不再重复抢占 PPP 的串口。 */
+static int s_monitor_entry_error;
+
+static int return_to_at(void)
 {
 	if (modem_power_fault()) { return modem_power_fault(); }
     char response[MODEM_RX_BUF_SIZE] = {0};
@@ -817,6 +868,54 @@ static int request_modem_shutdown(void)
     }
     err = at_command_expect("AT", "\r\nOK\r\n", response, sizeof(response), MODEM_AT_TIMEOUT_MS);
     if (err) { return err; }
+    s_ppp_started = false;
+    s_data_mode = false;
+    return 0;
+}
+
+int modem_start_monitor(void *ctx)
+{
+    ARG_UNUSED(ctx);
+    LOG_INF("Text sent, releasing PPP. Verify server receipt separately.");
+    int err = return_to_at();
+    if (!err) { err = badge_power_enter_monitor(); }
+    s_monitor_entry_error = err;
+    if (err) {
+        LOG_ERR("CAT1 monitor entry failed rc=%d", err);
+        return err;
+    }
+    LOG_INF("CAT1 AT monitor active: interval_ms=%d power_timeout=off protection=on",
+            SIGNAL_INTERVAL_MS);
+    return 0;
+}
+
+int modem_monitor_loop(void)
+{
+    int64_t next = k_uptime_get();
+    int64_t heartbeat = next;
+    while (!modem_power_fault()) {
+        log_signal_sample("monitor");
+        if (modem_power_fault()) { break; }
+        const int64_t now = k_uptime_get();
+        if (now >= heartbeat) {
+            LOG_INF("M20B alive uptime_s=%lld session_rc=0 power_rc=0 CAT1 monitoring",
+                    (long long)(now / 1000));
+            heartbeat += 30000;
+        }
+        /* 以采样起点计时，慢响应不造成补发风暴。 */
+        do { next += SIGNAL_INTERVAL_MS; } while (next <= now);
+        if (modem_wait_powered((int32_t)(next - now))) { break; }
+    }
+    return modem_power_fault();
+}
+
+static int request_modem_shutdown(void)
+{
+    if (s_monitor_entry_error) { return s_monitor_entry_error; }
+    int err = return_to_at();
+    if (err) { return err; }
+    char response[MODEM_RX_BUF_SIZE];
+    /* Q 系列手册 11.1：OK 仅表示受理。 */
     return at_command_expect("AT+QPOWD=1", "POWERED DOWN", response, sizeof(response),
                              MODEM_SHUTDOWN_MS);
 }

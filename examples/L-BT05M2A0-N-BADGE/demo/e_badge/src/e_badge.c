@@ -36,7 +36,7 @@ int user_main(void)
         return ret;
     }
     (void)lcd_board_log_init();
-    LIOT_LOG_INF("e_badge", "8-item v3 badge menu, initial_theme=%s",
+    LIOT_LOG_INF("e_badge", "9-item v3 badge menu, initial_theme=%s",
                  IS_ENABLED(CONFIG_E_BADGE_NIGHT_THEME) ? "night" : "day");
     lv_init();
     ret = board_lcd_init();
@@ -85,6 +85,7 @@ int user_main(void)
         e_badge_recorder_poll(k_uptime_get_32());
         e_badge_album_poll(k_uptime_get_32());
         e_badge_gsensor_poll(k_uptime_get_32());
+        e_badge_ui_friend_poll(k_uptime_get_32());
         lv_timer_handler();
         e_badge_album_render_done();
         if (e_badge_power_shutdown_requested())

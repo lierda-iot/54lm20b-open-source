@@ -37,8 +37,14 @@ BUILD_ASSERT(CONFIG_I2S_NRF_TDM_TX_BLOCK_COUNT >= 4 &&
 K_MEM_SLAB_DEFINE(tx_dma, BLOCK, BLOCKS, 4);
 K_MEM_SLAB_DEFINE(rx_dma, BLOCK, BLOCKS, 4);
 struct pcm_block { size_t size; uint8_t data[BLOCK]; };
+#ifdef CONFIG_OPENSDK_CODEC_EXTERNAL_PCM
+BUILD_ASSERT(sizeof(((struct liot_codec_pcm_storage *)0)->tx) == sizeof(struct pcm_block) * QUEUED);
+static struct k_msgq tx_pcm, rx_pcm;
+static bool queues_initialized;
+#else
 K_MSGQ_DEFINE(tx_pcm, sizeof(struct pcm_block), QUEUED, 4);
 K_MSGQ_DEFINE(rx_pcm, sizeof(struct pcm_block), QUEUED, 4);
+#endif
 K_MUTEX_DEFINE(lifecycle);
 K_MUTEX_DEFINE(pump_lock);
 K_MUTEX_DEFINE(tx_call);
@@ -113,6 +119,15 @@ int liot_codec_port_init(void)
     }
     LOG_INF("Codec transport: I2C=%s, address=0x%02x, audio=%s, supply=%s",
             bus->name, (unsigned)LIOT_CODEC_PORT_ADDRESS_7BIT, audio->name, power->name);
+#ifdef CONFIG_OPENSDK_CODEC_EXTERNAL_PCM
+    if (!queues_initialized) {
+        struct liot_codec_pcm_storage *pcm = liot_codec_port_pcm_storage();
+        if (!pcm) return -ENOMEM;
+        k_msgq_init(&tx_pcm, (char *)pcm->tx, sizeof(struct pcm_block), QUEUED);
+        k_msgq_init(&rx_pcm, (char *)pcm->rx, sizeof(struct pcm_block), QUEUED);
+        queues_initialized = true;
+    }
+#endif
     initialized = true;
     return 0;
 }

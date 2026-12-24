@@ -45,6 +45,8 @@ static int s_init_error = -ENODEV;
 static bool s_active;
 static bool s_attempted;
 static atomic_t s_fault;
+static atomic_t s_signal_monitor;
+static int64_t s_power_start_ms;
 
 int badge_power_fault(void)
 {
@@ -178,12 +180,24 @@ static int cut_supply(void)
     return err;
 }
 
+int badge_power_enter_monitor(void)
+{
+    /* 与单核上的供电监测线程串行判定，截止时刻本身已不允许切换。 */
+    k_sched_lock();
+    int err = badge_power_guard(badge_power_fault(), k_uptime_get() - s_power_start_ms,
+                                MAX_ON_MS, false);
+    if (!err && !s_active) { err = -EACCES; }
+    if (!err) { atomic_set(&s_signal_monitor, 1); }
+    k_sched_unlock();
+    return err;
+}
+
 static void monitor_supply(void *a, void *b, void *c)
 {
     ARG_UNUSED(a);
     ARG_UNUSED(b);
     ARG_UNUSED(c);
-    const int64_t start = k_uptime_get();
+    const int64_t start = s_power_start_ms;
     int64_t report = start + REPORT_MS;
     int64_t next_full = start;
     unsigned int conflicts = 0;
@@ -215,7 +229,7 @@ static void monitor_supply(void *a, void *b, void *c)
             weak = low_input;
             charge_timeout = timeout;
         }
-        if (!err && now - start >= MAX_ON_MS) {
+        if (!err && badge_power_guard(err, now - start, MAX_ON_MS, atomic_get(&s_signal_monitor))) {
             err = reject_supply(&m, "CAT1_ON_TIMEOUT", -ETIME);
         }
         if (err) {
@@ -272,6 +286,7 @@ int badge_power_start(void)
         return err;
     }
     s_active = true;
+    s_power_start_ms = k_uptime_get();
     k_thread_create(&s_monitor, s_stack, K_THREAD_STACK_SIZEOF(s_stack), monitor_supply,
                     NULL, NULL, NULL, K_PRIO_COOP(1), 0, K_NO_WAIT);
     if (badge_power_fault()) { return badge_power_fault(); }

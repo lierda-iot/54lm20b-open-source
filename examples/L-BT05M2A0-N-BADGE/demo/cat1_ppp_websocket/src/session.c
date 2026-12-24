@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 static int cereg_number(const char **cursor, int maximum)
 {
@@ -56,6 +57,62 @@ static const char *at_line(const char *response, const char *prefix)
 bool session_at_has_cme_error(const char *response)
 {
     return at_line(response, "+CME ERROR:") != NULL;
+}
+
+/* 诊断只接受本条命令的完整结果行和最终 OK，不打印未验证的原始响应。 */
+static const char *diagnostic_field(const char *response, const char *prefix)
+{
+    const char *field = at_line(response, prefix);
+    if (!field || !strstr(field, "\r\nOK\r\n") || session_at_has_cme_error(response) ||
+        strstr(response, "\r\nERROR\r\n") || at_line(strchr(field, '\n') + 1, prefix)) {
+        return NULL;
+    }
+    return field + strspn(field, " \t");
+}
+
+int session_iccid(const char *response, char *out, size_t capacity)
+{
+    if (!out || !capacity) { return -EINVAL; }
+    out[0] = '\0';
+    const char *digits = diagnostic_field(response, "+ECICCID:");
+    if (!digits) { return -EPROTO; }
+    const bool quoted = *digits == '"';
+    if (quoted) { ++digits; }
+    size_t count = strspn(digits, "0123456789");
+    if (count < 19 || count > 20) { return -EPROTO; }
+    const char *end = digits + count;
+    if (quoted && *end++ != '"') { return -EPROTO; }
+    end += strspn(end, " \t");
+    if (strncmp(end, "\r\n", 2)) { return -EPROTO; }
+    if (count >= capacity) { return -ENOSPC; }
+    memcpy(out, digits, count);
+    out[count] = '\0';
+    return 0;
+}
+
+int session_csq(const char *response, char *out, size_t capacity)
+{
+    if (!out || !capacity) { return -EINVAL; }
+    out[0] = '\0';
+    const char *field = diagnostic_field(response, "+CSQ:");
+    if (!field) { return -EPROTO; }
+    const int rssi = cereg_number(&field, 99);
+    if (rssi < 0 || (rssi > 31 && rssi != 99) || *field++ != ',') { return -EPROTO; }
+    const int ber = cereg_number(&field, 99);
+    if (ber < 0 || (ber > 7 && ber != 99) || strncmp(field, "\r\n", 2)) { return -EPROTO; }
+    /* 端点是测量区间的界限，99 表示未知，不外推为 dBm。 */
+    int n;
+    if (rssi == 99) {
+        n = snprintf(out, capacity, "CSQ=99 RSSI=unknown BER=%d", ber);
+    } else {
+        const char *op = rssi == 0 ? "<=" : (rssi == 31 ? ">=" : "=");
+        n = snprintf(out, capacity, "CSQ=%d RSSI%s%ddBm BER=%d", rssi, op, 2*rssi-113, ber);
+    }
+    if (n < 0 || (size_t)n >= capacity) {
+        out[0] = '\0';
+        return -ENOSPC;
+    }
+    return 0;
 }
 
 int session_sim_status(const char *response)
@@ -163,6 +220,10 @@ int session_run(const struct session_ops *ops, void *ctx, const char *text)
 out:
     if (ws >= 0) { ops->ws_close(ctx, ws, tcp); }
     if (tcp >= 0) { ops->tcp_close(ctx, tcp); }
+    if (result == 0 && ops->start_monitor != NULL) {
+        result = ops->start_monitor(ctx);
+        if (result == 0) { return 0; }
+    }
     ops->link_close(ctx);
     return result;
 }

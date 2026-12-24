@@ -23,6 +23,11 @@ static const struct bt_le_scan_param scan_params =
 static const struct bt_conn_le_create_param create_params = {
     .interval = 96, .window = 64, .timeout = 300, /* 3 s */
 };
+/* Match the peripheral's automatic parameter update after connection.
+ * The scan threshold and initiation timeout do not govern an active link. */
+static const struct bt_le_conn_param link_params =
+    BT_LE_CONN_PARAM_INIT(CONFIG_BT_PERIPHERAL_PREF_MIN_INT, CONFIG_BT_PERIPHERAL_PREF_MAX_INT,
+                          CONFIG_BT_PERIPHERAL_PREF_LATENCY, CONFIG_BT_PERIPHERAL_PREF_TIMEOUT);
 static uint8_t profile[FRIEND_PROFILE_LEN + 1];
 static const struct bt_data sd[] = {
     BT_DATA(BT_DATA_NAME_COMPLETE, profile + 6, FRIEND_NAME_LEN),
@@ -60,9 +65,16 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
     link_event(conn, reason, true);
 }
 
+static void params_updated(struct bt_conn *conn, uint16_t interval, uint16_t latency,
+                           uint16_t timeout)
+{
+    LOG_INF("Negotiated supervision timeout %u ms", timeout * 10U);
+}
+
 BT_CONN_CB_DEFINE(friend_callbacks) = {
     .connected = connected,
     .disconnected = disconnected,
+    .le_param_updated = params_updated,
 };
 
 static void report(const bt_addr_le_t *addr, int8_t rssi, uint8_t kind, struct net_buf_simple *buf)
@@ -84,7 +96,7 @@ static void report(const bt_addr_le_t *addr, int8_t rssi, uint8_t kind, struct n
 static struct {
     bool enabled, initialized, advertising, scanning, central;
     bool cancelling, dropping, disconnect_sent, waiting;
-    uint32_t resume_at, exchange_at, log_at, wait_until;
+    uint32_t resume_at, exchange_ready_at, log_at, wait_until;
     struct bt_conn *pending, *link;
     struct friend_peer target;
     bt_addr_le_t address;
@@ -171,9 +183,11 @@ static void cancel_pending(void)
     }
 }
 
-static void drop_link(void)
+static void disconnect_on_exit(void)
 {
-    if (!app.link || app.disconnect_sent) return;
+    /* Only friend_close may begin a local disconnect. Keep retrying an exit
+     * already in progress even if the user immediately reopens the page. */
+    if ((app.enabled && !app.dropping) || !app.link || app.disconnect_sent) return;
     friend_channel_stop();
     exchange_stop();
     app.dropping = true;
@@ -196,7 +210,7 @@ void friend_close(void)
     stop_scan();
     stop_adv();
     cancel_pending();
-    drop_link();
+    disconnect_on_exit();
 }
 
 static void restart_search(uint32_t now)
@@ -221,7 +235,7 @@ static void begin_connection(uint32_t now)
         return;
     }
     LOG_INF("Initiating to %s", app.view.name);
-    int err = bt_conn_le_create(&app.address, &create_params, BT_LE_CONN_PARAM_DEFAULT, &app.pending);
+    int err = bt_conn_le_create(&app.address, &create_params, &link_params, &app.pending);
     if (err) {
         LOG_WRN("Create: %d", err);
         restart_search(now);
@@ -270,7 +284,7 @@ static void accept_link(struct bt_conn *conn, bool central, uint32_t now)
     app.waiting = false;
     app.link = bt_conn_ref(conn);
     app.central = central;
-    app.exchange_at = now;
+    app.exchange_ready_at = now + (central ? 180U : 0U);
     app.address = *bt_conn_get_dst(conn);
     stop_scan();
     stop_adv();
@@ -305,7 +319,7 @@ static void process_links(uint32_t now)
         }
         if (event.down) {
             if (conn == app.link) {
-                LOG_INF("Disconnected: 0x%02x", event.error);
+                LOG_INF("Disconnected: 0x%02x, local exit=%d", event.error, app.dropping);
                 friend_channel_stop();
                 exchange_stop();
                 bt_conn_unref(app.link);
@@ -384,7 +398,7 @@ const struct friend_view *friend_poll(uint32_t now)
         if (app.scanning) stop_scan();
         stop_adv();
         cancel_pending();
-        drop_link();
+        disconnect_on_exit();
         return NULL;
     }
     if (app.link) {
@@ -396,16 +410,18 @@ const struct friend_view *friend_poll(uint32_t now)
             friend_channel_snapshot(&app.view.frames);
             return &app.view;
         }
-        if (app.pending || (app.central && now - app.exchange_at < 180)) return &app.view;
+        if (app.pending || (int32_t)(now - app.exchange_ready_at) < 0) return &app.view;
         enum exchange_state result = exchange_poll(app.link);
         if (result == EXCHANGE_DONE) {
             app.view.stage = FRIEND_SUCCESS;
             friend_channel_start(app.link, app.central);
             LOG_INF("Friend %s %s", app.view.name, app.view.address);
-        } else if (result == EXCHANGE_FAILED || now - app.exchange_at >= 5000) {
-            LOG_WRN("Exchange %s as %s after %u ms", result == EXCHANGE_FAILED ? "failed" : "timeout",
-                    app.central ? "central" : "peripheral", now - app.exchange_at);
-            drop_link();
+        } else if (result == EXCHANGE_FAILED) {
+            /* Never abandon an in-flight ATT request on a wall-clock timer.
+             * Only retry a completed failure, and keep FE60 gated until verified. */
+            LOG_WRN("Profile exchange failed, retrying on the same link");
+            exchange_start(app.link, app.central, profile, &app.target);
+            app.exchange_ready_at = now + 1000U;
         }
     } else if (app.waiting && (int32_t)(now - app.wait_until) < 0 && app.advertising) {
         return &app.view;

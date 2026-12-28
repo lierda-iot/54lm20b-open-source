@@ -32,6 +32,14 @@ config APP_TOUCH_QUIET_LOG
     bool "Suppress periodic touch logs"
     default y
 
+config E_BADGE_BATTERY_LOG
+    bool "Enable battery module logs on RTT and USB CDC"
+    default y
+
+config E_BADGE_GNSS_RAW_LOG
+    bool "Trace GNSS UART RX and TX before parsing (contains location and time)"
+    default n
+
 config E_BADGE_GSENSOR_SWAP_XY
     bool "Swap accelerometer X and Y before applying screen signs"
 

@@ -1,5 +1,7 @@
 # BADGE 三轴训练数据采集固件
 
+**中文** · [English](README_EN.md)
+
 M20B 通过 I²C21 读取板载 DA228EC，每 10 ms 采集一组 X、Y、Z 加速度。传感器配置为 ±4 g 量程、125 Hz 内部采样率和约 31.25 Hz 片内带宽。可通过 BLE 在 Windows 上录制和标注，也可通过板载 CON1 的 USB 虚拟串口抓取原始数据。[训练上位机](../training_host/README.md)
 
 ## 持机与重连

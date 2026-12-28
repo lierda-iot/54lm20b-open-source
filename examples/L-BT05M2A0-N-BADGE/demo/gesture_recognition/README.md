@@ -1,5 +1,7 @@
 # BADGE 三轴手势识别
 
+**中文** · [English](README_EN.md)
+
 本示例适用于 L-BT05M2A0-N-BADGE V01。训练阶段通过板载 DA228EC 采集三轴加速度，在 Windows 上标注并导出 Nordic Edge AI Lab 训练数据。应用阶段使用训练好的模型在 M20B 上识别手势。
 
 | 目录 | 用途 |

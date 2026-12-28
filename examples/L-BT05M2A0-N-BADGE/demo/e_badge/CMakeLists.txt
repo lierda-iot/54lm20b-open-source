@@ -4,6 +4,7 @@ include("${OPENSDK_ROOT}/tools/build/ncs_kconfig_cache.cmake")
 include("${OPENSDK_ROOT}/tools/build/pmic_battery.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(e_badge)
+target_sources_ifdef(CONFIG_E_BADGE_GNSS_BOOT_CAPTURE app PRIVATE src/gnss/gnss_boot.c)
 
 set(BADGE_LCD_BOARD "${CMAKE_CURRENT_SOURCE_DIR}/../lcd/src")
 set(MUSIC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/music")

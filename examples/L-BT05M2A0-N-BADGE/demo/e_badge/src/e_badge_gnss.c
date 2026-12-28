@@ -1,5 +1,10 @@
 #include "e_badge_gnss.h"
 #include "gnss/gnss_service.h"
+#include <stdio.h>
+#include <string.h>
+#ifdef CONFIG_E_BADGE_GNSS_BOOT_CAPTURE
+#include "gnss/gnss_boot.h"
+#endif
 
 LV_FONT_DECLARE(e_badge_font_gnss);
 
@@ -7,6 +12,12 @@ static lv_obj_t *page;
 static struct gnss_view view;
 static uint32_t last_sweep, last_update;
 static int sweep;
+static bool debugging;
+static char *rx_history;
+static uint32_t debug_update, debug_revision;
+enum { ROWS = 7 };
+static struct { uint16_t start, len; bool gsv, continuation; } rows[ROWS];
+static unsigned row_count, skip_rows;
 static const struct palette {
     uint32_t ink, muted, faint, blue, yellow, pink, green, mint, sky, card, cyan;
 } day = {
@@ -93,6 +104,127 @@ static void label(lv_draw_ctx_t *ctx, int y, const char *text, uint32_t color)
     lv_draw_label(ctx, &d, &area, text, NULL);
 }
 
+static void text16(lv_draw_ctx_t *ctx, int x, int y, int w, const char *text,
+                   uint32_t color, lv_text_align_t align)
+{
+    lv_draw_label_dsc_t d;
+    lv_draw_label_dsc_init(&d);
+    d.font = &lv_font_montserrat_16;
+    d.color = lv_color_hex(color);
+    d.align = align;
+    lv_area_t area = {x, y, x+w-1, y+19};
+    lv_draw_label(ctx, &d, &area, text, NULL);
+}
+
+/* Wrap at glyph boundaries without changing the UART text. Keep the last
+ * seven spans so partial LVGL redraws don't have to measure the log again. */
+static void layout_debug(void)
+{
+    const struct gnss_debug *log = gnss_debug_get();
+    unsigned end = skip_rows ? row_count - skip_rows : UINT32_MAX;
+    row_count = 0;
+    bool gsv = false;
+    for (unsigned i = 0; i < log->size;) {
+        bool continuation = i && log->lines[i-1];
+        if (!continuation) gsv = log->lines[i] == '$' && strstr(log->lines+i, "GSV,");
+        unsigned start = i, width = 0, field = i;
+        while (log->lines[i]) {
+            width += lv_font_get_glyph_width(&lv_font_montserrat_16,
+                                             log->lines[i], log->lines[i+1]);
+            if (width > 290 || i - start == 96) {
+                if (field > start) i = field;
+                break;
+            }
+            if (log->lines[i] == ',') field = i + 1;
+            ++i;
+        }
+        if (row_count < end) {
+            rows[row_count % ROWS].start = start;
+            rows[row_count % ROWS].len = i - start;
+            rows[row_count % ROWS].gsv = gsv;
+            rows[row_count % ROWS].continuation = continuation;
+        }
+        ++row_count;
+        if (!log->lines[i]) ++i;
+    }
+    debug_revision = log->revision;
+}
+
+static void draw_debug(lv_draw_ctx_t *ctx)
+{
+    const struct gnss_debug *log = gnss_debug_get();
+    if (debug_revision != log->revision) layout_debug();
+    const char *status = log->paused ? "HOLD" : log->idle ? "IDLE" : "LIVE";
+    char text[97];
+    snprintf(text, sizeof(text), "RX  %u    %s", (unsigned)log->baud, status);
+    text16(ctx, 70, 44, 220, text, p->ink, LV_TEXT_ALIGN_CENTER);
+    static const char *const names[] = {"GP", "GB", "GL", "GA"};
+    for (int i = 0; i < 4; ++i) {
+        int value = log->visible[i], x = 48 + i * 67;
+        box(ctx, x, 70, 63, 28, value > 0 ? p->mint : p->sky, 0, 0);
+        if (value < 0) snprintf(text, sizeof(text), "%s --", names[i]);
+        else snprintf(text, sizeof(text), "%s %d", names[i], value);
+        text16(ctx, x, 74, 63, text, p->ink, LV_TEXT_ALIGN_CENTER);
+    }
+    unsigned end = row_count - skip_rows;
+    unsigned first = end > ROWS ? end - ROWS : 0;
+    /* Adjacent pages overlap by one row. Suppress a dangling tail here. */
+    if (first && rows[first % ROWS].continuation) ++first;
+    if (!end) text16(ctx, 40, 166, 280, !log->lines ? "No RX buffer" :
+                     view.state == GNSS_ERROR ? "UART error" : "Waiting for RX...",
+                     p->muted, LV_TEXT_ALIGN_CENTER);
+    for (unsigned i = first; i < end; ++i) {
+        unsigned slot = i % ROWS;
+        memcpy(text, log->lines + rows[slot].start, rows[slot].len);
+        text[rows[slot].len] = 0;
+        text16(ctx, 32, 106 + 20 * (i - first), 296, text,
+               rows[slot].gsv ? p->blue : p->ink,
+               LV_TEXT_ALIGN_LEFT);
+    }
+    box(ctx, 126, 261, 108, 42, p->sky, 2, p->blue);
+    text16(ctx, 126, 272, 108, log->paused ? "Resume" : "Pause", p->ink, LV_TEXT_ALIGN_CENTER);
+    for (int i = 0; i < 2; ++i) {
+        int x = i ? 267 : 93, dx = i ? -7 : 7;
+        uint32_t color = (i ? skip_rows : first) ? p->ink : p->faint;
+        box(ctx, x-21, 261, 42, 42, p->card, 2, color);
+        line(ctx, x-dx/2, 282, x+dx/2, 274, color, 3);
+        line(ctx, x-dx/2, 282, x+dx/2, 290, color, 3);
+    }
+}
+
+void e_badge_gnss_tap(lv_point_t point)
+{
+    if (!debugging) {
+        if (point.x < 116 || point.x > 244 || point.y < 267 || point.y > 310) return;
+        debugging = true;
+        skip_rows = 0;
+    } else {
+        if (point.y < 255 || point.y > 308) return;
+        if (point.x >= 124 && point.x <= 236) {
+            gnss_debug_pause(!gnss_debug_get()->paused);
+            skip_rows = 0;
+        } else if (point.x >= 68 && point.x <= 118) {
+            if (!skip_rows) layout_debug();
+            if (row_count <= skip_rows + ROWS) return;
+            gnss_debug_pause(true);
+            skip_rows += ROWS - 1;
+        } else if (point.x >= 242 && point.x <= 292 && skip_rows) {
+            skip_rows -= ROWS - 1;
+        } else return;
+    }
+    layout_debug();
+    lv_obj_invalidate(page);
+}
+
+bool e_badge_gnss_back(void)
+{
+    if (!debugging) return false;
+    debugging = false;
+    gnss_debug_pause(false);
+    lv_obj_invalidate(page);
+    return true;
+}
+
 static void draw(lv_event_t *event)
 {
     static const char *const titles[] = {
@@ -101,6 +233,11 @@ static void draw(lv_event_t *event)
         [GNSS_NO_DATA] = "GNSS · 无数据", [GNSS_ERROR] = "GNSS · 设备异常"
     };
     lv_draw_ctx_t *ctx = lv_event_get_draw_ctx(event);
+    if (ctx->clip_area->y2 >= 332) box(ctx, 144, 332, 72, 7, p->pink, 0, 0);
+    if (debugging) {
+        draw_debug(ctx);
+        return;
+    }
     if (ctx->clip_area->y1 <= 75) label(ctx, 47, titles[view.state], p->muted);
     if (ctx->clip_area->y1 <= 175 && ctx->clip_area->y2 >= 110) draw_icons(ctx);
     if (ctx->clip_area->y2 >= 193 && ctx->clip_area->y1 <= 266) {
@@ -111,7 +248,10 @@ static void draw(lv_event_t *event)
                   view.state == GNSS_FIXED ? p->ink : p->muted);
         }
     }
-    if (ctx->clip_area->y2 >= 332) box(ctx, 144, 332, 72, 7, p->pink, 0, 0);
+    if (ctx->clip_area->y2 >= 269) {
+        box(ctx, 121, 269, 118, 40, p->sky, 2, p->blue);
+        text16(ctx, 121, 279, 118, "Debug", p->ink, LV_TEXT_ALIGN_CENTER);
+    }
 }
 
 lv_obj_t *e_badge_gnss_create(lv_obj_t *parent, lv_event_cb_t input)
@@ -134,15 +274,24 @@ void e_badge_gnss_set_theme(bool dark)
 
 void e_badge_gnss_open(uint32_t now)
 {
+#ifdef CONFIG_E_BADGE_GNSS_BOOT_CAPTURE
+    gnss_boot_replay();
+#endif
     view = (struct gnss_view){.state = GNSS_STARTING};
     last_sweep = last_update = now;
     sweep = 45;
     gnss_service_open(now);
+    /* Use the existing UI pool only while GNSS owns the screen. */
+    if (!rx_history) rx_history = lv_mem_alloc(2048);
+    gnss_debug_attach(rx_history, 2048);
 }
 
 void e_badge_gnss_close(void)
 {
+    debugging = false;
     gnss_service_close();
+    if (rx_history) lv_mem_free(rx_history);
+    rx_history = NULL;
     view = (struct gnss_view){.state = GNSS_STARTING};
 }
 
@@ -150,6 +299,16 @@ void e_badge_gnss_poll(uint32_t now)
 {
     const struct gnss_view *next = gnss_service_poll(now);
     if (!next) return;
+    if (debugging) {
+        view = *next;
+        if (debug_revision != gnss_debug_get()->revision && now - debug_update >= 200) {
+            debug_update = now;
+            layout_debug();
+            lv_area_t area = {30, 42, 329, 305};
+            lv_obj_invalidate_area(page, &area);
+        }
+        return;
+    }
     bool changed = next->state != view.state;
     if (changed || next->bars != view.bars ||
         (now - last_update >= 1000 && (next->lat != view.lat || next->lon != view.lon))) {

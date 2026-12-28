@@ -3,6 +3,19 @@
 #include <stdint.h>
 
 enum gnss_state { GNSS_STARTING, GNSS_SEARCHING, GNSS_FIXED, GNSS_LOST, GNSS_NO_DATA, GNSS_ERROR };
+
+/* Complete, NUL-separated UART RX lines in arrival order, before NMEA validation. */
+struct gnss_debug {
+    const char *lines;
+    uint16_t size;
+    uint32_t revision, baud;
+    int16_t visible[4]; /* GPS, BeiDou, GLONASS, Galileo. -1 means unavailable. */
+    bool paused, idle;
+};
+const struct gnss_debug *gnss_debug_get(void);
+/* Caller owns the buffer until gnss_service_close(). */
+void gnss_debug_attach(char *storage, uint16_t capacity);
+void gnss_debug_pause(bool pause);
 struct gnss_view {
     enum gnss_state state;
     int32_t lat, lon;

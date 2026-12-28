@@ -162,6 +162,44 @@ static void trace_test(void)
     gnss_service_close();
 }
 
+static void debug_test(void)
+{
+    char buf[512];
+    gnss_service_open(0);
+    gnss_debug_attach(buf, sizeof(buf));
+    const struct gnss_debug *d = gnss_debug_get();
+    CHECK(d->idle && !d->size && d->visible[0] == -1);
+    bytes = sprintf(stream, "$GPGSV,1,1,0,1*54\r\n$GBGSV,1,1,0,1*46\r\n"
+                            "$GLGSV,1,1,0,1*48\r\n$GAGSV,1,1,0,7*43\r\n$GNGSA,");
+    gnss_service_poll(1);
+    CHECK(!d->idle && d->baud == 115200 && !strcmp(d->lines, "$GPGSV,1,1,0,1*54"));
+    for (int i = 0; i < 4; ++i) CHECK(d->visible[i] == 0);
+    bytes = sprintf(stream, "partial*ZZ\r\n");
+    gnss_service_poll(2);
+    CHECK(!strcmp(d->lines + 4 * 18, "$GNGSA,partial*ZZ"));
+    gnss_debug_pause(true);
+    uint32_t held = d->revision;
+    send("GPGSV,1,1,01,01,11,100,37,1");
+    CHECK(gnss_service_poll(3)->bars == 3);
+    CHECK(d->paused && held == d->revision && d->visible[0] == 0);
+    gnss_debug_pause(false);
+    CHECK(!d->paused && !d->size);
+    for (int i = 0; i < 100; ++i) {
+        send("BDGSV,1,1,01,01,11,100,37,1");
+        gnss_service_poll(10+i);
+        CHECK(d->size <= sizeof(buf) && d->visible[1] == 1);
+        CHECK(!strncmp(d->lines, "$BDGSV", 6) && !d->lines[d->size - 1]);
+    }
+    gnss_service_poll(3000);
+    CHECK(d->idle);
+    send("GNGGA,123456,,,,,0,00,99.0,,,,,,");
+    gnss_service_poll(6000);
+    gnss_service_poll(10200);
+    CHECK(d->visible[1] == -1);
+    gnss_service_close();
+    CHECK(!d->lines && !d->size);
+}
+
 int main(void)
 {
     gnss_service_open(0);
@@ -169,6 +207,7 @@ int main(void)
     lifecycle();
     signal_and_recovery();
     trace_test();
+    debug_test();
     puts("GNSS parser, UART stream, coordinates, signal, timers and recovery OK");
     return 0;
 }

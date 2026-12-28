@@ -27,7 +27,57 @@ static struct {
     uint8_t burst[4];
 } s;
 
-#ifdef CONFIG_E_BADGE_GNSS_RAW_LOG
+static struct gnss_debug debug;
+static char *history;
+static uint16_t capacity;
+static uint32_t gsv_time[4];
+
+const struct gnss_debug *gnss_debug_get(void)
+{
+    return &debug;
+}
+
+static void reset_debug(void)
+{
+    debug.size = 0;
+    debug.baud = rates[s.rate];
+    debug.idle = true;
+    for (int i = 0; i < 4; ++i) debug.visible[i] = -1;
+    ++debug.revision;
+}
+
+void gnss_debug_attach(char *storage, uint16_t size)
+{
+    history = storage;
+    capacity = size;
+    debug.lines = storage;
+    reset_debug();
+}
+
+void gnss_debug_pause(bool pause)
+{
+    if (debug.paused == pause) return;
+    debug.paused = pause;
+    if (!pause) reset_debug();
+    ++debug.revision;
+}
+
+static void remember(const char *line, size_t length)
+{
+    if (debug.paused || !history || length + 1 > capacity) return;
+    size_t skip = 0;
+    while (debug.size - skip + length + 1 > capacity)
+        skip += strlen(history + skip) + 1;
+    if (skip) {
+        debug.size -= skip;
+        memmove(history, history + skip, debug.size);
+    }
+    memcpy(history + debug.size, line, length + 1);
+    debug.size += length + 1;
+    debug.idle = false;
+    ++debug.revision;
+}
+
 /* Preserve lines across UART reads, not across baud changes or page visits.
  * Leave room for the timestamp and module prefix in the RTT line buffer. */
 struct trace_line {
@@ -41,8 +91,11 @@ static void flush_trace(struct trace_line *line, enum liot_gnss_direction direct
 {
     if (!line->used) return;
     line->text[line->used] = 0;
+    if (direction == LIOT_GNSS_RX) remember(line->text, line->used);
+#ifdef CONFIG_E_BADGE_GNSS_RAW_LOG
     if (direction == LIOT_GNSS_TX) LOG_INF("TX %s", line->text);
     else LOG_INF("RX %s", line->text);
+#endif
     line->used = 0;
 }
 
@@ -74,7 +127,6 @@ static void uart_trace(enum liot_gnss_direction direction, const uint8_t *data, 
     }
     if (direction == LIOT_GNSS_TX) flush_trace(line, direction);
 }
-#endif
 
 void gnss_format_coordinate(char out[24], int32_t e7, bool latitude)
 {
@@ -126,13 +178,21 @@ static void signal_update(const struct liot_gnss_event *e)
 
 static void received(const struct liot_gnss_event *e, const char *line)
 {
-    (void)line;
     if (!s.locked) LOG_INF("NMEA detected at %u baud", rates[s.rate]);
     s.locked = true;
     s.no_data = false;
     s.last_rx = s.now;
     ++s.lines;
     if (e->type == LIOT_GSV) {
+        if (!debug.paused) {
+            static const char ids[][3] = {"GP", "GB", "GL", "GA"};
+            for (int i = 0; i < 4; ++i) {
+                if (!memcmp(line + 1, ids[i], 2) || (i == 1 && !memcmp(line + 1, "BD", 2))) {
+                    debug.visible[i] = e->satellites;
+                    gsv_time[i] = s.now;
+                }
+            }
+        }
         signal_update(e);
         return;
     }
@@ -150,11 +210,10 @@ static void received(const struct liot_gnss_event *e, const char *line)
 
 static void start_rate(void)
 {
-#ifdef CONFIG_E_BADGE_GNSS_RAW_LOG
     flush_trace(&rx, LIOT_GNSS_RX);
+    if (!debug.paused) reset_debug();
     tx_bytes = 0;
     liot_gnss_set_trace(uart_trace);
-#endif
     s.started = s.now;
     s.locked = false;
     s.group.talker = 0;
@@ -171,10 +230,11 @@ static void start_rate(void)
 
 void gnss_service_close(void)
 {
-#ifdef CONFIG_E_BADGE_GNSS_RAW_LOG
     flush_trace(&rx, LIOT_GNSS_RX);
     liot_gnss_set_trace(NULL);
-#endif
+    history = NULL;
+    capacity = 0;
+    memset(&debug, 0, sizeof(debug));
     if (s.active) liot_gnss_close();
     memset(&s, 0, sizeof(s));
 }
@@ -192,9 +252,19 @@ const struct gnss_view *gnss_service_poll(uint32_t now)
     if (!s.active) return NULL;
     s.now = now;
     if (s.opened) liot_gnss_poll(received);
-#ifdef CONFIG_E_BADGE_GNSS_RAW_LOG
     if (rx.used && now - last_byte >= 200) flush_trace(&rx, LIOT_GNSS_RX);
-#endif
+    if (!debug.paused) {
+        if (!debug.idle && now - last_byte >= 2500) {
+            debug.idle = true;
+            ++debug.revision;
+        }
+        for (int i = 0; i < 4; ++i) {
+            if (debug.visible[i] >= 0 && now - gsv_time[i] >= GSV_MS) {
+                debug.visible[i] = -1;
+                ++debug.revision;
+            }
+        }
+    }
     if (s.locked && now - s.last_rx >= SILENCE_MS) {
         s.no_data = true;
         s.rate = 0;

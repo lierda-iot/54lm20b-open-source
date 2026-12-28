@@ -40,6 +40,10 @@ config E_BADGE_GNSS_RAW_LOG
     bool "Trace GNSS UART RX and TX before parsing (contains location and time)"
     default n
 
+config E_BADGE_GNSS_BOOT_CAPTURE
+    bool "Capture UART23 during boot and replay on GNSS page entry"
+    depends on E_BADGE_GNSS_RAW_LOG
+
 config E_BADGE_GSENSOR_SWAP_XY
     bool "Swap accelerometer X and Y before applying screen signs"
 

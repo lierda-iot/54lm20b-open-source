@@ -76,6 +76,7 @@ enum hit
     HIT_NEXT,
     HIT_ENTER,
     HIT_SEND,
+    HIT_GNSS,
     HIT_BACK,
     HIT_THEME_SETTING,
     HIT_CHARGE,
@@ -395,7 +396,7 @@ static bool e_badge_ui_inside(lv_point_t p, int x, int y, int w, int h)
 static enum hit e_badge_ui_hit_test(lv_point_t point)
 {
     if (e_badge_ui_state.page == PAGE_GNSS)
-        return e_badge_ui_inside(point, 125, 311, 110, 44) ? HIT_BACK : HIT_NONE;
+        return e_badge_ui_inside(point, 125, 311, 110, 44) ? HIT_BACK : HIT_GNSS;
     if (e_badge_ui_state.page == PAGE_FRIEND)
     {
         if (send_enabled() && e_badge_ui_inside(point, FRAME_X, TX_TOP, FRAME_W, FRAME_H))
@@ -734,6 +735,7 @@ static void e_badge_ui_input_event(lv_event_t *event)
         e_badge_ui_state.start.y >= 265) {
         int up = e_badge_ui_state.start.y - point.y;
         if (up >= 40 && up > abs(point.x - e_badge_ui_state.start.x)) {
+            if (e_badge_ui_state.page == PAGE_GNSS && e_badge_gnss_back()) return;
             e_badge_ui_show_page(PAGE_MENU);
             return;
         }
@@ -749,6 +751,9 @@ static void e_badge_ui_input_event(lv_event_t *event)
         return;
     switch (e_badge_ui_state.pressed)
     {
+    case HIT_GNSS:
+        e_badge_gnss_tap(point);
+        break;
     case HIT_SEND:
         friend_send_random();
         break;
@@ -794,6 +799,7 @@ static void e_badge_ui_input_event(lv_event_t *event)
             e_badge_ui_show_page(e_badge_ui_state.index == 4 ? PAGE_SETTINGS : PAGE_FUNCTION);
         break;
     case HIT_BACK:
+        if (e_badge_ui_state.page == PAGE_GNSS && e_badge_gnss_back()) break;
         e_badge_ui_show_page((e_badge_ui_state.page == PAGE_THEME || e_badge_ui_state.page == PAGE_CHARGE ||
                               e_badge_ui_state.page == PAGE_VOLUME)
                                  ? PAGE_SETTINGS : PAGE_MENU);

@@ -167,32 +167,41 @@ static void draw_cellular(lv_event_t *event)
     lv_draw_ctx_t *ctx = lv_event_get_draw_ctx(event);
     if (ctx->clip_area->y1 > signal_area.y2 || ctx->clip_area->y2 < signal_area.y1) return;
     static const char *const labels[] = {
-        [CAT1_SEARCH] = "4G ...", [CAT1_NO_SIM] = "No SIM", [CAT1_PIN] = "PIN",
-        [CAT1_DENIED] = "Denied", [CAT1_POWER] = "PWR", [CAT1_ERROR] = "AT ERR",
-        [CAT1_UNKNOWN] = "4G ?"
+        [CAT1_NO_SIM] = "No SIM", [CAT1_PIN] = "PIN",
+        [CAT1_DENIED] = "Denied", [CAT1_POWER] = "PWR", [CAT1_ERROR] = "AT ERR"
     };
     const struct e_badge_palette *palette = e_badge_ui_palette();
+    const bool searching = cellular == CAT1_SEARCH || cellular == CAT1_UNKNOWN;
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
-    d.font = &lv_font_montserrat_16;
     d.align = LV_TEXT_ALIGN_CENTER;
-    d.color = lv_color_hex(palette->ink);
     lv_area_t text = signal_area;
-    text.y1 = 27;
-    if (cellular < CAT1_ONE) {
-        if (cellular != CAT1_SEARCH && cellular != CAT1_UNKNOWN)
-            d.color = lv_color_hex(e_badge_ui_state.night ? 0xff8989 : 0xba2435);
+    if (!searching && cellular < CAT1_ONE) {
+        text.y1 = 27;
+        d.font = &lv_font_montserrat_16;
+        d.color = lv_color_hex(e_badge_ui_state.night ? 0xff8989 : 0xba2435);
         lv_draw_label(ctx, &d, &text, labels[cellular], NULL);
         return;
     }
-    text.x2 = 150;
-    lv_draw_label(ctx, &d, &text, "4G", NULL);
+    if (!searching) {
+        text.x1 = 128;
+        text.x2 = 150;
+        text.y1 = 29;
+        d.font = &lv_font_montserrat_14;
+        d.color = lv_color_hex(palette->ink);
+        lv_draw_label(ctx, &d, &text, "4G", NULL);
+    }
+    /* Search dashes share the same four columns and baseline as the bars. */
     lv_draw_rect_dsc_t bar;
     lv_draw_rect_dsc_init(&bar);
-    bar.radius = 2;
+    bar.radius = searching ? 1 : 2;
+    const int bottom = 44;
     for (int i = 0; i < 4; ++i) {
-        lv_area_t rect = {154 + i*8, 40 - i*5, 159 + i*8, 45};
-        bar.bg_color = lv_color_hex(i <= (int)cellular - CAT1_ONE ? palette->ink :
+        int x = 154 + i * 8;
+        int height = searching ? 3 : 4 * (i + 1);
+        lv_area_t rect = {x, bottom - height + 1, x + 5, bottom};
+        bool active = searching || i <= (int)cellular - CAT1_ONE;
+        bar.bg_color = lv_color_hex(active ? palette->ink :
                                     (e_badge_ui_state.night ? 0x43425a : 0xd5d6dc));
         lv_draw_rect(ctx, &bar, &rect);
     }

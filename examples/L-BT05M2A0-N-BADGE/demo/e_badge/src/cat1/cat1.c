@@ -2,6 +2,8 @@
  * One system work item owns power, UART and protocol state. No ADC access
  * between the battery worker's trigger and read, no UI calls from IRQ. */
 #include "cat1_at.h"
+#include <string.h>
+#include <zephyr/init.h>
 #include "../battery/e_badge_battery.h"
 #include "liot_pmic_port.h"
 #include <zephyr/drivers/gpio.h>
@@ -29,7 +31,8 @@ static int init_error;
 static void run(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(poll, run);
 static K_SEM_DEFINE(off, 0, 1);
-RING_BUF_DECLARE(rx, 256);
+/* %SIMCFG? is a multi-line response. Leave room for an interleaved URC. */
+RING_BUF_DECLARE(rx, 512);
 
 static void isolate(void)
 {
@@ -90,6 +93,30 @@ static void receive(const struct device *dev, void *user)
     }
 }
 
+/* Keep the explicit runtime PM reference across baud changes. */
+static int configure_uart(uint32_t baud)
+{
+    const struct uart_config cfg = {
+        .baudrate = baud, .data_bits = UART_CFG_DATA_BITS_8,
+        .stop_bits = UART_CFG_STOP_BITS_1, .parity = UART_CFG_PARITY_NONE,
+        .flow_ctrl = UART_CFG_FLOW_CTRL_NONE
+    };
+    uart_irq_rx_disable(uart);
+    ring_buf_reset(&rx);
+    atomic_clear(&overflow);
+    int rc = uart_configure(uart, &cfg);
+    if (rc) {
+        LOG_ERR("UART24 configure baud=%u rc=%d", baud, rc);
+        return rc;
+    }
+    (void)uart_err_check(uart);
+    uart_irq_rx_enable(uart);
+    const NRF_UARTE_Type *hw = (const NRF_UARTE_Type *)DT_REG_ADDR(MODEM);
+    LOG_INF("UART24 ready %u 8N1 enabled=%d RX=%08x TX=%08x", baud,
+            nrf_uarte_enable_check(hw), nrf_uarte_rx_pin_get(hw), nrf_uarte_tx_pin_get(hw));
+    return 0;
+}
+
 static int open_uart(void)
 {
     int rc = device_init(uart);
@@ -99,14 +126,57 @@ static int open_uart(void)
     if (rc < 0) return rc;
     receiving = true;
     rc = uart_irq_callback_user_data_set(uart, receive, NULL);
-    if (!rc) uart_irq_rx_enable(uart);
+    if (rc) return rc;
+    rc = configure_uart(cat1_at_baud(&at));
+    if (!rc) cat1_at_init(&at, k_uptime_get());
     return rc;
+}
+
+/* Do not log unsolicited messages, SIM identifiers or cell locations. */
+static const char *last_command = "boot";
+static uint32_t received_bytes, discarded_lines;
+
+static void handle_line(int64_t now, const char *line)
+{
+    enum cat1_cmd cmd = at.cmd;
+    bool waiting = at.waiting;
+    cat1_at_line(&at, now, line);
+    if (!strcmp(line, "ERROR") || !strncmp(line, "+CME ERROR:", 11)) {
+        LOG_WRN("RX %s during %s rx=%u", line, last_command, received_bytes);
+    } else if (!strncmp(line, "+QSIMSTAT:", 10)) {
+        LOG_INF("SIM slot %s", line);
+    } else if (waiting && cmd == SLOT_READ && !strcmp(line, "OK")) {
+        if (at.value < 0) {
+            LOG_WRN("SIM DET response not recognized");
+        } else {
+            LOG_INF("SIM DET enabled=%d insert_level=%d", at.value >> 1, at.value & 1);
+            if (at.slot_attempted && at.cmd != SLOT_ENABLE && at.value != 3)
+                LOG_WRN("SIM DET readback differs from 1,1");
+        }
+    } else if (waiting && cmd == SLOT_ENABLE && !strcmp(line, "OK")) {
+        LOG_INF("SIM DET changed, restarting CAT1 once for readback");
+    } else if (waiting && (cmd == SIM_CONFIG || cmd == SIM_VERIFY) && !strcmp(line, "OK")) {
+        LOG_INF("%s detect=%d period=%d (-1 = absent)", last_command, at.detect, at.period);
+        if (cmd == SIM_VERIFY && (at.detect != 1 || at.period > 2))
+            LOG_WRN("SIM configuration readback mismatch");
+    } else if (!strncmp(line, "+CPIN:", 6)) {
+        LOG_INF("SIM status %s", line);
+    } else if (!strcmp(line, "RDY") || (!waiting && !strcmp(line, "OK"))) {
+        LOG_INF("RX %s during %s", line, last_command);
+    } else if (!strcmp(line, "POWERED DOWN")) {
+        LOG_INF("RX POWERED DOWN during %s", last_command);
+    } else if (waiting && !at.waiting && !strcmp(line, "OK") &&
+               cmd >= SIM_QUERY && cmd <= SIGNAL_QUERY && at.value < 0) {
+        LOG_WRN("%s OK without valid payload rx=%u", last_command, received_bytes);
+    } else if (waiting && !at.waiting && cmd != SHUTDOWN && !strcmp(line, "OK")) {
+        LOG_INF("%s OK baud=%u rx=%u", last_command, cat1_at_baud(&at), received_bytes);
+    }
 }
 
 static void exchange(int64_t now)
 {
     static int64_t next_report;
-    static char line[128];
+    static char line[384]; /* +ECSIMCFG can return all settings on a single line. */
     static size_t used;
     static bool discard;
     uint8_t c;
@@ -114,12 +184,14 @@ static void exchange(int64_t now)
         LOG_WRN("UART RX overflow");
         discard = true;
     }
-    for (int i = 0; i < 256 && ring_buf_get(&rx, &c, 1); ++i) {
+    for (int i = 0; i < 512 && ring_buf_get(&rx, &c, 1); ++i) {
+        ++received_bytes;
         if (c == '\r' || c == '\n') {
             if (!discard && used) {
                 line[used] = 0;
-                cat1_at_line(&at, now, line);
+                handle_line(now, line);
             }
+            if (discard) ++discarded_lines;
             discard = false;
             used = 0;
         } else if (c < 32 || c > 126 || used == sizeof(line)-1) {
@@ -128,12 +200,46 @@ static void exchange(int64_t now)
             line[used++] = c;
         }
     }
+    if (at.waiting && !at.done && now >= at.deadline) {
+        LOG_WRN("%s timeout rx=%u partial=%u discarded=%u baud=%u uart_err=%d", last_command,
+                received_bytes, (unsigned)used, discarded_lines, cat1_at_baud(&at),
+                uart_err_check(uart));
+        used = 0;
+        discard = false;
+    }
+    uint32_t previous_baud = cat1_at_baud(&at);
+    bool awaiting_ready = at.cmd == WAIT_RDY;
     const char *cmd = cat1_at_next(&at, now, atomic_get(&stopping));
+    if (awaiting_ready && !at.ready && at.cmd == PROBE)
+        LOG_WRN("No RDY after reset, checking AT");
+    if (cat1_at_baud(&at) != previous_baud) {
+        used = 0;
+        discard = false;
+        if (configure_uart(cat1_at_baud(&at))) {
+            at.signal = CAT1_ERROR;
+            at.done = true;
+        } else {
+            at.due += k_uptime_get() - now;
+        }
+        return;
+    }
     if (cmd) {
-        if (at.cmd == SHUTDOWN) LOG_INF("Requesting CAT1 shutdown");
+        /* Do not join an incomplete URC or stale boot reply to this response. */
+        used = 0;
+        discard = false;
+        last_command = cmd;
+        received_bytes = discarded_lines = 0;
+        LOG_INF("TX %s baud=%u", cmd, cat1_at_baud(&at));
+        bool raw_escape = !strcmp(cmd, "+++");
         while (*cmd) uart_poll_out(uart, *cmd++);
-        uart_poll_out(uart, '\r');
-        uart_poll_out(uart, '\n');
+        if (!raw_escape) {
+            uart_poll_out(uart, '\r');
+            uart_poll_out(uart, '\n');
+        }
+        /* Start guard and timeout clocks after the final byte was queued. */
+        int64_t elapsed = k_uptime_get() - now;
+        at.due += elapsed;
+        at.deadline += elapsed;
     }
     if (atomic_set(&status, at.signal) != at.signal || now >= next_report) {
         LOG_INF("state=%d CEREG=%d last_CSQ=%d AT_failures=%u",
@@ -158,8 +264,10 @@ static void run(struct k_work *work)
         finish(CAT1_SEARCH);
         return;
     }
-    if ((!powered || !at.online) && tick >= limit) {
-        LOG_ERR("CAT1 %s timeout", powered ? "registration" : "preflight");
+    /* The startup watchdog must not end SIM monitoring after ten minutes
+     * with an empty slot. Rail protection still runs on every iteration. */
+    if ((!powered || at.cmd < SIM_QUERY) && tick >= limit) {
+        LOG_ERR("CAT1 %s timeout", powered ? "initialization" : "preflight");
         finish(powered ? CAT1_ERROR : CAT1_POWER);
         return;
     }
@@ -225,13 +333,9 @@ static void run(struct k_work *work)
             return;
         }
         int64_t now = k_uptime_get();
-        if (!at.online && now >= limit) {
-            finish(CAT1_ERROR);
-            return;
-        }
-        bool registered = at.online;
+        bool monitoring = at.cmd >= SIM_QUERY && at.cmd <= SLOT_STATUS;
         exchange(now);
-        if (registered && !at.online) limit = now + 600000;
+        if (monitoring && at.cmd == ECHO_OFF) limit = now + 600000;
         if (at.done) {
             finish(at.signal);
             return;

@@ -13,11 +13,12 @@
 #define VBUS_OUT_ACTIVE    (1U << 5)
 #define CHARGE_OVERHEAT    (1U << 6)
 
-/* 单节电池工程窗口，单位 mV。 */
-#define VBAT_START_MIN     3600
+/* CAT1 admission limits on the PMIC battery reading (mV), not charge
+ * setpoints. U12 regulates VSYS to VOUT_3V8; TP14 isn't sampled here. */
+#define CAT1_VBAT_MIN      3300
+#define CAT1_VBAT_MAX      4500
 #define VSYS_START_MIN     3500
-#define RUN_MIN            3400
-#define VBAT_MAX           4250
+#define VSYS_RUN_MIN       3400
 #define VSYS_MAX           5350
 #define USB_MIN_MV         3600
 #define USB_OVP_MV         5500

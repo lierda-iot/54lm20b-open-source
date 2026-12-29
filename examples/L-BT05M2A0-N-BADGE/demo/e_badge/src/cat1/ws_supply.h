@@ -12,15 +12,15 @@
 
 static inline int ws_check_system(struct measurement *m, bool startup)
 {
-    if (m->system_mv < (startup ? VSYS_START_MIN : RUN_MIN) || m->system_mv > VSYS_MAX) {
+    if (m->system_mv < (startup ? VSYS_START_MIN : VSYS_RUN_MIN) || m->system_mv > VSYS_MAX) {
         return reject_supply(m, "VSYS_RANGE", -ERANGE);
     }
     return 0;
 }
 
-static inline int ws_check_battery(struct measurement *m, bool startup)
+static inline int ws_check_battery(struct measurement *m)
 {
-    if (m->battery_mv < (startup ? VBAT_START_MIN : RUN_MIN) || m->battery_mv > VBAT_MAX) {
+    if (m->battery_mv < CAT1_VBAT_MIN || m->battery_mv > CAT1_VBAT_MAX) {
         return reject_supply(m, "VBAT_RANGE", -ERANGE);
     }
     return 0;
@@ -41,7 +41,7 @@ static inline int ws_read_rails(const struct pmic_io *io, struct measurement *m,
     if (err) { return err; }
     m->reason = "READ_VBAT";
     err = measure_channel(io, &s_vbat, &m->battery_mv);
-    return err ? err : ws_check_battery(m, startup);
+    return err ? err : ws_check_battery(m);
 }
 
 static inline int ws_check_health(struct measurement *m)
@@ -62,7 +62,7 @@ static inline int ws_check_health(struct measurement *m)
 static inline int ws_assess_supply(struct measurement *m, bool startup)
 {
     int err = ws_check_system(m, startup);
-    if (!err) { err = ws_check_battery(m, startup); }
+    if (!err) { err = ws_check_battery(m); }
     if (!err) { err = ws_check_health(m); }
     if (err) { return err; }
 

@@ -32,7 +32,7 @@ static void run(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(poll, run);
 static K_SEM_DEFINE(off, 0, 1);
 /* %SIMCFG? is a multi-line response. Leave room for an interleaved URC. */
-RING_BUF_DECLARE(rx, 512);
+RING_BUF_DECLARE(badge_cat1_rx_ring, 512);
 
 static void isolate(void)
 {
@@ -89,7 +89,7 @@ static void receive(const struct device *dev, void *user)
     while (uart_irq_update(dev) > 0 && uart_irq_rx_ready(dev) > 0) {
         int n = uart_fifo_read(dev, buf, sizeof(buf));
         if (n <= 0) break;
-        if (ring_buf_put(&rx, buf, n) != (uint32_t)n) atomic_set(&overflow, 1);
+        if (ring_buf_put(&badge_cat1_rx_ring, buf, n) != (uint32_t)n) atomic_set(&overflow, 1);
     }
 }
 
@@ -102,7 +102,7 @@ static int configure_uart(uint32_t baud)
         .flow_ctrl = UART_CFG_FLOW_CTRL_NONE
     };
     uart_irq_rx_disable(uart);
-    ring_buf_reset(&rx);
+    ring_buf_reset(&badge_cat1_rx_ring);
     atomic_clear(&overflow);
     int rc = uart_configure(uart, &cfg);
     if (rc) {
@@ -184,7 +184,7 @@ static void exchange(int64_t now)
         LOG_WRN("UART RX overflow");
         discard = true;
     }
-    for (int i = 0; i < 512 && ring_buf_get(&rx, &c, 1); ++i) {
+    for (int i = 0; i < 512 && ring_buf_get(&badge_cat1_rx_ring, &c, 1); ++i) {
         ++received_bytes;
         if (c == '\r' || c == '\n') {
             if (!discard && used) {

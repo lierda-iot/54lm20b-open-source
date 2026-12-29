@@ -7,7 +7,7 @@
 #include <hal/nrf_uarte.h>
 
 static const struct device *const uart = DEVICE_DT_GET(DT_ALIAS(liot_gnss));
-RING_BUF_DECLARE(rx, 512);
+RING_BUF_DECLARE(liot_gnss_port_rx_ring, 512);
 static atomic_t overruns;
 static bool opened;
 static liot_gnss_rx_sink capture;
@@ -20,7 +20,7 @@ static void receive(const struct device *dev, void *user)
         int n = uart_fifo_read(dev, data, sizeof(data));
         if (n <= 0) break;
         if (capture) capture(data, n);
-        else if (ring_buf_put(&rx, data, n) != (uint32_t)n) atomic_inc(&overruns);
+        else if (ring_buf_put(&liot_gnss_port_rx_ring, data, n) != (uint32_t)n) atomic_inc(&overruns);
     }
 }
 
@@ -56,7 +56,7 @@ int liot_gnss_port_capture(uint32_t baud, liot_gnss_rx_sink sink)
         (void)pm_device_runtime_put(uart);
         return rc;
     }
-    ring_buf_reset(&rx);
+    ring_buf_reset(&liot_gnss_port_rx_ring);
     atomic_clear(&overruns);
     opened = true;
     capture = sink;
@@ -66,7 +66,7 @@ int liot_gnss_port_capture(uint32_t baud, liot_gnss_rx_sink sink)
 
 size_t liot_gnss_port_read(uint8_t *data, size_t size)
 {
-    return ring_buf_get(&rx, data, size);
+    return ring_buf_get(&liot_gnss_port_rx_ring, data, size);
 }
 
 bool liot_gnss_port_tx_enabled(void)

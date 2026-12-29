@@ -8,12 +8,14 @@
 #include "e_badge_audio.h"
 #include "e_badge_album.h"
 #include "e_badge_gsensor.h"
+#include "e_badge_gnss.h"
 #include "e_badge_album_service.h"
 #include "e_badge_display.h"
 #include "bl6178.h"
 #include "lcd_board.h"
 #include "liot_log.h"
 #include <errno.h>
+#include <zephyr/device.h>
 #include <zephyr/kernel.h>
 
 BUILD_ASSERT(DISP_HOR_RES == 360 && DISP_VER_RES == 360, "BADGE menu requires 360x360");
@@ -37,6 +39,8 @@ int user_main(void)
         return ret;
     }
     (void)lcd_board_log_init();
+    if (!device_is_ready(DEVICE_DT_GET(DT_NODELABEL(badge_gnss_backup))))
+        LIOT_LOG_ERR("e_badge", "GNSS backup LDO1 initialization failed");
     LIOT_LOG_INF("e_badge", "9-item v3 badge menu, initial_theme=%s",
                  IS_ENABLED(CONFIG_E_BADGE_NIGHT_THEME) ? "night" : "day");
     lv_init();
@@ -88,6 +92,7 @@ int user_main(void)
         e_badge_recorder_poll(k_uptime_get_32());
         e_badge_album_poll(k_uptime_get_32());
         e_badge_gsensor_poll(k_uptime_get_32());
+        e_badge_gnss_poll(k_uptime_get_32());
         e_badge_ui_friend_poll(k_uptime_get_32());
         lv_timer_handler();
         e_badge_album_render_done();

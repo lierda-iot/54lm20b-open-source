@@ -8,7 +8,11 @@
 #include <zephyr/sys/byteorder.h>
 #include <zephyr/logging/log.h>
 
+#ifdef CONFIG_E_BADGE_BATTERY_LOG
 LOG_MODULE_REGISTER(badge_battery, LOG_LEVEL_INF);
+#else
+LOG_MODULE_REGISTER(badge_battery, LOG_LEVEL_NONE);
+#endif
 
 #ifdef CONFIG_E_BADGE_AUTO_CHARGE
 BUILD_ASSERT(PROFILE_VBUS_MA == 500 && PROFILE_TYPEC_MAX_MA == 1500,

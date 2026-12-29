@@ -16,6 +16,8 @@
 
 `e_badge_font_gsensor.c` 为同一源字体的 20 像素子集，包含 X、Y、角度、校准和传感器状态所需字形。
 
+`e_badge_font_gnss.c` 为同一源字体的 22 像素子集，包含定位状态、方向、数字和度分秒符号。
+
 源字体 Copyright © 2014–2021 Adobe，许可为 SIL Open Font License 1.1，完整许可保留于
 [OFL.txt](OFL.txt)。
 

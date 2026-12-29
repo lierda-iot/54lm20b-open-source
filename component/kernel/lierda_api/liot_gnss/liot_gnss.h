@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum liot_gnss_type { LIOT_GGA, LIOT_RMC, LIOT_GSV };
+enum liot_gnss_type { LIOT_GGA, LIOT_RMC, LIOT_GSV, LIOT_GSA };
 
 struct liot_gnss_event {
     enum liot_gnss_type type;
@@ -12,6 +12,7 @@ struct liot_gnss_event {
     uint8_t satellites; /* GGA: in use. GSV: visible for this talker. */
     uint16_t talker;
     uint8_t pages, page, cn0[4];
+    char indicator; /* GGA quality digit, RMC A/V, or GSA fix type digit. */
 };
 
 /* Single consumer. Callback arguments are valid only during the call. */

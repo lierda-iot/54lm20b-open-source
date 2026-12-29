@@ -16,8 +16,9 @@ enum { PROBE_MS = 3000, FIX_MS = 3500, SILENCE_MS = 8000, GSV_MS = 10000 };
 static struct {
     struct gnss_view view;
     uint32_t now, started, last_rx, last_fix, last_log, last_gsv, burst_start;
-    uint32_t lines;
-    uint8_t rate, used;
+    uint32_t lines, last_gga, last_rmc, gsa_start;
+    struct gnss_diagnostics diag;
+    uint8_t rate;
     bool active, opened, locked, no_data;
     struct {
         uint16_t talker;
@@ -178,6 +179,16 @@ static void signal_update(const struct liot_gnss_event *e)
 
 static void received(const struct liot_gnss_event *e, const char *line)
 {
+    if (e->type == LIOT_GSA) {
+        /* A multi-GNSS receiver emits several GSA lines in the same burst. */
+        if (s.diag.gsa == '-' || s.now - s.gsa_start >= 750) {
+            s.gsa_start = s.now;
+            s.diag.gsa = e->indicator;
+        } else if (e->indicator > s.diag.gsa) {
+            s.diag.gsa = e->indicator;
+        }
+        return;
+    }
     if (!s.locked) LOG_INF("NMEA detected at %u baud", rates[s.rate]);
     s.locked = true;
     s.no_data = false;
@@ -196,7 +207,14 @@ static void received(const struct liot_gnss_event *e, const char *line)
         signal_update(e);
         return;
     }
-    if (e->type == LIOT_GGA) s.used = e->satellites;
+    if (e->type == LIOT_GGA) {
+        s.last_gga = s.now;
+        s.diag.quality = e->indicator;
+        s.diag.used = e->satellites;
+    } else if (e->type == LIOT_RMC) {
+        s.last_rmc = s.now;
+        s.diag.rmc = e->indicator;
+    }
     if (e->fix) {
         s.view.lat = e->latitude_e7;
         s.view.lon = e->longitude_e7;
@@ -217,7 +235,10 @@ static void start_rate(void)
     s.started = s.now;
     s.locked = false;
     s.group.talker = 0;
-    s.view.bars = s.used = 0;
+    s.view.bars = 0;
+    memset(s.burst, 0, sizeof(s.burst));
+    s.diag = (struct gnss_diagnostics){.quality = '-', .rmc = '-', .gsa = '-'};
+    if (!debug.paused) debug.diagnostics = s.diag;
     s.lines = 0;
     int rc = liot_gnss_open(rates[s.rate]);
     s.opened = rc == 0;
@@ -284,13 +305,29 @@ const struct gnss_view *gnss_service_poll(uint32_t now)
     else if (s.view.state != GNSS_FIXED || now - s.last_fix >= FIX_MS)
         s.view.state = s.view.has_position ? GNSS_LOST : GNSS_SEARCHING;
     if (now - s.last_gsv >= GSV_MS) s.view.bars = 0;
+    if (now - s.last_gga >= FIX_MS) {
+        s.diag.quality = '-';
+        s.diag.used = 0;
+    }
+    if (now - s.last_rmc >= FIX_MS) s.diag.rmc = '-';
+    if (now - s.gsa_start >= FIX_MS) s.diag.gsa = '-';
+    if (now - s.last_gsv < FIX_MS) memcpy(s.diag.cn0, s.burst, sizeof(s.burst));
+    else memset(s.diag.cn0, 0, sizeof(s.diag.cn0));
+    s.diag.overruns = liot_gnss_overruns();
+    if (!debug.paused && memcmp(&debug.diagnostics, &s.diag, sizeof(s.diag))) {
+        debug.diagnostics = s.diag;
+        ++debug.revision;
+    }
     if (now - s.last_log >= 10000) {
 #ifdef CONFIG_E_BADGE_GNSS_RAW_LOG
         LOG_INF("UART23 RX=%u B TX=%u B", liot_gnss_rx_bytes(), tx_bytes);
 #endif
         LOG_INF("baud=%u bytes=%u lines=%u state=%d used=%u bars=%u overruns=%u",
-                rates[s.rate], liot_gnss_rx_bytes(), s.lines, s.view.state, s.used,
-                s.view.bars, liot_gnss_overruns());
+                rates[s.rate], liot_gnss_rx_bytes(), s.lines, s.view.state, s.diag.used,
+                s.view.bars, s.diag.overruns);
+        LOG_INF("GGA=%c used=%u RMC=%c GSA=%c CN0=%u/%u/%u/%u",
+                s.diag.quality, s.diag.used, s.diag.rmc, s.diag.gsa,
+                s.diag.cn0[0], s.diag.cn0[1], s.diag.cn0[2], s.diag.cn0[3]);
         s.last_log = now;
     }
     return &s.view;

@@ -97,17 +97,26 @@ bool nmea_parse(const char *line, struct liot_gnss_event *e)
     *e = (struct liot_gnss_event){.talker = (line[1] << 8) | line[2]};
     const char *kind = f[0]+3;
     if (!strcmp(kind, "GSV")) return parse_gsv(f, count, e);
+    if (!strcmp(kind, "GSA")) {
+        if (count < 18 || count > 19 || (strcmp(f[1], "A") && strcmp(f[1], "M")) ||
+            f[2][0] < '1' || f[2][0] > '3' || f[2][1]) return false;
+        e->type = LIOT_GSA;
+        e->indicator = f[2][0];
+        return true; /* Diagnostic only. GSA carries no position. */
+    }
     unsigned i;
     if (!strcmp(kind, "GGA") && count >= 10) {
         int quality = number(f[6]), used = number(f[7]);
         if (quality < 0 || quality > 8 || used > 255 || (*f[7] && used < 0)) return false;
         e->type = LIOT_GGA;
+        e->indicator = '0' + quality;
         e->satellites = used > 0 ? used : 0;
         e->fix = quality >= 1 && quality <= 5 && used > 0;
         i = 2;
     } else if (!strcmp(kind, "RMC") && count >= 10) {
         if (strcmp(f[2], "A") && strcmp(f[2], "V")) return false;
         e->type = LIOT_RMC;
+        e->indicator = f[2][0];
         e->fix = *f[2] == 'A';
         if (count > 12 && *f[12] && strchr("NEMS", *f[12])) e->fix = false;
         i = 3;

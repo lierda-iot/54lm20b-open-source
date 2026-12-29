@@ -4,8 +4,15 @@
 
 enum gnss_state { GNSS_STARTING, GNSS_SEARCHING, GNSS_FIXED, GNSS_LOST, GNSS_NO_DATA, GNSS_ERROR };
 
+struct gnss_diagnostics {
+    uint32_t overruns;
+    uint8_t cn0[4], used;
+    char quality, rmc, gsa; /* '-' when unavailable or stale. */
+};
+
 /* Complete, NUL-separated UART RX lines in arrival order, before NMEA validation. */
 struct gnss_debug {
+    struct gnss_diagnostics diagnostics;
     const char *lines;
     uint16_t size;
     uint32_t revision, baud;

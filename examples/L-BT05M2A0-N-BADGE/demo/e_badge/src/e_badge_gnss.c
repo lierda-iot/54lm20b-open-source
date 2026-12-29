@@ -15,7 +15,7 @@ static int sweep;
 static bool debugging;
 static char *rx_history;
 static uint32_t debug_update, debug_revision;
-enum { ROWS = 7 };
+enum { ROWS = 5 };
 static struct { uint16_t start, len; bool gsv, continuation; } rows[ROWS];
 static unsigned row_count, skip_rows;
 static const struct palette {
@@ -117,7 +117,7 @@ static void text16(lv_draw_ctx_t *ctx, int x, int y, int w, const char *text,
 }
 
 /* Wrap at glyph boundaries without changing the UART text. Keep the last
- * seven spans so partial LVGL redraws don't have to measure the log again. */
+ * visible spans so partial LVGL redraws don't have to measure the log again. */
 static void layout_debug(void)
 {
     const struct gnss_debug *log = gnss_debug_get();
@@ -166,6 +166,20 @@ static void draw_debug(lv_draw_ctx_t *ctx)
         else snprintf(text, sizeof(text), "%s %d", names[i], value);
         text16(ctx, x, 74, 63, text, p->ink, LV_TEXT_ALIGN_CENTER);
     }
+    const struct gnss_diagnostics *d = &log->diagnostics;
+    char used[4] = "--";
+    if (d->quality != '-') snprintf(used, sizeof(used), "%u", d->used);
+    snprintf(text, sizeof(text), "GGA %c   Used %s   RMC %c   GSA %c",
+             d->quality, used, d->rmc, d->gsa);
+    text16(ctx, 32, 103, 296, text, p->ink, LV_TEXT_ALIGN_CENTER);
+    char cn[4][4] = {"--", "--", "--", "--"};
+    for (int i = 0; i < 4; ++i) {
+        if (d->cn0[i]) snprintf(cn[i], sizeof(cn[i]), "%u", d->cn0[i]);
+    }
+    snprintf(text, sizeof(text), "C/N0  %s  %s  %s  %s    OVF %u%s",
+             cn[0], cn[1], cn[2], cn[3], d->overruns > 999 ? 999U : (unsigned)d->overruns,
+             d->overruns > 999 ? "+" : "");
+    text16(ctx, 32, 125, 296, text, d->overruns ? p->pink : p->blue, LV_TEXT_ALIGN_CENTER);
     unsigned end = row_count - skip_rows;
     unsigned first = end > ROWS ? end - ROWS : 0;
     /* Adjacent pages overlap by one row. Suppress a dangling tail here. */
@@ -177,7 +191,7 @@ static void draw_debug(lv_draw_ctx_t *ctx)
         unsigned slot = i % ROWS;
         memcpy(text, log->lines + rows[slot].start, rows[slot].len);
         text[rows[slot].len] = 0;
-        text16(ctx, 32, 106 + 20 * (i - first), 296, text,
+        text16(ctx, 32, 149 + 20 * (i - first), 296, text,
                rows[slot].gsv ? p->blue : p->ink,
                LV_TEXT_ALIGN_LEFT);
     }

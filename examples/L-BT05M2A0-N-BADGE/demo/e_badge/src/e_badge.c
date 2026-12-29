@@ -1,5 +1,6 @@
 #include "user_main.h"
 #include "e_badge_ui.h"
+#include "cat1/cat1.h"
 #include "e_badge_power.h"
 #include "battery/e_badge_battery.h"
 #include "e_badge_recorder.h"
@@ -55,6 +56,7 @@ int user_main(void)
         LIOT_LOG_ERR("e_badge", "Image decoder registration failed");
         return -ENOMEM;
     }
+    cat1_start();
     struct e_badge_battery_view battery;
     if (e_badge_battery_next(&battery)) e_badge_ui_battery(&battery);
     lv_scr_load(screen);
@@ -79,6 +81,7 @@ int user_main(void)
     e_badge_music_init();
     for (;;)
     {
+        e_badge_ui_signal(cat1_signal_get());
         if (e_badge_battery_next(&battery)) e_badge_ui_battery(&battery);
         e_badge_audio_poll();
         e_badge_music_poll(k_uptime_get_32());

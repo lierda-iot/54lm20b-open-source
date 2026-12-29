@@ -152,6 +152,52 @@ static const struct e_badge_palette *e_badge_ui_palette(void)
     return &e_badge_ui_palettes[e_badge_ui_state.night ? 1 : 0];
 }
 
+static enum cat1_signal cellular;
+static const lv_area_t signal_area = {120, 24, 185, 49};
+
+void e_badge_ui_signal(enum cat1_signal signal)
+{
+    if (cellular == signal) return;
+    cellular = signal;
+    lv_obj_invalidate_area(e_badge_ui_state.menu, &signal_area);
+}
+
+static void draw_cellular(lv_event_t *event)
+{
+    lv_draw_ctx_t *ctx = lv_event_get_draw_ctx(event);
+    if (ctx->clip_area->y1 > signal_area.y2 || ctx->clip_area->y2 < signal_area.y1) return;
+    static const char *const labels[] = {
+        [CAT1_SEARCH] = "4G ...", [CAT1_NO_SIM] = "No SIM", [CAT1_PIN] = "PIN",
+        [CAT1_DENIED] = "Denied", [CAT1_POWER] = "PWR", [CAT1_ERROR] = "AT ERR",
+        [CAT1_UNKNOWN] = "4G ?"
+    };
+    const struct e_badge_palette *palette = e_badge_ui_palette();
+    lv_draw_label_dsc_t d;
+    lv_draw_label_dsc_init(&d);
+    d.font = &lv_font_montserrat_16;
+    d.align = LV_TEXT_ALIGN_CENTER;
+    d.color = lv_color_hex(palette->ink);
+    lv_area_t text = signal_area;
+    text.y1 = 27;
+    if (cellular < CAT1_ONE) {
+        if (cellular != CAT1_SEARCH && cellular != CAT1_UNKNOWN)
+            d.color = lv_color_hex(e_badge_ui_state.night ? 0xff8989 : 0xba2435);
+        lv_draw_label(ctx, &d, &text, labels[cellular], NULL);
+        return;
+    }
+    text.x2 = 150;
+    lv_draw_label(ctx, &d, &text, "4G", NULL);
+    lv_draw_rect_dsc_t bar;
+    lv_draw_rect_dsc_init(&bar);
+    bar.radius = 2;
+    for (int i = 0; i < 4; ++i) {
+        lv_area_t rect = {154 + i*8, 40 - i*5, 159 + i*8, 45};
+        bar.bg_color = lv_color_hex(i <= (int)cellular - CAT1_ONE ? palette->ink :
+                                    (e_badge_ui_state.night ? 0x43425a : 0xd5d6dc));
+        lv_draw_rect(ctx, &bar, &rect);
+    }
+}
+
 static const char *battery_state(uint8_t mode)
 {
     switch (mode) {
@@ -993,7 +1039,8 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
 
     e_badge_ui_state.battery_icon = lv_img_create(e_badge_ui_state.menu);
     if (!e_badge_ui_state.battery_icon) return NULL;
-    lv_obj_align(e_badge_ui_state.battery_icon, LV_ALIGN_TOP_MID, 0, 13);
+    lv_obj_align(e_badge_ui_state.battery_icon, LV_ALIGN_TOP_MID, 34, 13);
+    lv_obj_add_event_cb(e_badge_ui_state.menu, draw_cellular, LV_EVENT_DRAW_MAIN, NULL);
     e_badge_ui_state.reading.percent = BATTERY_SOC_UNKNOWN;
     e_badge_ui_state.reading.mode = UINT8_MAX;
     lv_obj_t *viewport = e_badge_ui_box(e_badge_ui_state.menu, SIZE, 224);

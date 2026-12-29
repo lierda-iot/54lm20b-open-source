@@ -1,5 +1,7 @@
 # BADGE 三轴加速度监测
 
+**中文** · [English](README_EN.md)
+
 M20B 每 100 ms 读取一组 DA228EC 三轴加速度。LCD 实时显示 X、Y、Z，板载 Type-C 虚拟串口上报同一组数据。两端均使用传感器坐标系和 mg 单位。
 
 ## 硬件

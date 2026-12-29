@@ -1,5 +1,7 @@
 # BADGE 手势展示上位机
 
+**中文** · [English](README_EN.md)
+
 在 Windows 上开启蓝牙，给已烧录[识别应用](../application/README.md)的 BADGE 供电。进入 `display_host` 目录，首次运行时用 Python 3.13 创建环境并安装依赖。
 
 ```powershell

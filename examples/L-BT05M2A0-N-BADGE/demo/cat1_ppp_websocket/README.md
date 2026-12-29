@@ -1,5 +1,7 @@
 # M20B CAT1 PPP 与 WebSocket demo
 
+**中文** · [English](README_EN.md)
+
 本示例使用 BADGE 板的 M20B，通过串口 PPP 驱动 CAT1 模组，连接 `ws://` 服务并发送一条 UTF-8 文本，默认为 `12345`（5 字节）。每次启动最多执行一次。完整发送后关闭 WebSocket、TCP 和 PPP，交还串口并确认 AT 可用后保持 CAT1 供电，每 5 秒查询信号和蜂窝注册状态。不等待回显，不自动重拨或重发。示例使用明文 WebSocket，不提供 TLS 加密。
 
 ## 上电前准备

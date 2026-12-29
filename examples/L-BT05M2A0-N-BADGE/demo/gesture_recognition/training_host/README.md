@@ -1,5 +1,7 @@
 # BADGE 训练数据采集上位机
 
+**中文** · [English](README_EN.md)
+
 开启 Windows 内置蓝牙，并在 BADGE 上烧录[训练固件](../training/README.md)。上位机运行时无需安装 nRF Connect SDK。训练固件的 SDK 版本见上述固件说明。进入 `training_host` 目录，从 PowerShell 运行。首次使用时先创建 Python 3.13 环境并安装依赖。
 
 ~~~powershell

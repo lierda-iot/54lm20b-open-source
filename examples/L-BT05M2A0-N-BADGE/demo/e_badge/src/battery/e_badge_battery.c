@@ -8,7 +8,11 @@
 #include <zephyr/sys/byteorder.h>
 #include <zephyr/logging/log.h>
 
+#ifdef CONFIG_E_BADGE_BATTERY_LOG
 LOG_MODULE_REGISTER(badge_battery, LOG_LEVEL_INF);
+#else
+LOG_MODULE_REGISTER(badge_battery, LOG_LEVEL_NONE);
+#endif
 
 #ifdef CONFIG_E_BADGE_AUTO_CHARGE
 BUILD_ASSERT(PROFILE_VBUS_MA == 500 && PROFILE_TYPEC_MAX_MA == 1500,
@@ -29,6 +33,10 @@ static struct k_spinlock lock;
 static bool dirty;
 static atomic_t running;
 static bool pending;
+bool e_badge_battery_adc_busy(void)
+{
+    return pending;
+}
 static void measure(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(sampling, measure);
 

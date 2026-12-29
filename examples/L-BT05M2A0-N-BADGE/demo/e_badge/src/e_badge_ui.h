@@ -1,6 +1,8 @@
 #ifndef E_BADGE_UI_H
 #define E_BADGE_UI_H
 #include "lvgl.h"
+#include "cat1/cat1.h"
+void e_badge_ui_signal(enum cat1_signal signal);
 #include <stdint.h>
 struct e_badge_battery_view;
 /* Render the v3 introduction on the initial LVGL screen, before touch registration. */

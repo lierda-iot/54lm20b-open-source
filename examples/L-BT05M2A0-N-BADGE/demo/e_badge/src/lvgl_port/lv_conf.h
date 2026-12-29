@@ -8,7 +8,12 @@
 /* Allow the boot wordmark's temporary zoom layer. LCD output stays opaque RGB565. */
 #define LV_COLOR_SCREEN_TRANSP 1
 #define LV_MEM_CUSTOM 0
+#ifdef CONFIG_E_BADGE_GNSS_BOOT_CAPTURE
+/* Reserve 4 KiB for the diagnostic UART snapshot. */
+#define LV_MEM_SIZE (60U * 1024U)
+#else
 #define LV_MEM_SIZE (64U * 1024U)
+#endif
 #define LV_DISP_DEF_REFR_PERIOD 16
 #define LV_INDEV_DEF_READ_PERIOD 10
 #define LV_TICK_CUSTOM 1

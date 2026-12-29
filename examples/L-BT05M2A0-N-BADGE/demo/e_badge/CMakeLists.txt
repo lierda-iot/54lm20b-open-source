@@ -4,6 +4,7 @@ include("${OPENSDK_ROOT}/tools/build/ncs_kconfig_cache.cmake")
 include("${OPENSDK_ROOT}/tools/build/pmic_battery.cmake")
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(e_badge)
+target_sources_ifdef(CONFIG_E_BADGE_GNSS_BOOT_CAPTURE app PRIVATE src/gnss/gnss_boot.c)
 
 set(BADGE_LCD_BOARD "${CMAKE_CURRENT_SOURCE_DIR}/../lcd/src")
 set(MUSIC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/music")
@@ -11,6 +12,7 @@ set(RECORDER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/recorder")
 set(APP_LVGL_PORT "${CMAKE_CURRENT_SOURCE_DIR}/src/lvgl_port")
 target_sources(app PRIVATE src/e_badge.c src/e_badge_ui.c src/e_badge_image.c src/e_badge_recorder.c src/e_badge_music.c src/e_badge_music_backend.c src/e_badge_audio.c src/e_badge_mp3_memory.c src/e_badge_album.c
     src/e_badge_gsensor.c src/gsensor/gsensor_motion.c
+    src/e_badge_gnss.c src/gnss/gnss_service.c assets/fonts/e_badge_font_gnss.c
     src/friend/connection.c src/friend/exchange.c src/friend/proximity.c src/friend/channel.c
     src/album/e_badge_album_codec.c src/album/e_badge_album_png.c src/album/e_badge_album_delta.c
     src/album/e_badge_album_canvas.c src/album/e_badge_album_image.c
@@ -33,8 +35,10 @@ if(CONFIG_NRF_FUEL_GAUGE AND NOT CONFIG_E_BADGE_CY572829_VERIFIED)
 endif()
 opensdk_battery(--typec)
 target_sources(app PRIVATE src/e_badge_power.c src/battery/e_badge_battery.c)
+target_sources(app PRIVATE src/cat1/cat1.c src/cat1/cat1_at.c)
 add_subdirectory("${OPENSDK_ROOT}/component/driver/pmic" "${CMAKE_CURRENT_BINARY_DIR}/pmic")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/accel" "${CMAKE_CURRENT_BINARY_DIR}/accel")
+add_subdirectory("${OPENSDK_ROOT}/component/driver/gnss" "${CMAKE_CURRENT_BINARY_DIR}/gnss")
 add_subdirectory("${OPENSDK_ROOT}/component/kernel" "${CMAKE_CURRENT_BINARY_DIR}/kernel")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/cdc_acm" "${CMAKE_CURRENT_BINARY_DIR}/cdc_acm")
 add_subdirectory("${OPENSDK_ROOT}/component/driver/lcd" "${CMAKE_CURRENT_BINARY_DIR}/lcd")

@@ -7,6 +7,7 @@
 #include "e_badge_music.h"
 #include "e_badge_album.h"
 #include "e_badge_gsensor.h"
+#include "e_badge_gnss.h"
 #include "friend/connection.h"
 #include <string.h>
 #include "e_badge_image.h"
@@ -45,7 +46,8 @@ enum e_badge_page
     PAGE_MUSIC,
     PAGE_ALBUM,
     PAGE_GSENSOR,
-    PAGE_FRIEND
+    PAGE_FRIEND,
+    PAGE_GNSS
 };
 struct e_badge_palette
 {
@@ -74,6 +76,7 @@ enum hit
     HIT_NEXT,
     HIT_ENTER,
     HIT_SEND,
+    HIT_GNSS,
     HIT_BACK,
     HIT_THEME_SETTING,
     HIT_CHARGE,
@@ -109,7 +112,7 @@ static bool is_theme_option(unsigned i)
 static struct
 {
     lv_obj_t *root, *menu, *function, *settings, *theme_page, *recorder, *music, *album, *rim;
-    lv_obj_t *gsensor;
+    lv_obj_t *gsensor, *gnss;
     lv_obj_t *friend_page, *friend_image, *friend_status, *friend_name, *friend_address, *friend_bar;
     lv_obj_t *charge_page, *charge_labels[4], *charge_values[4], *charge_arrow;
     lv_obj_t *battery_icon, *alert, *alert_icon, *alert_text;
@@ -150,6 +153,61 @@ static void invalidate_frame(int top)
 static const struct e_badge_palette *e_badge_ui_palette(void)
 {
     return &e_badge_ui_palettes[e_badge_ui_state.night ? 1 : 0];
+}
+
+static enum cat1_signal cellular;
+static const lv_area_t signal_area = {120, 24, 185, 49};
+
+void e_badge_ui_signal(enum cat1_signal signal)
+{
+    if (cellular == signal) return;
+    cellular = signal;
+    lv_obj_invalidate_area(e_badge_ui_state.menu, &signal_area);
+}
+
+static void draw_cellular(lv_event_t *event)
+{
+    lv_draw_ctx_t *ctx = lv_event_get_draw_ctx(event);
+    if (ctx->clip_area->y1 > signal_area.y2 || ctx->clip_area->y2 < signal_area.y1) return;
+    static const char *const labels[] = {
+        [CAT1_NO_SIM] = "No SIM", [CAT1_PIN] = "PIN",
+        [CAT1_DENIED] = "Denied", [CAT1_POWER] = "PWR", [CAT1_ERROR] = "AT ERR"
+    };
+    const struct e_badge_palette *palette = e_badge_ui_palette();
+    const bool searching = cellular == CAT1_SEARCH || cellular == CAT1_UNKNOWN;
+    lv_draw_label_dsc_t d;
+    lv_draw_label_dsc_init(&d);
+    d.align = LV_TEXT_ALIGN_CENTER;
+    lv_area_t text = signal_area;
+    if (!searching && cellular < CAT1_ONE) {
+        text.y1 = 27;
+        d.font = &lv_font_montserrat_16;
+        d.color = lv_color_hex(e_badge_ui_state.night ? 0xff8989 : 0xba2435);
+        lv_draw_label(ctx, &d, &text, labels[cellular], NULL);
+        return;
+    }
+    if (!searching) {
+        text.x1 = 128;
+        text.x2 = 150;
+        text.y1 = 29;
+        d.font = &lv_font_montserrat_14;
+        d.color = lv_color_hex(palette->ink);
+        lv_draw_label(ctx, &d, &text, "4G", NULL);
+    }
+    /* Search dashes share the same four columns and baseline as the bars. */
+    lv_draw_rect_dsc_t bar;
+    lv_draw_rect_dsc_init(&bar);
+    bar.radius = searching ? 1 : 2;
+    const int bottom = 44;
+    for (int i = 0; i < 4; ++i) {
+        int x = 154 + i * 8;
+        int height = searching ? 3 : 4 * (i + 1);
+        lv_area_t rect = {x, bottom - height + 1, x + 5, bottom};
+        bool active = searching || i <= (int)cellular - CAT1_ONE;
+        bar.bg_color = lv_color_hex(active ? palette->ink :
+                                    (e_badge_ui_state.night ? 0x43425a : 0xd5d6dc));
+        lv_draw_rect(ctx, &bar, &rect);
+    }
 }
 
 static const char *battery_state(uint8_t mode)
@@ -392,6 +450,8 @@ static bool e_badge_ui_inside(lv_point_t p, int x, int y, int w, int h)
 }
 static enum hit e_badge_ui_hit_test(lv_point_t point)
 {
+    if (e_badge_ui_state.page == PAGE_GNSS)
+        return e_badge_ui_inside(point, 125, 311, 110, 44) ? HIT_BACK : HIT_GNSS;
     if (e_badge_ui_state.page == PAGE_FRIEND)
     {
         if (send_enabled() && e_badge_ui_inside(point, FRAME_X, TX_TOP, FRAME_W, FRAME_H))
@@ -595,14 +655,16 @@ static void e_badge_ui_show_page(enum e_badge_page page)
     lv_obj_t *pages[] = {e_badge_ui_state.menu, e_badge_ui_state.function, e_badge_ui_state.settings,
                          e_badge_ui_state.theme_page, e_badge_ui_state.charge_page, e_badge_ui_state.volume_page,
                          e_badge_ui_state.recorder, e_badge_ui_state.music, e_badge_ui_state.album,
-                         e_badge_ui_state.gsensor, e_badge_ui_state.friend_page};
+                         e_badge_ui_state.gsensor, e_badge_ui_state.friend_page, e_badge_ui_state.gnss};
+    if (e_badge_ui_state.page == PAGE_GNSS && page != PAGE_GNSS) e_badge_gnss_close();
     if (e_badge_ui_state.page == PAGE_FRIEND && page != PAGE_FRIEND) friend_close();
     e_badge_ui_state.page = page;
     if (page == PAGE_THEME) brightness_sync();
     if (page == PAGE_CHARGE) charge_details(&e_badge_ui_state.reading);
     /* The menu has its own battery icon above the warning text. */
     bool menu = page == PAGE_MENU;
-    lv_obj_align(e_badge_ui_state.alert, LV_ALIGN_TOP_MID, 0, menu ? 50 : (page == PAGE_GSENSOR ? 10 : 20));
+    bool top_readout = page == PAGE_GSENSOR || page == PAGE_GNSS;
+    lv_obj_align(e_badge_ui_state.alert, LV_ALIGN_TOP_MID, 0, menu ? 50 : (top_readout ? 10 : 20));
     lv_obj_set_width(e_badge_ui_state.alert, menu ? 100 : 144);
     lv_obj_align(e_badge_ui_state.alert_text, LV_ALIGN_CENTER, menu ? 0 : 20, 0);
     if (menu) lv_obj_add_flag(e_badge_ui_state.alert_icon, LV_OBJ_FLAG_HIDDEN);
@@ -675,6 +737,7 @@ static void e_badge_ui_apply_theme(void)
     e_badge_music_set_theme(e_badge_ui_state.night);
     e_badge_album_set_theme(e_badge_ui_state.night);
     e_badge_gsensor_set_theme(e_badge_ui_state.night);
+    e_badge_gnss_set_theme(e_badge_ui_state.night);
     lv_obj_set_style_text_color(e_badge_ui_state.friend_status, lv_color_hex(palette->ink), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.friend_name, lv_color_hex(palette->ink), 0);
     lv_obj_set_style_text_color(e_badge_ui_state.friend_address, lv_color_hex(palette->muted), 0);
@@ -723,9 +786,11 @@ static void e_badge_ui_input_event(lv_event_t *event)
         return;
     }
     e_badge_ui_update_drag(point);
-    if (e_badge_ui_state.page == PAGE_FRIEND && e_badge_ui_state.start.y >= 265) {
+    if ((e_badge_ui_state.page == PAGE_FRIEND || e_badge_ui_state.page == PAGE_GNSS) &&
+        e_badge_ui_state.start.y >= 265) {
         int up = e_badge_ui_state.start.y - point.y;
         if (up >= 40 && up > abs(point.x - e_badge_ui_state.start.x)) {
+            if (e_badge_ui_state.page == PAGE_GNSS && e_badge_gnss_back()) return;
             e_badge_ui_show_page(PAGE_MENU);
             return;
         }
@@ -741,6 +806,9 @@ static void e_badge_ui_input_event(lv_event_t *event)
         return;
     switch (e_badge_ui_state.pressed)
     {
+    case HIT_GNSS:
+        e_badge_gnss_tap(point);
+        break;
     case HIT_SEND:
         friend_send_random();
         break;
@@ -766,6 +834,11 @@ static void e_badge_ui_input_event(lv_event_t *event)
             e_badge_gsensor_open();
             e_badge_ui_show_page(PAGE_GSENSOR);
         }
+        else if (e_badge_ui_state.index == 3)
+        {
+            e_badge_gnss_open(k_uptime_get_32());
+            e_badge_ui_show_page(PAGE_GNSS);
+        }
         else if (e_badge_ui_state.index == 8)
         {
             friend_open();
@@ -781,6 +854,7 @@ static void e_badge_ui_input_event(lv_event_t *event)
             e_badge_ui_show_page(e_badge_ui_state.index == 4 ? PAGE_SETTINGS : PAGE_FUNCTION);
         break;
     case HIT_BACK:
+        if (e_badge_ui_state.page == PAGE_GNSS && e_badge_gnss_back()) break;
         e_badge_ui_show_page((e_badge_ui_state.page == PAGE_THEME || e_badge_ui_state.page == PAGE_CHARGE ||
                               e_badge_ui_state.page == PAGE_VOLUME)
                                  ? PAGE_SETTINGS : PAGE_MENU);
@@ -993,7 +1067,8 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
 
     e_badge_ui_state.battery_icon = lv_img_create(e_badge_ui_state.menu);
     if (!e_badge_ui_state.battery_icon) return NULL;
-    lv_obj_align(e_badge_ui_state.battery_icon, LV_ALIGN_TOP_MID, 0, 13);
+    lv_obj_align(e_badge_ui_state.battery_icon, LV_ALIGN_TOP_MID, 34, 13);
+    lv_obj_add_event_cb(e_badge_ui_state.menu, draw_cellular, LV_EVENT_DRAW_MAIN, NULL);
     e_badge_ui_state.reading.percent = BATTERY_SOC_UNKNOWN;
     e_badge_ui_state.reading.mode = UINT8_MAX;
     lv_obj_t *viewport = e_badge_ui_box(e_badge_ui_state.menu, SIZE, 224);
@@ -1109,6 +1184,8 @@ lv_obj_t *e_badge_ui_create(uint32_t (*input_fault_count)(void))
                                                       input_fault_count);
     if (!e_badge_ui_state.gsensor) return NULL;
     if (!friend_create()) return NULL;
+    e_badge_ui_state.gnss = e_badge_gnss_create(e_badge_ui_state.root, e_badge_ui_input_event);
+    if (!e_badge_ui_state.gnss) return NULL;
     lv_obj_t *alert = e_badge_ui_state.alert = e_badge_ui_box(e_badge_ui_state.root, 100, 26);
     if (!alert) return NULL;
     lv_obj_add_flag(alert, LV_OBJ_FLAG_HIDDEN);

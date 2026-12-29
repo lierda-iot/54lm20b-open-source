@@ -1,4 +1,5 @@
 #include "e_badge_power.h"
+#include "cat1/cat1.h"
 #include "e_badge_gsensor.h"
 #include "friend/connection.h"
 #include "battery/e_badge_battery.h"
@@ -158,6 +159,7 @@ void e_badge_power_shutdown(void)
     }
 
     e_badge_gsensor_close();
+    cat1_shutdown();
     music_player_usb_shutdown();
     e_badge_battery_stop();
     for (;;)

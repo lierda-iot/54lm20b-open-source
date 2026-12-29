@@ -29,6 +29,10 @@ static struct k_spinlock lock;
 static bool dirty;
 static atomic_t running;
 static bool pending;
+bool e_badge_battery_adc_busy(void)
+{
+    return pending;
+}
 static void measure(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(sampling, measure);
 
